@@ -452,11 +452,11 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  async function createGroup(){
   const title=prompt('Name your new group');if(!title||!title.trim())return;
   try{
-   const made=await req('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'group',title:title.trim(),created_by:session.user.id})});
-   const g=made[0];
-   await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,user_id:session.user.id,role:'owner'})});
+   const created=await req('/rest/v1/rpc/create_pingbox_group',{method:'POST',body:JSON.stringify({p_title:title.trim()})});
+   const groupId=created;
+   if(!groupId)throw new Error('The group was not created. Please try again.');
    toast('Cloud group created. Invite people to join from their own devices.');
-   await refreshGroups();await openGroup(g.id);
+   await refreshGroups();await openGroup(groupId);
   }catch(e){notify(e)}
  }
  async function inviteTo(id){
