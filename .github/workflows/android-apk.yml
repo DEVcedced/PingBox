@@ -1,7 +1,7 @@
 name: Build PingBox APK
 on:
   push:
-    branches: [ main, production-real-backend ]
+    branches: [ main, production-real-backend, fix/runtime-stability-deep-audit ]
   pull_request:
     branches: [ production-real-backend ]
   workflow_dispatch:
@@ -65,6 +65,14 @@ jobs:
               raise SystemExit("Global refreshSessionIfNeeded export is missing")
           if "Authorization:'Bearer '+activeSession.access_token" not in html:
               raise SystemExit("Shared-vault request is missing its authenticated bearer token")
+          if "const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}return session};" not in html:
+              raise SystemExit("Group session helper must not trigger a group refresh")
+          if "if(current()){waitForSession();refreshGroups().catch(notify)}" not in html:
+              raise SystemExit("Initial group refresh is not scheduled explicitly")
+          if "async function renderGroupMembers(g){" not in html or "if(!g||!g.id)return;" not in html or "const id=g.id;" not in html:
+              raise SystemExit("Group member handlers are missing their group id")
+          if "async function openMedia(id){const f=files.find(x=>x.id===id);if(!f)return;activeMedia=f;if(f.cloud&&f.path&&window.pbEnsureSession)" not in html:
+              raise SystemExit("Cloud media preview does not refresh expiring signed URLs")
           if "let saved=localStorage.getItem('pb_user')" in html:
               raise SystemExit("Unverified cached-profile auto-login is not allowed")
           bare_refresh = re.findall(r'(?<![\w.$])refreshSessionIfNeeded\s*\(', html)
