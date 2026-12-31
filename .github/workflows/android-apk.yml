@@ -75,6 +75,14 @@ jobs:
               raise SystemExit("Group member handlers are missing their group id")
           if "groupRefreshInFlight=refreshGroupsNow()" not in html or "if(groupRefreshInFlight)return groupRefreshInFlight" not in html:
               raise SystemExit("Group refresh requests are not deduplicated")
+          if "document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-view]')" not in html:
+              raise SystemExit("Navigation must use delegated click routing for nested button content")
+          if "document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click'" in html:
+              raise SystemExit("Legacy direct navigation handlers can conflict with delegated routing")
+          if ".mobile-nav{position:fixed;z-index:40;isolation:isolate;pointer-events:auto;" not in html or "touch-action:manipulation" not in html:
+              raise SystemExit("Mobile navigation must remain above overlays and accept touch input")
+          if "setMenuExpanded(false)" not in html or "aria-current" not in html:
+              raise SystemExit("Navigation transitions must close menus and expose the active destination")
           if 'id="clearData"' in html or "Local demo data cleared" in html:
               raise SystemExit("Obsolete local demo controls remain in the app")
           if "async function openMedia(id){const f=files.find(x=>x.id===id);if(!f)return;activeMedia=f;if(f.cloud&&f.path&&window.pbEnsureSession)" not in html:
