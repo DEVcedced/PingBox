@@ -231,16 +231,17 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  const PB_URL='https://eikxuedspthefwjadagd.supabase.co';
  const PB_KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
  const BUCKET='pingbox-media';
- let cloudSession=null, cloudBusy=false, refreshPromise=null, sessionResumePromise=null;
+ let cloudSession=null, cloudBusy=false, refreshPromise=null, sessionResumePromise=null, sessionEpoch=0;
  try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
- function setSession(s){cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
- function clearSession(){cloudSession=null;localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}
+ function setSession(s){sessionEpoch++;cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
+ function clearSession(){sessionEpoch++;cloudSession=null;localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}
  function sessionExpiry(s){if(Number(s?.expires_at))return Number(s.expires_at)*1000;try{return Number(JSON.parse(atob(s.access_token.split('.')[1])).exp)*1000}catch(_){return 0}}
  async function refreshCloudSession(){
    if(refreshPromise)return refreshPromise;
    if(!cloudSession?.refresh_token)throw new Error('Saved session has no refresh token.');
-   refreshPromise=(async()=>{const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(PB_KEY),body:JSON.stringify({refresh_token:cloudSession.refresh_token})});const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}if(!res.ok){const e=new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Refresh failed ('+res.status+')'));e.status=res.status;throw e}setSession(data);return data})();
+   const epoch=sessionEpoch,refreshToken=cloudSession.refresh_token;
+   refreshPromise=(async()=>{const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(PB_KEY),body:JSON.stringify({refresh_token:refreshToken})});const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}if(!res.ok){const e=new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Refresh failed ('+res.status+')'));e.status=res.status;throw e}if(sessionEpoch!==epoch||cloudSession?.refresh_token!==refreshToken)throw new Error('Session changed during refresh; stale credentials were discarded.');setSession(data);return data})();
    try{return await refreshPromise}finally{refreshPromise=null}
  }
  window.pbEnsureCloudSession=async(force=false)=>{if(cloudSession?.refresh_token&&(force||sessionExpiry(cloudSession)<Date.now()+120000))await refreshCloudSession();return cloudSession};
