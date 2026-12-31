@@ -83,6 +83,13 @@ body{background:#030d08}
 @media(max-width:680px){.auth-story{display:none}.auth{background:radial-gradient(ellipse at 50% 0,#064322,transparent 55%),#030d08}.auth-side{padding:25px}.auth-mobile-brand{display:flex}.brand-mark{width:56px;height:56px;flex-basis:56px}.auth-card{padding-top:18px}}
 
 .media-card{position:relative}.media-delete-one{position:absolute;top:9px;right:9px;z-index:3;width:34px;height:34px;border-radius:11px;border:1px solid #ffaaa077;background:#21110ff0;color:#ffd1ca;font-size:17px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 14px #0008;cursor:pointer}.media-delete-one:active{transform:scale(.94)}.media-delete-one:focus-visible{outline:2px solid #ffaaa0;outline-offset:2px}.media-action.danger{border-color:#8d4842;color:#ffb5ac;background:#351b19}.media-action.danger:disabled{opacity:.55}
+
+/* Keep the account exit action reachable in the mobile drawer. */
+.sidebar .side-bottom{display:flex;flex-direction:column;min-height:0}
+.sidebar .menu-section-items{display:flex;flex-direction:column;gap:2px}
+.sidebar .logout{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;display:flex!important;align-items:center;width:100%;min-height:50px;flex:0 0 auto;margin-top:10px;padding:12px;background:#2a1d1c!important;border:1px solid #8b514b!important;border-radius:12px;box-shadow:0 8px 22px #0008;color:#ffd0ca!important;touch-action:pan-y}
+.sidebar .logout .nav-icon{flex:0 0 19px}
+@media(max-width:680px){.sidebar.open{padding-bottom:calc(16px + env(safe-area-inset-bottom));}.sidebar .logout{bottom:env(safe-area-inset-bottom);}}
 </style></head>
 <body>
 <section id="auth" class="auth">
