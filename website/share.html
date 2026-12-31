@@ -52,7 +52,7 @@
       const grid=document.getElementById("grid");
       const app=document.getElementById("app");
       const foot=document.getElementById("foot");
-      app.href="https://pingbox-official-website.onrender.com/share.html?token="+encodeURIComponent(token);
+      app.href="pingbox://share?token="+encodeURIComponent(token);\n      let appLaunchTimer=null;\n      app.addEventListener("click",()=>{\n        if(app.href.includes("releases/latest/download"))return;\n        status.textContent="Opening PingBox…";\n        if(appLaunchTimer)clearTimeout(appLaunchTimer);\n        appLaunchTimer=setTimeout(()=>{\n          if(document.visibilityState!=="visible")return;\n          app.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";\n          app.textContent="Download PingBox APK ↓";\n          status.textContent="PingBox did not open. Download and install the app, then tap this share link again.";\n        },1400);\n      });\n      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&appLaunchTimer){clearTimeout(appLaunchTimer);appLaunchTimer=null;}});
       function showState(message){
         grid.replaceChildren();
         const box=document.createElement("div");
