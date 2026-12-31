@@ -112,6 +112,22 @@ body{background:#030d08}
 #sessionBoot .boot-spinner{width:25px;height:25px;margin:22px auto 0;border:3px solid #40513a;border-top-color:var(--accent);border-radius:50%;animation:pbBootSpin .8s linear infinite}
 #sessionBoot p{margin:9px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 @keyframes pbBootSpin{to{transform:rotate(360deg)}}
+
+/* Critical mobile WebView fix: the off-canvas drawer must not occupy document flow.
+   A later shared sidebar rule sets position:relative; without this override it pushes
+   the main workspace one full viewport below the visible screen. */
+@media(max-width:680px){
+  #app > .sidebar{
+    position:fixed!important;
+    top:0;right:auto;bottom:0;left:0;
+    width:min(290px,82vw);
+    height:100dvh;max-height:100dvh;
+    transform:translateX(-105%);
+  }
+  #app > .sidebar.open{transform:translateX(0)!important}
+  #app > .main{display:block!important;position:relative;width:100%;min-height:100dvh;margin:0}
+  #app > .mobile-nav{position:fixed!important}
+}
 </style></head>
 <body>
 <section id="auth" class="auth">
