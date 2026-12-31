@@ -1,7 +1,7 @@
 name: Build PingBox APK
 on:
   push:
-    branches: [ main ]
+    branches: [ main, production-real-backend ]
   workflow_dispatch:
 permissions:
   contents: read
