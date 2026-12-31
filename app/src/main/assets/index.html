@@ -350,7 +350,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  function notify(e){toast(e&&e.message?e.message:'Group cloud request failed.')}
  async function getGroups(){
   if(!current())return [];
-  const rows=await req('/rest/v1/conversations?select=id,title,created_at,created_by,conversation_members(user_id)&kind=eq.group&order=created_at.desc');
+  const rows=await req('/rest/v1/conversations?select=id,title,created_at,created_by,conversation_members(user_id,role)&kind=eq.group&order=created_at.desc');
   return rows||[];
  }
  async function getProfiles(ids){
@@ -373,7 +373,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    const ids=(g.conversation_members||[]).map(m=>m.user_id);
    const people=await getProfiles(ids);
    const names=people.map(p=>'@'+p.username);
-   return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+esc(g.title||'Untitled group')+'</h3><p>Created '+new Date(g.created_at).toLocaleDateString()+'</p><div class="member-line">'+ids.length+' member(s): '+esc(names.join(', '))+'</div><div class="group-actions"><button class="btn" data-open-cloud-group="'+esc(g.id)+'">Open group</button><button class="btn ghost" data-invite-cloud-group="'+esc(g.id)+'">＋ Invite</button></div></article>';
+   return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+esc(g.title||'Untitled group')+'</h3><p>Created '+new Date(g.created_at).toLocaleDateString()+'</p><div class="member-line">'+ids.length+' member(s) · '+esc((g.conversation_members||[]).map(m=>m.role||'member').filter((v,i,a)=>a.indexOf(v)===i).join(' / '))+' · '+esc(names.join(', '))+'</div><div class="group-actions"><button class="btn" data-open-cloud-group="'+esc(g.id)+'">Open group</button><button class="btn ghost" data-invite-cloud-group="'+esc(g.id)+'">＋ Invite</button></div></article>';
   }));
   $('groupsList').innerHTML=cards.join('');
   $('emptyGroups').classList.toggle('hidden',groupRows.length>0);
@@ -386,7 +386,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   try{
    const made=await req('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'group',title:title.trim(),created_by:session.user.id})});
    const g=made[0];
-   await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,user_id:session.user.id})});
+   await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,user_id:session.user.id,role:'owner'})});
    toast('Cloud group created. Invite people to join from their own devices.');
    await refreshGroups();await openGroup(g.id);
   }catch(e){notify(e)}
@@ -409,7 +409,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   active=g;
   $('groupCloudWorkspace').classList.add('open');
   $('groupCloudTitle').textContent=g.title||'Group';
-  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · cloud synced';
+  const myMember=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);\n  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
   await refreshGroupChat();
   if(poll)clearInterval(poll);
