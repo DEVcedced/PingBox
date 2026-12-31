@@ -30,8 +30,4 @@ jobs:
         if: github.ref == 'refs/heads/production-real-backend'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "pingbox-build-${GITHUB_RUN_NUMBER}" app/build/outputs/apk/debug/app-debug.apk \\
-            --title "PingBox Android Build ${GITHUB_RUN_NUMBER}" \\
-            --notes "Installable PingBox Android APK. Shared-vault links open this app after sign-in." \\
-            --latest
+        run: gh release create "pingbox-build-${GITHUB_RUN_NUMBER}" app/build/outputs/apk/debug/app-debug.apk --title "PingBox Android Build ${GITHUB_RUN_NUMBER}" --notes "Installable PingBox Android APK. Shared-vault links open this app after sign-in." --latest
