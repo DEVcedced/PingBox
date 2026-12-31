@@ -1118,4 +1118,53 @@ localStorage.removeItem('pb_user');
 })();
 </script>
 
+<script>
+/* Re-enter the actual workspace after successful authentication.
+   The native shell can become visible before the async login flow finishes;
+   explicitly activate and render the Home view once the session is ready. */
+(function(){
+  function revealWorkspace(reason){
+    var app=document.getElementById('app');
+    if(!app||app.classList.contains('hidden'))return;
+    var auth=document.getElementById('auth');
+    if(auth&&!auth.classList.contains('hidden'))return;
+    var content=app.querySelector('.main > .content');
+    var home=document.getElementById('storage');
+    if(!content||!home)return;
+    try{
+      if(typeof window.showView==='function')window.showView('storage');
+      else{
+        content.querySelectorAll('.view').forEach(function(v){
+          var active=v===home;
+          v.classList.toggle('active',active);
+          v.setAttribute('aria-hidden',String(!active));
+          v.style.setProperty('display',active?'block':'none','important');
+          v.style.setProperty('visibility',active?'visible':'hidden','important');
+          v.style.setProperty('opacity',active?'1':'0','important');
+        });
+      }
+      app.style.setProperty('visibility','visible','important');
+      app.querySelector('.main')?.style.setProperty('visibility','visible','important');
+      content.style.setProperty('visibility','visible','important');
+      home.style.setProperty('display','block','important');
+      home.style.setProperty('visibility','visible','important');
+      home.style.setProperty('opacity','1','important');
+      if(typeof window.renderMedia==='function')window.renderMedia();
+      console.info('[PingBox workspace] Home restored:',reason);
+    }catch(error){console.error('[PingBox workspace] Home restore failed:',error)}
+  }
+  window.addEventListener('pingbox:auth-ready',function(){requestAnimationFrame(function(){revealWorkspace('auth-ready')})});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')requestAnimationFrame(function(){revealWorkspace('resume')})});
+  window.addEventListener('pageshow',function(){requestAnimationFrame(function(){revealWorkspace('pageshow')})});
+  var app=document.getElementById('app');
+  if(app&&window.MutationObserver){
+    var wasHidden=app.classList.contains('hidden');
+    new MutationObserver(function(){
+      var hidden=app.classList.contains('hidden');
+      if(wasHidden&&!hidden)setTimeout(function(){revealWorkspace('app-unhidden')},0);
+      wasHidden=hidden;
+    }).observe(app,{attributes:true,attributeFilter:['class']});
+  }
+})();
+</script>
 </body></html>
