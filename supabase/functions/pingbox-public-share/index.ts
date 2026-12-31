@@ -32,12 +32,13 @@ Deno.serve(async (req: Request) => {
     const { data: media, error: mediaError } = await mediaQuery.order("created_at", { ascending: false });
     if (mediaError) throw mediaError;
     const items = await Promise.all((media || []).map(async item => {
-      const { data, error } = await admin.storage.from("pingbox-media").createSignedUrl(item.object_path, 3600);
+      const signedUrlTtl = share.can_download ? 3600 : 180;
+      const { data, error } = await admin.storage.from("pingbox-media").createSignedUrl(item.object_path, signedUrlTtl);
       if (error || !data?.signedUrl) return null;
       return { id: item.id, name: item.file_name, content_type: item.content_type, byte_size: item.byte_size, created_at: item.created_at, url: data.signedUrl, can_download: share.can_download };
     }));
     const valid = items.filter(Boolean);
-    if (parsed.searchParams.get("format") === "json") return new Response(JSON.stringify({ items: valid, expires_in: 3600, can_download: share.can_download }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    if (parsed.searchParams.get("format") === "json") return new Response(JSON.stringify({ items: valid, expires_in: share.can_download ? 3600 : 180, can_download: share.can_download }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
   } catch (_error) {
     return new Response("Unable to open this shared vault right now.", { status: 500, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
   }
