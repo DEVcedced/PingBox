@@ -348,7 +348,7 @@ localStorage.removeItem('pb_user');
  $('signinForm').onsubmit=async e=>{
    e.preventDefault();if(cloudBusy)return;
    const email=$('loginId').value.trim().toLowerCase(),password=$('loginPw').value;
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){toast('Enter a valid account email address.');$('loginId').focus();return}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid account email address.');$('loginId').focus();return}
    if(!password){toast('Enter your password.');$('loginPw').focus();return}
    setAuthBusy(true);
    try{const session=await signInWithPassword(email,password);await cloudEnter(session)}
