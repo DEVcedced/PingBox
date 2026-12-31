@@ -87,13 +87,15 @@ body{background:#030d08}
 
 /* Pin sign-out independently of the scrollable menu content. */
 .sidebar{position:relative;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
-.sidebar .side-bottom{display:block;min-height:0;padding-bottom:0}
+/* Stable menu layout: keep Sign out in the scrollable sidebar flow and reserve footer space. */
+.sidebar .side-bottom{display:flex!important;flex-direction:column;gap:8px;min-height:0;margin-top:auto!important;padding:12px 0 max(14px,env(safe-area-inset-bottom))!important}
+.sidebar .vault-mini{flex:0 0 auto}
 .sidebar .menu-section-items{display:flex;flex-direction:column;gap:2px;padding-bottom:4px}
-.sidebar #logout{position:sticky!important;left:auto!important;right:auto!important;bottom:0;z-index:30;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;align-self:stretch;width:100%;min-height:52px;flex:0 0 auto;margin:12px 0 0!important;padding:12px 14px!important;background:#35201e!important;border:1px solid #ff8d80!important;border-radius:12px;color:#fff0ed!important;box-shadow:0 8px 24px #000b!important;pointer-events:auto!important}
+.sidebar #logout{position:sticky!important;left:auto!important;right:auto!important;bottom:0;z-index:40;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;align-self:stretch;flex:0 0 auto;width:100%;min-height:54px;margin:8px 0 0!important;padding:12px 14px!important;background:#35201e!important;border:1px solid #ff8d80!important;border-radius:12px;color:#fff0ed!important;box-shadow:0 8px 24px #000b!important;pointer-events:auto!important}
 .sidebar #logout:after{content:'Sign out';font-size:13px;font-weight:800;margin-left:10px}
 .sidebar #logout{font-size:0}
 .sidebar #logout .nav-icon{font-size:18px;flex:0 0 20px}
-@media(max-width:680px){.sidebar{padding-bottom:max(18px,env(safe-area-inset-bottom))!important}.sidebar #logout{bottom:0;margin-top:12px!important}}
+@media(max-width:680px){.sidebar .side-bottom{padding-bottom:max(14px,env(safe-area-inset-bottom))!important}.sidebar #logout{bottom:0;margin-top:8px!important}}
 
 
 /* Android WebView recovery: never leave an authenticated workspace with an empty main pane. */
