@@ -29,7 +29,8 @@ create policy "Members edit own group messages" on public.chat_messages for upda
 using(sender_id=(select auth.uid()) and private.is_conversation_member(conversation_id))
 with check(sender_id=(select auth.uid()) and private.is_conversation_member(conversation_id));
 revoke update on public.chat_messages from authenticated;
-grant update(body,deleted_at,edited_at) on public.chat_messages to authenticated;
+grant update(body,deleted_at) on public.chat_messages to authenticated;
+revoke update(edited_at) on public.chat_messages from authenticated;
 create or replace function private.guard_group_chat_message() returns trigger language plpgsql set search_path='' as $$
 begin
  if tg_op='INSERT' then
