@@ -272,11 +272,17 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    for(const f of picked){
      if(!(f.type.startsWith('image/')||f.type.startsWith('video/')||f.type.startsWith('audio/'))){toast('Only photo, video, and audio files are supported.');continue}
      try{
+       if(window.pbEnsureCloudSession)await window.pbEnsureCloudSession();
+       if(!cloudSession?.access_token||!cloudSession?.user?.id)throw new Error('Your cloud session is unavailable. Please sign in again.');
+       const ownerId=cloudSession.user.id;
        const ext=(f.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'').slice(0,10);
-       const path=cloudSession.user.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
-       const res=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+       const path=ownerId+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
+       const objectUrl=PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/');
+       const uploadObject=()=>fetch(objectUrl,{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+       let res=await uploadObject();
+       if(res.status===401&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);if(!cloudSession?.access_token)throw new Error('Your cloud session expired. Please sign in again.');res=await uploadObject()}
        if(!res.ok){const t=await res.text();throw new Error(t||'Upload failed ('+res.status+')')}
-       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:cloudSession.user.id,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
+       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:ownerId,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
        count++;
      }catch(err){cloudError(err)}
    }
