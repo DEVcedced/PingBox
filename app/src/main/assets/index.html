@@ -608,12 +608,25 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    if(m.user_id===session.user.id&&m.role!=='owner')actions='<button class="btn ghost" data-group-leave="1">Leave</button>';
    else if(canManage&&m.role!=='owner'){
      if(isOwner)actions+='<button class="btn ghost" data-group-role="'+esc(m.user_id)+'" data-next-role="'+(m.role==='admin'?'member':'admin')+'">'+(m.role==='admin'?'Make member':'Make admin')+'</button>';
+     if(isOwner)actions+='<button class="btn ghost" data-group-transfer="'+esc(m.user_id)+'">Make owner</button>';
      if(isOwner||m.role==='member')actions+='<button class="btn ghost" data-group-remove="'+esc(m.user_id)+'">Remove</button>';
    }
    return '<div class="group-cloud-member"><span class="avatar">'+esc((label.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'P').toUpperCase())+'</span><span class="member-meta"><b>'+esc(label)+'</b><small>@'+esc(p.username||'member')+' · '+esc(m.role)+'</small></span><span class="group-cloud-member-actions">'+actions+'</span></div>';
   }).join('');
   $('groupCloudMemberList').querySelectorAll('[data-group-role]').forEach(btn=>btn.onclick=async()=>{
    try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(btn.dataset.groupRole),{method:'PATCH',body:JSON.stringify({role:btn.dataset.nextRole})});await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);toast('Member role updated.')}catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-transfer]').forEach(btn=>btn.onclick=async()=>{
+   const target=byId[btn.dataset.groupTransfer];
+   const label=target?.display_name||target?.username||'this member';
+   if(!confirm('Transfer group ownership to '+label+'? You will become an admin and cannot undo this unless the new owner transfers it back.'))return;
+   try{
+    await req('/rest/v1/rpc/transfer_group_ownership',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_conversation_id:id,p_new_owner:btn.dataset.groupTransfer})});
+    await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);
+    $('groupCloudMembers').textContent=(active.conversation_members||[]).length+' members · admin · cloud synced';
+    $('groupCloudDelete').style.display='none';
+    toast('Group ownership transferred.');
+   }catch(e){notify(e)}
   });
   $('groupCloudMemberList').querySelectorAll('[data-group-remove]').forEach(btn=>btn.onclick=async()=>{
    if(!confirm('Remove this member from the group?'))return;
