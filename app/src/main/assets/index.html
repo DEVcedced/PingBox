@@ -558,8 +558,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   const invites=await inviteRows();
   const inviteBox=$('groupCloudInvites');
   inviteBox.innerHTML=invites.length?'<div class="section-head"><h3>Group invitations</h3><span>'+invites.length+' pending</span></div>'+invites.map((v,i)=>'<div class="group-invite-row"><div><b>'+esc(v.group_name)+'</b><small>Invitation to join a PingBox group</small></div><div class="group-actions" style="margin:0"><button class="btn" data-accept-invite="'+i+'">Accept</button><button class="btn ghost" data-decline-invite="'+i+'">Decline</button></div></div>').join(''):'';
-  inviteBox.querySelectorAll('[data-accept-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.acceptInvite)];try{await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:v.conversation_id,user_id:session.user.id})});await req('/rest/v1/group_invites?id=eq.'+v.id,{method:'PATCH',body:JSON.stringify({status:'accepted',responded_at:new Date().toISOString()})});toast('You joined '+v.group_name);await refreshGroups()}catch(e){notify(e)}});
-  inviteBox.querySelectorAll('[data-decline-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.declineInvite)];try{await req('/rest/v1/group_invites?id=eq.'+v.id,{method:'PATCH',body:JSON.stringify({status:'declined',responded_at:new Date().toISOString()})});await refreshGroups()}catch(e){notify(e)}});
+  inviteBox.querySelectorAll('[data-accept-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.acceptInvite)];b.disabled=true;try{await req('/rest/v1/rpc/respond_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_invite_id:v.id,p_accept:true})});toast('You joined '+v.group_name);await refreshGroups()}catch(e){b.disabled=false;notify(e)}});
+  inviteBox.querySelectorAll('[data-decline-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.declineInvite)];b.disabled=true;try{await req('/rest/v1/rpc/respond_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_invite_id:v.id,p_accept:false})});toast('Invitation declined.');await refreshGroups()}catch(e){b.disabled=false;notify(e)}});
   const cards=await Promise.all(groupRows.map(async g=>{
    const ids=(g.conversation_members||[]).map(m=>m.user_id);
    const people=await getProfiles(ids);
@@ -591,7 +591,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    const p=found[0];if(p.id===session.user.id){toast('You are already in this group.');return}
    const g=groupRows.find(x=>x.id===id);if(!g)return;
    if((g.conversation_members||[]).some(m=>m.user_id===p.id)){toast('That user is already a member.');return}
-   await req('/rest/v1/group_invites',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:id,inviter_id:session.user.id,invitee_id:p.id,group_name:g.title||'PingBox group'})});
+   await req('/rest/v1/rpc/send_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_conversation_id:id,p_invitee_id:p.id,p_group_name:g.title||'PingBox group'})});
    toast('Invitation sent to @'+p.username+'. They will see it on their device.');
   }catch(e){notify(e)}
  }
