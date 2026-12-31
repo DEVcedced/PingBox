@@ -243,8 +243,8 @@ localStorage.removeItem('pb_user');
  let cloudSession=null, cloudBusy=false, refreshPromise=null, sessionResumePromise=null, sessionEpoch=0;
  try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
- function setSession(s){sessionEpoch++;cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
- function clearSession(){sessionEpoch++;cloudSession=null;localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}
+ function setSession(s){sessionEpoch++;cloudSession=s;try{localStorage.setItem('pb_cloud_session',JSON.stringify(s));return true}catch(err){console.error('PingBox session persistence unavailable:',err);return false}}
+ function clearSession(){sessionEpoch++;cloudSession=null;try{localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}catch(err){console.error('PingBox local session cleanup failed:',err)}}
  function sessionExpiry(s){if(Number(s?.expires_at))return Number(s.expires_at)*1000;try{return Number(JSON.parse(atob(s.access_token.split('.')[1])).exp)*1000}catch(_){return 0}}
  async function refreshCloudSession(){
    if(refreshPromise)return refreshPromise;
