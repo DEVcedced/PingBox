@@ -7,3 +7,7 @@ Open `index.html` in a browser. Demo sign-in uses local device storage; uploaded
 
 ## Android APK
 GitHub Actions builds a debug APK on every push to `main`. Download it from the Actions run artifacts.
+
+
+## Build status
+Every push to `main` triggers the Android debug APK workflow. See the Actions tab for the build artifact.
