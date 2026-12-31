@@ -103,7 +103,7 @@ function authTab(signup){$('signinForm').classList.toggle('hidden',signup);$('si
 $('signinTab').onclick=()=>authTab(false);$('signupTab').onclick=()=>authTab(true);
 $('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}enter({name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()})};
 $('forgot').onclick=()=>toast('Enter your email to receive a password reset code.');
-$('logout').onclick=()=>{user=null;localStorage.removeItem('pb_user');$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
+$('logout').onclick=async()=>{if(window.pbLogoutCloud)await window.pbLogoutCloud();else{user=null;localStorage.removeItem('pb_user');localStorage.removeItem('pb_cloud_session')}$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
 $('menu').onclick=()=>{const opening=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',opening);$('overlay').classList.toggle('show',opening);$('menu').setAttribute('aria-expanded',String(opening));$('menu').setAttribute('aria-label',opening?'Close navigation':'Open navigation');$('menu').title=opening?'Close menu':'Open menu'};$('overlay').onclick=closeNavigation;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=()=>toast('Sign in to upload media to your private cloud vault.');
@@ -139,16 +139,25 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  const PB_URL='https://eikxuedspthefwjadagd.supabase.co';
  const PB_KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
  const BUCKET='pingbox-media';
- let cloudSession=null, cloudBusy=false;
+ let cloudSession=null, cloudBusy=false, refreshPromise=null, sessionResumePromise=null;
  try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
- async function api(path,opts={}){
+ function setSession(s){cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
+ function clearSession(){cloudSession=null;localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}
+ function sessionExpiry(s){if(Number(s?.expires_at))return Number(s.expires_at)*1000;try{return Number(JSON.parse(atob(s.access_token.split('.')[1])).exp)*1000}catch(_){return 0}}
+ async function refreshCloudSession(){
+   if(refreshPromise)return refreshPromise;
+   if(!cloudSession?.refresh_token)throw new Error('Saved session has no refresh token.');
+   refreshPromise=(async()=>{const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(PB_KEY),body:JSON.stringify({refresh_token:cloudSession.refresh_token})});const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}if(!res.ok){const e=new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Refresh failed ('+res.status+')'));e.status=res.status;throw e}setSession(data);return data})();
+   try{return await refreshPromise}finally{refreshPromise=null}
+ }
+ async function api(path,opts={},retried=false){
    const res=await fetch(PB_URL+path,{...opts,headers:{...headers(cloudSession&&cloudSession.access_token),...(opts.headers||{})}});
    const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
-   if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Request failed ('+res.status+')'));
+   if(res.status===401&&!retried&&cloudSession?.refresh_token){await refreshCloudSession();return api(path,opts,true)}
+   if(!res.ok){const e=new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Request failed ('+res.status+')'));e.status=res.status;throw e}
    return data;
  }
- function setSession(s){cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
  function setAuthBusy(v){cloudBusy=v;document.querySelectorAll('#signinForm button[type=submit],#signupForm button[type=submit]').forEach(b=>b.disabled=v)}
  function cloudError(e){toast(e&&e.message?e.message:'Cloud request failed. Check your connection.')}
  async function profileFor(u){
@@ -271,13 +280,23 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    }
    await syncCloudMedia();if(count)toast(count+' item(s) uploaded securely to PingBox cloud.');
  };
- if(cloudSession&&cloudSession.access_token){
-   $('auth').classList.add('hidden');$('app').classList.add('hidden');
-   (async()=>{try{const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession)}catch(_){localStorage.removeItem('pb_cloud_session');cloudSession=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden')}})();
- }else{
-   localStorage.removeItem('pb_user');
-   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
+ async function resumeSavedSession(){
+   if(sessionResumePromise)return sessionResumePromise;
+   if(!cloudSession?.refresh_token){$('app').classList.add('hidden');$('auth').classList.remove('hidden');return}
+   sessionResumePromise=(async()=>{try{
+     if(!cloudSession.access_token||sessionExpiry(cloudSession)<Date.now()+60000)await refreshCloudSession();
+     const fresh=await api('/auth/v1/user');cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
+   }catch(err){
+     if(err.status===400||err.status===401||err.status===403){clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden');toast('Your session expired. Please sign in again.')}
+     else if(cloudSession?.user){user={id:cloudSession.user.id,name:cloudSession.user.email||'PingBox user',email:cloudSession.user.email||''};$('auth').classList.add('hidden');$('app').classList.remove('hidden');updateUser();showView('storage');toast('Offline. Your saved login is kept; reconnecting…')}
+     else{$('app').classList.add('hidden');$('auth').classList.remove('hidden');toast('Cannot reconnect. Your saved login is kept.')}
+   }finally{sessionResumePromise=null}})();return sessionResumePromise;
  }
+ window.pbLogoutCloud=async()=>{const saved=cloudSession;try{if(saved?.access_token)await fetch(PB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(saved.access_token)})}catch(_){}clearSession();user=null;files=[]};
+ if(cloudSession?.refresh_token){$('auth').classList.add('hidden');$('app').classList.add('hidden');resumeSavedSession()}
+ else{clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudSession?.refresh_token){if(sessionExpiry(cloudSession)<Date.now()+120000)refreshCloudSession().catch(()=>{});if(!user)resumeSavedSession()}});
+ window.addEventListener('online',()=>{if(cloudSession?.refresh_token)resumeSavedSession()});
 
  // Cloud conversations: direct messages are stored in Supabase and visible to conversation members only.
  let cloudConversationId=null, cloudPeer=null, cloudPoll=null, cloudPeople=[];
