@@ -258,14 +258,22 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
 
  async function cloudEnter(session){
    setSession(session);
-   const p=await profileFor(session.user);
-   user={id:session.user.id,name:p.display_name||session.user.email,handle:p.username,email:session.user.email||''};
+   const meta=session.user.user_metadata||{};
+   let p={display_name:meta.display_name||meta.name||'',username:meta.username||((session.user.email||'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,22)||'user_'+session.user.id.slice(0,8))};
+   try{p=await profileFor(session.user)}catch(err){console.warn('PingBox profile sync deferred:',err)}
+   user={id:session.user.id,name:p.display_name||session.user.email||'PingBox user',handle:p.username,email:session.user.email||''};
    localStorage.setItem('pb_user',JSON.stringify(user));
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
    load();updateUser();renderGroups();renderMessages();showView('storage');
-   await syncCloudMedia();
-   await syncSavedMedia();
-    await refreshConversationList();
+   // A transient data/API failure must never invalidate a verified login.
+   const syncTasks=[
+     ['media',()=>syncCloudMedia()],
+     ['saved media',()=>syncSavedMedia()],
+     ['conversations',()=>refreshConversationList()]
+   ];
+   for(const [label,run] of syncTasks){
+     try{await run()}catch(err){console.warn('PingBox '+label+' sync deferred:',err);cloudError(new Error('Signed in, but '+label+' could not refresh. Check your connection and try again.'))}
+   }
    const pendingShare=localStorage.getItem('pb_pending_share_token');
    if(pendingShare&&window.__pbOpenSharedVault){await window.__pbOpenSharedVault(pendingShare)}else{toast('Signed in to PingBox cloud.');}
  }
@@ -376,9 +384,23 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
      const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});
      cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
    }catch(error){
-     localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
-     cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
-     if(error&&error.message)toast('Session ended. Please sign in again.');
+     const message=String(error&&error.message||'');
+     const definitelyInvalid=/\\b(401|403)\\b|invalid_grant|refresh token.*(invalid|expired)|session expired/i.test(message);
+     if(definitelyInvalid){
+       localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
+       cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+       toast('Session ended. Please sign in again.');
+     }else{
+       // Keep the saved session during offline/5xx failures; never log users out for a temporary outage.
+       const savedUser=cloudSession&&cloudSession.user||{};
+       const meta=savedUser.user_metadata||{};
+       const email=savedUser.email||'';
+       user={id:savedUser.id,name:meta.display_name||meta.name||email||'PingBox user',handle:meta.username||email.split('@')[0]||'user',email};
+       localStorage.setItem('pb_user',JSON.stringify(user));
+       $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+       load();updateUser();renderGroups();renderMessages();showView('storage');
+       cloudError(new Error('Connection issue. Your PingBox login is saved; reconnect to refresh your cloud data.'));
+     }
    }})();
  }else{
    localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
