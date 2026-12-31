@@ -77,7 +77,6 @@ jobs:
               raise SystemExit("Group refresh requests are not deduplicated")
           if 'id="clearData"' in html or "Local demo data cleared" in html:
               raise SystemExit("Obsolete local demo controls remain in the app")
-              raise SystemExit("Group member handlers are missing their group id")
           if "async function openMedia(id){const f=files.find(x=>x.id===id);if(!f)return;activeMedia=f;if(f.cloud&&f.path&&window.pbEnsureSession)" not in html:
               raise SystemExit("Cloud media preview does not refresh expiring signed URLs")
           if "let saved=localStorage.getItem('pb_user')" in html:
