@@ -301,13 +301,22 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    files=cloud;renderMedia();
  }
  async function cloudEnter(session){
+   // A successful Auth response is the source of truth: profile/media sync must not
+   // turn a valid login into an apparent sign-in failure.
    setSession(session);
-   const p=await profileFor(session.user);
-   user={id:session.user.id,name:p.display_name||session.user.email,handle:p.username,email:session.user.email||''};
+   const meta=session.user.user_metadata||{};
+   const emailName=(session.user.email||'PingBox user').split('@')[0];
+   const fallbackHandle=(String(meta.username||emailName).toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,20)||'pingbox')+'_'+session.user.id.slice(0,6);
+   let p={display_name:meta.display_name||meta.name||emailName,username:fallbackHandle};
+   try{
+     const profile=await profileFor(session.user);
+     if(profile)p={display_name:profile.display_name||p.display_name,username:profile.username||p.username};
+   }catch(err){console.warn('PingBox profile sync deferred after successful authentication:',err)}
+   user={id:session.user.id,name:p.display_name||session.user.email||'PingBox user',handle:p.username,email:session.user.email||''};
    localStorage.setItem('pb_user',JSON.stringify(user));
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
    load();updateUser();renderGroups();renderMessages();showView('storage');
-   await syncCloudMedia();
+   try{await syncCloudMedia()}catch(err){console.warn('PingBox media sync deferred after successful authentication:',err);cloudError(new Error('You are signed in, but your cloud media could not refresh. Check your connection and retry.'))}
    window.dispatchEvent(new CustomEvent('pingbox:auth-ready'));
    toast('Signed in to PingBox cloud.');
  }
