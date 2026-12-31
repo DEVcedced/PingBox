@@ -1,36 +1,20 @@
 # PingBox
 
-PingBox — Media Vault & Chat. Responsive web app and Android WebView wrapper.
+PingBox is a cloud-backed media vault, messaging, and group-sharing Android app powered by Supabase.
 
-## Demo
-Open `index.html` in a browser. Demo sign-in uses local device storage; uploaded media remains local to the current browser/device. This is a front-end demo, not a cloud chat or encrypted vault service.
+## Android debug build
+GitHub Actions builds `app-debug.apk` on every push to `main`. Download the latest successful `PingBox-debug-apk` artifact from the Actions tab. Debug APKs are for testing and are not Play Store release builds.
 
-## Android APK
-GitHub Actions builds a debug APK on every push to `main`. The Android wrapper supports the system media picker (including multi-select), Android back navigation, and WebView state restoration. The app content is bundled locally in the APK.
+## Backend
+- Supabase Auth handles account creation, email verification, sign-in, and password recovery.
+- Private media is stored in the `pingbox-media` bucket under each authenticated user's ID.
+- Row Level Security enforces owner-only uploads and private metadata access.
+- Conversations, group membership, messages, reactions, and notifications are stored in Supabase.
+- Shared-vault links are served by the `pingbox-public-share` Edge Function. The public landing page does not reveal media; the in-app media endpoint requires a valid signed-in user session.
+- The Android app accepts `pingbox://share?token=...` deep links so a recipient can install PingBox, sign in or create an account, and continue to the shared vault.
 
-Download the latest build from the Actions tab under the `PingBox-debug-apk` artifact.
+## Client configuration
+The Android client contains only the Supabase project URL and publishable key. Never add the Supabase service-role key or any secret key to client code or this repository.
 
-## Limitations
-- Accounts and demo messages are not backed by a server and are not shared across devices.
-- No end-to-end encryption, remote backup, push notifications, or real-time messaging backend is implemented.
-- The debug APK is for testing; a Play Store release needs a separately configured signing key and release build.
-
-
-## Supabase cloud storage setup
-
-The cloud-storage schema and Row Level Security (RLS) policies are in
-`supabase/pingbox-cloud-storage.sql`.
-
-1. Open the Supabase project dashboard for your project.
-2. Open **SQL Editor**, create a new query, and paste the contents of that SQL file.
-3. Run the query. It creates the private `pingbox-media` bucket plus profile,
-   media metadata, and storage-share tables with owner/recipient access policies.
-4. In **Authentication → URL Configuration**, add the app's deployed web URL
-   and any web preview URLs you use to the allowed redirect URLs.
-
-The project URL and publishable key are client-side configuration values. Never
-put a Supabase secret key or service-role key in the Android app, browser code,
-or repository. The SQL migration prepares the backend; it does not by itself
-connect the current demo UI or migrate files stored only on a device. Cloud
-authentication, upload/download wiring, share-link creation, and APK validation
-must be completed before describing the feature as live.
+## Operational notes
+Configure Auth email templates, SMTP, allowed redirect URLs, and rate limits in the Supabase dashboard before production rollout. Keep database migrations and this repository synchronized. Test authentication, media upload/download, direct messages, group membership, share revocation, and deep links with separate user accounts and physical Android devices before a public store release.
