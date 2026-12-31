@@ -4,7 +4,7 @@ on:
     branches: [ main ]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,6 +42,16 @@ jobs:
           grep -F "package: name='io.pingbox.app' versionCode='4' versionName='1.0.3-debug'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
           sha256sum "$APK" | tee apk-sha256.txt
+      - name: Publish latest APK for direct website download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pingbox-build-${{ github.run_number }}
+          name: PingBox Android Debug Build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
+          prerelease: false
+          fail_on_unmatched_files: true
       - name: Upload APK and verification reports
         uses: actions/upload-artifact@v4
         with:
