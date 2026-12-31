@@ -533,11 +533,13 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
     $('messages').scrollTop=$('messages').scrollHeight;
   };
   $('shareChatMedia').onclick=async()=>{
-    if(!activeMedia||!cloudSession||!cloudConversationId){toast('Open a cloud conversation before sharing media.');return}
-    if(!activeMedia.cloud||activeMedia.owner_id!==cloudSession.user.id){toast('Only media from your own vault can be shared.');return}
-    const item=activeMedia;
+    if(!activeMedia||!cloudConversationId){toast('Open a cloud conversation before sharing media.');return}
     try{
-      await api('/rest/v1/group_media?on_conflict=conversation_id,media_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,media_id:item.id,shared_by:cloudSession.user.id})});
+      const current=window.pbEnsureSession?await window.pbEnsureSession():null;
+      if(!current||!current.user||!current.user.id){toast('Sign in to your PingBox cloud account first.');return}
+      if(!activeMedia.cloud||activeMedia.owner_id!==current.user.id){toast('Only media from your own vault can be shared.');return}
+      const item=activeMedia;
+      await api('/rest/v1/group_media?on_conflict=conversation_id,media_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,media_id:item.id,shared_by:current.user.id})});
       closeMedia();await cloudRenderMessages();toast('Shared '+item.name+' to this conversation.');
     }catch(e){cloudError(e)}
   };
