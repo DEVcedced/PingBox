@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const SHARE_PAGE_URL = "https://raw.githack.com/DEVcedced/PingBox/ba5d70539fa013c744ebe56d21bcca31158cb0ab/share.html";
+const SHARE_PAGE_URL = "https://pingbox-official-website.onrender.com/share.html";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
