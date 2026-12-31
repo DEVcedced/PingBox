@@ -7,8 +7,9 @@
         <item name="android:colorAccent">#174F52</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowSplashScreenBackground">#FAFAF7</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_pingbox_splash</item>
         <item name="android:windowSplashScreenBrandingImage">@null</item>
-        <item name="android:windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowSplashScreenAnimationDuration">500</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#174F52</item>
     </style>
 </resources>
