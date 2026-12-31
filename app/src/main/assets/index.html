@@ -356,11 +356,12 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
 
 <style>
 .group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 8px}.group-cloud-live-meta{font-size:10px;color:#a8d94b;margin:0 0 10px}.group-cloud-typing{min-height:17px;font-size:10px;color:var(--muted);margin:0 0 8px}.group-cloud-receipt{display:block;text-align:right;font-size:9px;color:#b9d77a;margin-top:4px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin-top:10px;border-left:3px solid #a8d94b;background:var(--surface);border-radius:8px;font-size:11px}.group-cloud-reply-preview[hidden]{display:none!important}.group-cloud-attach-row{display:flex;gap:8px;margin-top:8px}.group-cloud-attach-row .field{flex:1;min-width:0}.group-chat-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.group-chat-actions button,.group-chat-reactions button{font-size:10px;padding:4px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}.group-chat-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.group-chat-reactions button.mine{border-color:#a8d94b;color:var(--text)}.group-chat-quote{padding:7px 9px;margin:6px 0;border-left:2px solid #a8d94b;background:rgba(168,217,75,.07);border-radius:6px;font-size:10px;color:var(--muted)}.group-chat-attachment{display:block;max-width:220px;max-height:170px;margin-top:8px;border-radius:10px;object-fit:cover}.group-chat-deleted{opacity:.65;font-style:italic}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
+.group-manage-panel{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:15px;background:#121b15}.group-manage-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.group-manage-panel .field-label{margin:10px 0}.group-manage-panel textarea{resize:vertical}.group-manage-members{display:grid;gap:8px}.group-manage-member{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.group-manage-member .member-name{flex:1;min-width:0;font-size:11px}.group-manage-member small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.group-manage-member select{width:auto;max-width:105px;padding:8px;font-size:10px}.group-manage-member button{padding:8px 9px;font-size:10px}.group-manage-avatar{width:32px;height:32px;border-radius:11px;object-fit:cover;background:var(--surface2)}@media(max-width:600px){.group-manage-grid{grid-template-columns:1fr}.group-manage-member{flex-wrap:wrap}.group-manage-member select{margin-left:auto}}
 </style>
 <div id="groupCloudInvites" class="group-invites"></div>
 <div id="groupCloudWorkspace" class="tile group-cloud-workspace">
  <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
- <div id="groupCloudMembers" class="group-cloud-members"></div><div id="groupCloudLiveMeta" class="group-cloud-live-meta">Connecting…</div><div id="groupCloudTyping" class="group-cloud-typing" aria-live="polite"></div>
+ <div id="groupCloudMembers" class="group-cloud-members"></div><section class="group-manage-panel"><div class="section-head"><h3>Group settings</h3><span>Owner & admin controls</span></div><div class="group-manage-grid"><label class="field-label">Group name<input id="groupManageTitle" class="field" maxlength="80" placeholder="Group name"></label><label class="field-label">Group photo URL<input id="groupManageAvatar" class="field" type="url" placeholder="https://…"></label></div><label class="field-label">Description<textarea id="groupManageDescription" class="field" rows="2" maxlength="500" placeholder="What is this group about?"></textarea></label><div class="group-actions"><button id="groupManageSave" class="btn">Save group details</button><button id="groupLeave" class="btn ghost">Leave group</button></div><div class="section-head" style="margin-top:18px"><h3>Members & roles</h3><span id="groupManageRoleHint"></span></div><div id="groupManageMembers" class="group-manage-members"></div></section><div id="groupCloudLiveMeta" class="group-cloud-live-meta">Connecting…</div><div id="groupCloudTyping" class="group-cloud-typing" aria-live="polite"></div>
  <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
  <div id="groupCloudMessages" class="group-cloud-messages"></div>
  <div id="groupCloudReplyPreview" class="group-cloud-reply-preview" hidden></div>
@@ -391,7 +392,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  function notify(e){toast(e&&e.message?e.message:'Group cloud request failed.')}
  async function getGroups(){
   if(!current())return [];
-  const rows=await req('/rest/v1/conversations?select=id,title,created_at,created_by,conversation_members(user_id,role)&kind=eq.group&order=created_at.desc');
+  const rows=await req('/rest/v1/conversations?select=id,title,description,avatar_url,created_at,created_by,conversation_members(user_id,role)&kind=eq.group&order=created_at.desc');
   return rows||[];
  }
  async function getProfiles(ids){
@@ -451,11 +452,57 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   $('groupCloudWorkspace').classList.add('open');$('groupCloudTitle').textContent=g.title||'Group';
   const mine=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);
   $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(mine?.role||'member');
+  await renderGroupManagement();
   $('groupCloudLiveMeta').textContent='Connecting securely…';$('groupCloudTyping').textContent='';
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
   await refreshGroupChat();await refreshGroupMedia();await loadGroupAttachOptions();joinRealtime(g);
   $('groupCloudWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
  }
+ async function renderGroupManagement(){
+  if(!active)return;
+  const mine=(active.conversation_members||[]).find(m=>m.user_id===session.user.id);
+  const isOwner=mine?.role==='owner',isAdmin=mine?.role==='admin';
+  $('groupManageTitle').value=active.title||'';
+  $('groupManageAvatar').value=active.avatar_url||'';
+  $('groupManageDescription').value=active.description||'';
+  $('groupManageTitle').disabled=!(isOwner||isAdmin);
+  $('groupManageAvatar').disabled=!(isOwner||isAdmin);
+  $('groupManageDescription').disabled=!(isOwner||isAdmin);
+  $('groupManageSave').classList.toggle('hidden',!(isOwner||isAdmin));
+  $('groupManageRoleHint').textContent=isOwner?'Owner':isAdmin?'Admin':'Member';
+  $('groupLeave').textContent=isOwner?'Transfer ownership before leaving':'Leave group';
+  $('groupLeave').disabled=isOwner;
+  const ids=(active.conversation_members||[]).map(m=>m.user_id);
+  const people=await getProfiles(ids);
+  const byId={};people.forEach(p=>byId[p.id]=p);
+  $('groupManageMembers').innerHTML=(active.conversation_members||[]).map(m=>{
+   const p=byId[m.user_id]||{},name=p.display_name||p.username||'PingBox member';
+   const canRemove=(isOwner&&m.role!=='owner')||(isAdmin&&m.role==='member');
+   const canRole=isOwner&&m.role!=='owner';
+   const transfer=isOwner&&m.role!=='owner';
+   return '<div class="group-manage-member"><div class="avatar">'+esc((name||'?').slice(0,1).toUpperCase())+'</div><div class="member-name"><b>'+esc(name)+'</b><small>@'+esc(p.username||'member')+' · '+esc(m.role||'member')+(m.user_id===session.user.id?' · You':'')+'</small></div>'+(canRole?'<select class="field" data-member-role="'+esc(m.user_id)+'"><option value="member" '+(m.role==='member'?'selected':'')+'>Member</option><option value="admin" '+(m.role==='admin'?'selected':'')+'>Admin</option></select>':'')+(transfer?'<button class="btn ghost" data-transfer-owner="'+esc(m.user_id)+'">Make owner</button>':'')+(canRemove?'<button class="btn ghost" data-remove-member="'+esc(m.user_id)+'">Remove</button>':'')+'</div>';
+  }).join('')||'<div class="person-empty">No members found.</div>';
+  $('groupManageMembers').querySelectorAll('[data-member-role]').forEach(sel=>sel.onchange=async()=>{
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+active.id+'&user_id=eq.'+sel.dataset.memberRole,{method:'PATCH',body:JSON.stringify({role:sel.value})});toast('Member role updated.');await refreshGroups();await openGroup(active.id)}catch(e){notify(e);renderGroupManagement()}
+  });
+  $('groupManageMembers').querySelectorAll('[data-remove-member]').forEach(btn=>btn.onclick=async()=>{
+   const target=btn.dataset.removeMember;if(!confirm('Remove this member from the group?'))return;
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+active.id+'&user_id=eq.'+target,{method:'DELETE'});toast('Member removed.');await refreshGroups();await openGroup(active.id)}catch(e){notify(e)}
+  });
+  $('groupManageMembers').querySelectorAll('[data-transfer-owner]').forEach(btn=>btn.onclick=async()=>{
+   const target=btn.dataset.transferOwner;if(!confirm('Transfer group ownership to this member? You will become an admin.'))return;
+   try{await req('/rest/v1/rpc/transfer_group_ownership',{method:'POST',body:JSON.stringify({p_conversation_id:active.id,p_new_owner:target})});toast('Group ownership transferred.');await refreshGroups();await openGroup(active.id)}catch(e){notify(e)}
+  });
+ }
+ $('groupManageSave').onclick=async()=>{
+  if(!active)return;
+  try{const title=$('groupManageTitle').value.trim();if(!title)throw new Error('Group name is required.');const avatar=$('groupManageAvatar').value.trim();if(avatar&&!/^https:\/\//i.test(avatar))throw new Error('Group photo URL must use HTTPS.');const description=$('groupManageDescription').value.trim();await req('/rest/v1/conversations?id=eq.'+active.id,{method:'PATCH',body:JSON.stringify({title,avatar_url:avatar||null,description})});toast('Group details saved.');await refreshGroups();await openGroup(active.id)}catch(e){notify(e)}
+ };
+ $('groupLeave').onclick=async()=>{
+  if(!active)return;const mine=(active.conversation_members||[]).find(m=>m.user_id===session.user.id);if(mine?.role==='owner'){toast('Transfer ownership before leaving this group.');return}
+  if(!confirm('Leave this group? You will lose access to its messages and shared media.'))return;
+  try{const id=active.id;await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+session.user.id,{method:'DELETE'});await closeRealtime();active=null;$('groupCloudWorkspace').classList.remove('open');toast('You left the group.');await refreshGroups()}catch(e){notify(e)}
+ };
  async function refreshGroupChat(){
   if(!active||!current())return;
   const rows=await req('/rest/v1/chat_messages?select=id,sender_id,body,created_at,reply_to_id,edited_at,deleted_at,attachment_group_media_id&conversation_id=eq.'+active.id+'&order=created_at.asc&limit=300');
