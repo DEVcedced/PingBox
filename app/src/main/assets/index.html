@@ -151,7 +151,7 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    refreshPromise=(async()=>{const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(PB_KEY),body:JSON.stringify({refresh_token:cloudSession.refresh_token})});const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}if(!res.ok){const e=new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Refresh failed ('+res.status+')'));e.status=res.status;throw e}setSession(data);return data})();
    try{return await refreshPromise}finally{refreshPromise=null}
  }
- window.pbEnsureCloudSession=async()=>{if(cloudSession?.refresh_token&&sessionExpiry(cloudSession)<Date.now()+120000)await refreshCloudSession();return cloudSession};
+ window.pbEnsureCloudSession=async(force=false)=>{if(cloudSession?.refresh_token&&(force||sessionExpiry(cloudSession)<Date.now()+120000))await refreshCloudSession();return cloudSession};
   async function api(path,opts={},retried=false){
    const res=await fetch(PB_URL+path,{...opts,headers:{...headers(cloudSession&&cloudSession.access_token),...(opts.headers||{})}});
    const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
@@ -394,12 +394,17 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const current=()=>session&&session.user&&session.access_token;
- async function req(path,opts={}){
+ async function req(path,opts={},retried=false){
   if(window.pbEnsureCloudSession)await window.pbEnsureCloudSession();
   try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}
   if(!current())throw new Error('Sign in to your PingBox cloud account first.');
   const r=await fetch(URL_BASE+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
   const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch(_){d=t}
+  if(r.status===401&&!retried&&window.pbEnsureCloudSession){
+   await window.pbEnsureCloudSession(true);
+   try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}
+   if(current())return req(path,opts,true);
+  }
   if(!r.ok)throw new Error(d&&(d.message||d.msg||d.details||d.error_description)||('Cloud request failed ('+r.status+')'));
   return d;
  }
