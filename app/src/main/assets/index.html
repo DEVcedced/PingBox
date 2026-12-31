@@ -385,7 +385,7 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
      cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
    }catch(error){
      const message=String(error&&error.message||'');
-     const definitelyInvalid=/\\b(401|403)\\b|invalid_grant|refresh token.*(invalid|expired)|session expired/i.test(message);
+     const definitelyInvalid=/\b(401|403)\b|invalid_grant|refresh token.*(invalid|expired)|session expired/i.test(message);
      if(definitelyInvalid){
        localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
        cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
