@@ -1,14 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="288dp" android:height="288dp"
-    android:viewportWidth="288" android:viewportHeight="288">
-    <group android:translateX="48" android:translateY="48">
-        <path android:fillColor="#F5F7F2"
-            android:pathData="M18,58 C18,49.2 25.2,42 34,42 H91 L113,64 H190 C198.8,64 206,71.2 206,80 V159 C206,167.8 198.8,175 190,175 H34 C25.2,175 18,167.8 18,159 Z"/>
-        <path android:fillColor="#174F52"
-            android:pathData="M47,91 H161 V104 H47 Z M47,119 H134 V132 H47 Z"/>
-        <path android:fillColor="#C8F169"
-            android:pathData="M127,127 C127,109.3 141.3,95 159,95 H186 C203.7,95 218,109.3 218,127 V151 C218,168.7 203.7,183 186,183 H172 L148,205 L152,180 C136.5,176 127,164.5 127,151 Z"/>
-        <path android:fillColor="#174F52"
-            android:pathData="M157,139 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 M177,139 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 M197,139 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"/>
-    </group>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+ <group android:translateX="38" android:translateY="38">
+  <path android:fillColor="#BAFF62" android:pathData="M28,90 C28,79 37,70 48,70 H91 L109,88 H191 C202,88 211,97 211,108 V174 C211,185 202,194 191,194 H48 C37,194 28,185 28,174 Z"/>
+  <path android:fillColor="#0B2618" android:pathData="M66,119 H174 C185,119 194,128 194,139 V163 C194,174 185,183 174,183 H129 L99,207 L106,183 H66 C55,183 46,174 46,163 V139 C46,128 55,119 66,119 Z"/>
+  <path android:fillColor="#C9FF70" android:pathData="M88,150 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 M120,150 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 M152,150 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0"/>
+  <path android:fillColor="#00000000" android:strokeColor="#E0FF9A" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M8,173 C29,75 169,38 238,104"/>
+ </group>
 </vector>
