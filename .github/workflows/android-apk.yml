@@ -19,10 +19,22 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Upload APK artifact
+      - name: Verify APK signing certificate and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:"
+          sha256sum "$APK" | tee apk-sha256.txt
+      - name: Upload APK and signing report
         uses: actions/upload-artifact@v4
         with:
-          name: PingBox-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: PingBox-debug-apk-with-signing-report
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            apk-signing-report.txt
+            apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
