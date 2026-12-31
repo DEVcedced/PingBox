@@ -1,6 +1,7 @@
 package io.pingbox.app;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
 import android.net.Uri;
