@@ -82,23 +82,40 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The shared files could not be loaded right now." }, 503);
     }
 
-    const items = (await Promise.all((media || []).map(async (item: any) => {
-      const ttl = share.can_download ? 3600 : 300;
-      const { data, error } = await admin.storage.from("pingbox-media").createSignedUrl(item.object_path, ttl);
-      if (error || !data?.signedUrl) {
-        console.error("PingBox signed URL creation failed", { media_id: item.id, error });
-        return null;
+    // Sign every object in one Storage request instead of one request per file.
+    // This avoids N sequential/parallel network round-trips for large shared galleries.
+    const mediaRows = media || [];
+    const ttl = share.can_download ? 3600 : 300;
+    let signedByPath = new Map<string, string>();
+    if (mediaRows.length) {
+      const { data: signedRows, error: signedError } = await admin.storage
+        .from("pingbox-media")
+        .createSignedUrls(mediaRows.map((item: any) => item.object_path), ttl);
+      if (signedError) {
+        console.error("PingBox batch signed URL creation failed", signedError);
+        return json({ error: "The shared files could not be loaded right now." }, 503);
       }
-      return {
+      for (const signed of signedRows || []) {
+        if (signed?.path && signed?.signedUrl) signedByPath.set(signed.path, signed.signedUrl);
+      }
+    }
+
+    const items = mediaRows.flatMap((item: any) => {
+      const signedUrl = signedByPath.get(item.object_path);
+      if (!signedUrl) {
+        console.error("PingBox signed URL missing", { media_id: item.id });
+        return [];
+      }
+      return [{
         id: item.id,
         name: item.file_name,
         content_type: item.content_type,
         byte_size: item.byte_size,
         created_at: item.created_at,
-        url: data.signedUrl,
+        url: signedUrl,
         can_download: share.can_download,
-      };
-    }))).filter(Boolean);
+      }];
+    });
 
     return json({
       items,
