@@ -780,7 +780,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  window.pbCloudMediaState=cloudMediaState;
  window.pbCloudToggleLike=id=>toggleCloudRelation('media_likes',id);
  window.pbCloudToggleSave=id=>toggleCloudRelation('media_saves',id);
- window.pbEnsureSession=async()=>{await refreshSessionIfNeeded();return cloudSession};
+ window.pbEnsureSession=async()=>{await window.refreshSessionIfNeeded();return cloudSession};
  const notificationBell=$('notificationBell'),notificationPanel=$('notificationPanel');
  let notificationBusy=false,notificationTimer=null;
  function paintNotifications(rows){
