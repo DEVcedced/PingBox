@@ -461,12 +461,13 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
 
 
 <style>
-.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 14px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
+.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 14px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}.group-cloud-member-list{display:grid;gap:7px;margin:10px 0 18px}.group-cloud-member{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.group-cloud-member .member-meta{flex:1;min-width:0}.group-cloud-member small{display:block;color:var(--muted);font-size:10px}.group-cloud-member-actions{display:flex;gap:5px;flex-wrap:wrap}.group-cloud-member-actions .btn{padding:6px 8px;font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
 </style>
 <div id="groupCloudInvites" class="group-invites"></div>
 <div id="groupCloudWorkspace" class="tile group-cloud-workspace">
  <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
  <div id="groupCloudMembers" class="group-cloud-members"></div>
+ <div id="groupCloudMemberList" class="group-cloud-member-list"></div>
  <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
  <div id="groupCloudMessages" class="group-cloud-messages"></div>
  <form id="groupCloudForm" class="group-cloud-compose"><input id="groupCloudInput" class="field" placeholder="Message your group…" autocomplete="off" required><button class="btn">Send ↗</button></form>
@@ -548,6 +549,35 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    toast('Invitation sent to @'+p.username+'. They will see it on their device.');
   }catch(e){notify(e)}
  }
+ async function renderGroupMembers(g){
+  const members=g.conversation_members||[];
+  const people=await getProfiles(members.map(m=>m.user_id));
+  const byId={};people.forEach(p=>byId[p.id]=p);
+  const mine=members.find(m=>m.user_id===session.user.id);
+  const canManage=!!mine&&['owner','admin'].includes(mine.role);
+  const isOwner=!!mine&&mine.role==='owner';
+  $('groupCloudMemberList').innerHTML='<div class="section-head"><h3>Members</h3><span>'+members.length+' people</span></div>'+members.map(m=>{
+   const p=byId[m.user_id]||{},label=p.display_name||p.username||'PingBox member';
+   let actions='';
+   if(m.user_id===session.user.id&&m.role!=='owner')actions='<button class="btn ghost" data-group-leave="1">Leave</button>';
+   else if(canManage&&m.role!=='owner'){
+     if(isOwner)actions+='<button class="btn ghost" data-group-role="'+esc(m.user_id)+'" data-next-role="'+(m.role==='admin'?'member':'admin')+'">'+(m.role==='admin'?'Make member':'Make admin')+'</button>';
+     if(isOwner||m.role==='member')actions+='<button class="btn ghost" data-group-remove="'+esc(m.user_id)+'">Remove</button>';
+   }
+   return '<div class="group-cloud-member"><span class="avatar">'+esc((label.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'P').toUpperCase())+'</span><span class="member-meta"><b>'+esc(label)+'</b><small>@'+esc(p.username||'member')+' · '+esc(m.role)+'</small></span><span class="group-cloud-member-actions">'+actions+'</span></div>';
+  }).join('');
+  $('groupCloudMemberList').querySelectorAll('[data-group-role]').forEach(btn=>btn.onclick=async()=>{
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(btn.dataset.groupRole),{method:'PATCH',body:JSON.stringify({role:btn.dataset.nextRole})});await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);toast('Member role updated.')}catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-remove]').forEach(btn=>btn.onclick=async()=>{
+   if(!confirm('Remove this member from the group?'))return;
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(btn.dataset.groupRemove),{method:'DELETE'});await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);toast('Member removed.')}catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-leave]').forEach(btn=>btn.onclick=async()=>{
+   if(!confirm('Leave this group?'))return;
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(session.user.id),{method:'DELETE'});$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll);await refreshGroups();toast('You left the group.')}catch(e){notify(e)}
+  });
+ }
  async function openGroup(id){
   const g=groupRows.find(x=>x.id===id);if(!g)return;
   active=g;
@@ -555,6 +585,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   $('groupCloudTitle').textContent=g.title||'Group';
   const myMember=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);
   $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
+  await renderGroupMembers(g);
+  $('groupCloudInvite').style.display=myMember&&['owner','admin'].includes(myMember.role)?'':'none';
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
   await refreshGroupChat();
   if(poll)clearInterval(poll);
