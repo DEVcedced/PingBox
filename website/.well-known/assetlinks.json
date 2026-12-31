@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.pingbox.app",
+      "sha256_cert_fingerprints": [
+        "91:12:8E:44:33:7C:CD:C6:8A:31:C9:0D:D1:B5:1F:C2:37:DA:DB:43:E6:35:1B:42:F1:23:9F:50:D1:7F:B4:E7"
+      ]
+    }
+  }
+]
