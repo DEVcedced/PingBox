@@ -92,7 +92,7 @@ function load(){try{groups=JSON.parse(localStorage.getItem('pb_groups')||'[]');m
 function persist(){localStorage.setItem('pb_groups',JSON.stringify(groups));localStorage.setItem('pb_messages',JSON.stringify(messages))}
 function updateUser(){let ini=initials(user.name);$('sideName').textContent=user.name;$('sideHandle').textContent='@'+user.handle;$('sideAvatar').textContent=ini;$('profileAvatar').textContent=ini;$('profileHeroName').textContent=user.name;$('profileHeroHandle').textContent='@'+user.handle;$('profileName').value=user.name;$('profileHandle').value='@'+user.handle;$('profileEmail').value=user.email||'';$('welcomeTitle').textContent='Good to see you, '+user.name.split(' ')[0]+'.'}
 function enter(u){user=u;localStorage.setItem('pb_user',JSON.stringify(u));$('auth').classList.add('hidden');$('app').classList.remove('hidden');load();updateUser();renderGroups();renderMessages();showView('storage')}
-function showView(v){if(!titles[v]||!$(v))return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('heading').textContent=titles[v][0];$('topSub').textContent=titles[v][1];closeNavigation();if(v==='storage')renderMedia();if(v==='chat')renderMessages();window.dispatchEvent(new CustomEvent('pingbox:viewchange',{detail:{view:v}}))}
+function showView(v){if(!titles[v]||!$(v))return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('heading').textContent=titles[v][0];$('topSub').textContent=titles[v][1];const ownVault=v==='storage';$('uploadBtn').classList.toggle('hidden',!ownVault);$('uploadBtn2').classList.toggle('hidden',!ownVault);closeNavigation();if(v==='storage')renderMedia();if(v==='chat')renderMessages();window.dispatchEvent(new CustomEvent('pingbox:viewchange',{detail:{view:v}}))}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function authTab(signup){$('signinForm').classList.toggle('hidden',signup);$('signupForm').classList.toggle('hidden',!signup);$('signinTab').classList.toggle('active',!signup);$('signupTab').classList.toggle('active',signup);$('authTitle').textContent=signup?'Create your space.':'Welcome back.';$('authDesc').textContent=signup?'A few details and you’re ready to go.':'Sign in to pick up right where you left off.'}
 $('signinTab').onclick=()=>authTab(false);$('signupTab').onclick=()=>authTab(true);
@@ -268,7 +268,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  $('fileInput').onchange=async e=>{
    const picked=Array.from(e.target.files||[]);e.target.value='';
    if(!picked.length)return;
-   if(!cloudSession){toast('Sign in to your cloud account before uploading.');return}
+   if(!document.getElementById('storage').classList.contains('active')){toast('Uploads are only available in your own storage.');return}
+   if(!cloudSession||!cloudSession.user||!cloudSession.user.id){toast('Sign in to your cloud account before uploading.');return}
    let count=0;
    for(const f of picked){
      if(!(f.type.startsWith('image/')||f.type.startsWith('video/')||f.type.startsWith('audio/'))){toast('Only photo, video, and audio files are supported.');continue}
