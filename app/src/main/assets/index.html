@@ -490,15 +490,17 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
      document.querySelectorAll('[data-cloud-person]').forEach(b=>b.onclick=()=>cloudOpenPeer(cloudPeople[Number(b.dataset.cloudPerson)]).catch(cloudError));
    }catch(e){cloudError(e)}
  };
+ let cloudSendingMessage=false;
  $('chatForm').onsubmit=async e=>{
    e.preventDefault();
-   const body=$('messageInput').value.trim();
-   if(!body||!cloudConversationId||!cloudSession)return;
-   $('sendMessage').disabled=true;
+   const input=$('messageInput'),button=$('sendMessage'),body=input.value.trim();
+   if(!body||!cloudConversationId||!cloudSession||cloudSendingMessage)return;
+   if(body.length>10000){cloudError(new Error('Messages can contain up to 10,000 characters.'));return}
+   cloudSendingMessage=true;button.disabled=true;input.disabled=true;
    try{
      await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,sender_id:cloudSession.user.id,body})});
-     $('messageInput').value='';await cloudRenderMessages();
-   }catch(err){cloudError(err)}finally{$('sendMessage').disabled=false}
+     input.value='';await cloudRenderMessages();
+   }catch(err){cloudError(err)}finally{cloudSendingMessage=false;button.disabled=false;input.disabled=false;input.focus()}
  };
 
 })();
@@ -683,7 +685,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  }
  $('newGroup').onclick=()=>{if(!current()){toast('Sign in to create cloud groups.');return}createGroup()};
  $('groupCloudClose').onclick=()=>{$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll)};
- $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body})});$('groupCloudInput').value='';await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
+ let groupSendingMessage=false;
+ $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active||groupSendingMessage)return;const input=$('groupCloudInput'),body=input.value.trim();if(!body)return;if(body.length>10000){notify(new Error('Messages can contain up to 10,000 characters.'));return}const btn=$('groupCloudForm').querySelector('button');groupSendingMessage=true;btn.disabled=true;input.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body})});input.value='';await refreshGroupChat()}catch(err){notify(err)}finally{groupSendingMessage=false;btn.disabled=false;input.disabled=false;input.focus()}};
  $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id){toast('This media is not uploaded to PingBox cloud yet. Upload it first, then share.');return}await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared to '+g.title)}catch(e){notify(e)}};
  const oldEnter=window.__pbCloudGroupEnter;
  // The session is read from the same secure local session store used by the cloud login flow.
