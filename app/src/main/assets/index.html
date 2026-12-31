@@ -146,4 +146,111 @@ if(user)registerLocal(user);const originalEnter=enter;enter=function(u){register
 const originalShowView=showView;showView=function(v){originalShowView(v);if(v==='chat')renderPeople()};
 </script>
 
+
+<script>
+/* PingBox cloud account and private media integration. */
+(function(){
+ const PB_URL='https://eikxuedspthefwjadagd.supabase.co';
+ const PB_KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const BUCKET='pingbox-media';
+ let cloudSession=null, cloudBusy=false;
+ try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
+ const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
+ async function api(path,opts={}){
+   const res=await fetch(PB_URL+path,{...opts,headers:{...headers(cloudSession&&cloudSession.access_token),...(opts.headers||{})}});
+   const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+   if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Request failed ('+res.status+')'));
+   return data;
+ }
+ function setSession(s){cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
+ function setAuthBusy(v){cloudBusy=v;document.querySelectorAll('#signinForm button[type=submit],#signupForm button[type=submit]').forEach(b=>b.disabled=v)}
+ function cloudError(e){toast(e&&e.message?e.message:'Cloud request failed. Check your connection.')}
+ async function profileFor(u){
+   const rows=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+encodeURIComponent(u.id));
+   if(rows&&rows[0])return rows[0];
+   const meta=u.user_metadata||{},name=meta.display_name||meta.name||((u.email||'PingBox user').split('@')[0]);
+   const handle=(meta.username||((u.email||'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,22)||'user_'+u.id.slice(0,8))).toLowerCase();
+   const created=await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({id:u.id,username:handle,display_name:name})});
+   return created[0];
+ }
+ async function signedUrl(path){
+   const out=await api('/storage/v1/object/sign/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/') ,{method:'POST',body:JSON.stringify({expiresIn:3600})});
+   return out.signedURL?(out.signedURL.startsWith('http')?out.signedURL:PB_URL+out.signedURL):PB_URL+out.signedUrl;
+ }
+ async function syncCloudMedia(){
+   if(!cloudSession||!user)return;
+   const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size,created_at&order=created_at.desc');
+   const own=rows.filter(x=>x.owner_id===cloudSession.user.id);
+   const cloud=await Promise.all(own.map(async x=>({id:x.id,name:x.file_name,type:x.content_type,url:await signedUrl(x.object_path),size:Number(x.byte_size)||0,cloud:true,path:x.object_path})));
+   const local=files.filter(x=>!x.cloud);
+   files=[...cloud,...local];renderMedia();
+ }
+ async function cloudEnter(session){
+   setSession(session);
+   const p=await profileFor(session.user);
+   user={id:session.user.id,name:p.display_name||session.user.email,handle:p.username,email:session.user.email||''};
+   localStorage.setItem('pb_user',JSON.stringify(user));
+   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+   load();updateUser();renderGroups();renderMessages();showView('storage');
+   await syncCloudMedia();
+   toast('Signed in to PingBox cloud.');
+ }
+ $('signinForm').onsubmit=async e=>{
+   e.preventDefault();if(cloudBusy)return;
+   const email=$('loginId').value.trim(),password=$('loginPw').value;
+   if(!email.includes('@')){toast('Sign in with your account email address.');return}
+   setAuthBusy(true);
+   try{
+     const s=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password})});
+     await cloudEnter(s);
+   }catch(err){cloudError(err)}finally{setAuthBusy(false)}
+ };
+ $('signupForm').onsubmit=async e=>{
+   e.preventDefault();if(cloudBusy)return;
+   const name=$('newName').value.trim(),handle=$('newHandle').value.trim().replace(/^@/,'').toLowerCase(),email=$('newEmail').value.trim(),password=$('newPw').value;
+   if(!/^[a-z0-9_.]{3,30}$/.test(handle)){toast('Username must be 3–30 characters: letters, numbers, . or _.');return}
+   setAuthBusy(true);
+   try{
+     const s=await api('/auth/v1/signup',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password,data:{username:handle,display_name:name}})});
+     if(s.access_token&&s.user){await cloudEnter(s)}
+     else{toast('Account created. Check your email to confirm, then sign in.');authTab(false)}
+   }catch(err){cloudError(err)}finally{setAuthBusy(false)}
+ };
+ $('forgot').onclick=async()=>{
+   const email=$('loginId').value.trim();if(!email.includes('@')){toast('Enter your account email first.');return}
+   try{await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email})});toast('Password reset email sent.')}catch(err){cloudError(err)}
+ };
+ $('logout').onclick=async()=>{
+   try{if(cloudSession)await api('/auth/v1/logout',{method:'POST'})}catch(_){}
+   localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');cloudSession=null;user=null;files=[];$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false);
+ };
+ $('demo').onclick=()=>toast('Demo mode is local only. Create a cloud account to sync media across devices.');
+ $('fileInput').onchange=async e=>{
+   const picked=Array.from(e.target.files||[]);e.target.value='';
+   if(!picked.length)return;
+   if(!cloudSession){toast('Sign in to your cloud account before uploading.');return}
+   let count=0;
+   for(const f of picked){
+     if(!(f.type.startsWith('image/')||f.type.startsWith('video/')||f.type.startsWith('audio/'))){toast('Only photo, video, and audio files are supported.');continue}
+     try{
+       const ext=(f.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'').slice(0,10);
+       const path=cloudSession.user.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
+       const res=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+       if(!res.ok){const t=await res.text();throw new Error(t||'Upload failed ('+res.status+')')}
+       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:cloudSession.user.id,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
+       count++;
+     }catch(err){cloudError(err)}
+   }
+   await syncCloudMedia();if(count)toast(count+' item(s) uploaded securely to PingBox cloud.');
+ };
+ if(cloudSession&&cloudSession.access_token){
+   $('auth').classList.add('hidden');$('app').classList.add('hidden');
+   (async()=>{try{const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession)}catch(_){localStorage.removeItem('pb_cloud_session');cloudSession=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden')}})();
+ }else{
+   localStorage.removeItem('pb_user');
+   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
+ }
+})();
+</script>
+
 </body></html>
