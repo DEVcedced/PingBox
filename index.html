@@ -487,13 +487,36 @@ localStorage.removeItem('pb_user');
  async function resumeSavedSession(){
    if(sessionResumePromise)return sessionResumePromise;
    if(!cloudSession?.refresh_token){$('app').classList.add('hidden');$('auth').classList.remove('hidden');return}
+   // Capture the account before any network call. A transient API/permission failure
+   // must not bounce an already-authenticated user back to the sign-in form.
+   const saved=cloudSession, savedUser=saved.user;
    sessionResumePromise=(async()=>{try{
-     if(!cloudSession.access_token||sessionExpiry(cloudSession)<Date.now()+60000)await refreshCloudSession();
-     const fresh=await api('/auth/v1/user');cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
+     if(!saved.access_token||sessionExpiry(saved)<Date.now()+120000)await refreshCloudSession();
+     const active=cloudSession;
+     if(!active?.access_token||!active?.refresh_token)throw new Error('The saved session is no longer available.');
+     const fresh=await api('/auth/v1/user');
+     if(!fresh?.id||fresh.id!==active.user?.id)throw new Error('The saved account could not be verified.');
+     active.user=fresh;setSession(active);await cloudEnter(active);
    }catch(err){
-     if(err.status===400||err.status===401||err.status===403){clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden');toast('Your session expired. Please sign in again.')}
-     else if(cloudSession?.user){const email=cloudSession.user.email||'PingBox user';user={id:cloudSession.user.id,name:email.split('@')[0],handle:'user_'+String(cloudSession.user.id).slice(0,8),email};$('auth').classList.add('hidden');$('app').classList.remove('hidden');updateUser();showView('storage');toast('Offline. Your saved login is kept; reconnecting…')}
-     else{$('app').classList.add('hidden');$('auth').classList.remove('hidden');toast('Cannot reconnect. Your saved login is kept.')}
+     const invalidAuth=err.status===400||err.status===401;
+     if(invalidAuth){
+       clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+       toast('Your sign-in session expired. Please sign in again.');
+     }else if(savedUser?.id){
+       // Keep the authenticated shell and credentials during network, timeout,
+       // 403 policy, and temporary backend failures. Never silently log the user out.
+       cloudSession=saved;
+       const email=savedUser.email||'PingBox user';
+       user={id:savedUser.id,name:savedUser.user_metadata?.display_name||email.split('@')[0],handle:savedUser.user_metadata?.username||('user_'+String(savedUser.id).slice(0,8)),email};
+       $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+       try{updateUser()}catch(uiErr){console.warn('PingBox offline profile render deferred:',uiErr)}
+       try{showView('storage')}catch(uiErr){console.warn('PingBox offline storage view deferred:',uiErr)}
+       toast('Connection issue. Your account is kept signed in; reconnecting…');
+     }else{
+       // A refresh token without its cached user is not enough to show private data.
+       $('app').classList.add('hidden');$('auth').classList.remove('hidden');
+       toast('Could not verify the saved account. Your session has been kept; reconnect and retry.');
+     }
    }finally{sessionResumePromise=null}})();return sessionResumePromise;
  }
  window.pbLogoutCloud=async()=>{const saved=cloudSession;try{if(saved?.access_token)await fetch(PB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(saved.access_token)})}catch(_){}clearSession();user=null;files=[]};
