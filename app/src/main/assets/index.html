@@ -164,13 +164,28 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  let cloudSession=null, cloudBusy=false;
  try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
+ let refreshInFlight=null;
+ async function refreshSessionIfNeeded(){
+   if(!cloudSession||!cloudSession.access_token||!cloudSession.refresh_token)return;
+   const expiry=Number(cloudSession.expires_at||0);
+   if(!expiry||expiry*1000>Date.now()+60000)return;
+   if(refreshInFlight)return refreshInFlight;
+   refreshInFlight=(async()=>{
+     const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:PB_KEY,Authorization:'Bearer '+PB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cloudSession.refresh_token})});
+     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+     if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||'Your session expired. Please sign in again.');
+     setSession(data);return data;
+   })();
+   try{return await refreshInFlight}finally{refreshInFlight=null}
+ }
  async function api(path,opts={}){
+   await refreshSessionIfNeeded();
    const res=await fetch(PB_URL+path,{...opts,headers:{...headers(cloudSession&&cloudSession.access_token),...(opts.headers||{})}});
    const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
    if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Request failed ('+res.status+')'));
    return data;
  }
- function setSession(s){cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
+ function setSession(s){if(s&&s.expires_in&&!s.expires_at)s.expires_at=Math.floor(Date.now()/1000)+Number(s.expires_in);cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
  function setAuthBusy(v){cloudBusy=v;document.querySelectorAll('#signinForm button[type=submit],#signupForm button[type=submit]').forEach(b=>b.disabled=v)}
  function cloudError(e){toast(e&&e.message?e.message:'Cloud request failed. Check your connection.')}
  async function profileFor(u){
@@ -189,7 +204,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    if(!cloudSession||!user)return;
    const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size,created_at&order=created_at.desc');
    const own=rows.filter(x=>x.owner_id===cloudSession.user.id);
-   const cloud=await Promise.all(own.map(async x=>({id:x.id,name:x.file_name,type:x.content_type,url:await signedUrl(x.object_path),size:Number(x.byte_size)||0,cloud:true,path:x.object_path})));
+   const cloud=await Promise.all(own.map(async x=>({id:x.id,owner_id:x.owner_id,name:x.file_name,type:x.content_type,url:await signedUrl(x.object_path),size:Number(x.byte_size)||0,cloud:true,path:x.object_path})));
    const local=files.filter(x=>!x.cloud);
    files=[...cloud,...local];renderMedia();
  }
@@ -201,6 +216,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
    load();updateUser();renderGroups();renderMessages();showView('storage');
    await syncCloudMedia();
+    await refreshConversationList();
    const pendingShare=localStorage.getItem('pb_pending_share_token');
    if(pendingShare&&window.__pbOpenSharedVault){await window.__pbOpenSharedVault(pendingShare)}else{toast('Signed in to PingBox cloud.');}
  }
@@ -260,6 +276,18 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    }catch(err){cloudError(err)}
  };
  $('backOtpBtn').onclick=hideOtp;
+ $('saveProfile').onclick=async()=>{
+   if(!cloudSession||!cloudSession.user){toast('Sign in to update your profile.');return}
+   const name=$('profileName').value.trim(),handle=$('profileHandle').value.trim().replace(/^@/,'').toLowerCase();
+   if(!name||! /^[a-z0-9_.]{3,30}$/.test(handle)){toast('Enter a display name and a valid 3–30 character username.');return}
+   const button=$('saveProfile');button.disabled=true;
+   try{
+     const rows=await api('/rest/v1/profiles?id=eq.'+encodeURIComponent(cloudSession.user.id),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({display_name:name,username:handle})});
+     if(!rows||!rows.length)throw new Error('Profile was not updated. Check that the username is available.');
+     user={...user,name,handle};localStorage.setItem('pb_user',JSON.stringify(user));updateUser();toast('Profile updated in PingBox cloud.');
+   }catch(e){cloudError(e)}finally{button.disabled=false}
+ };
+
  $('logout').onclick=async()=>{
    try{if(cloudSession)await api('/auth/v1/logout',{method:'POST'})}catch(_){}
    localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');cloudSession=null;user=null;files=[];$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false);
@@ -278,8 +306,13 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
        const path=cloudSession.user.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
        const res=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
        if(!res.ok){const t=await res.text();throw new Error(t||'Upload failed ('+res.status+')')}
-       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:cloudSession.user.id,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
-       count++;
+       try{
+          await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:cloudSession.user.id,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
+        }catch(metadataError){
+          try{await api('/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(_){}
+          throw metadataError;
+        }
+        count++;
      }catch(err){cloudError(err)}
    }
    await syncCloudMedia();if(count)toast(count+' item(s) uploaded securely to PingBox cloud.');
@@ -322,6 +355,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    $('messageInput').disabled=false;$('sendMessage').disabled=false;
    $('messageInput').placeholder='Message @'+p.username+'…';
    await cloudRenderMessages();
+    await refreshConversationList();
    if(cloudPoll)clearInterval(cloudPoll);
    cloudPoll=setInterval(()=>{if(cloudConversationId&&user)cloudRenderMessages().catch(()=>{})},4000);
  }
@@ -331,6 +365,45 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    $('messages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudEscape(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
    $('messages').scrollTop=$('messages').scrollHeight;
  }
+  async function refreshConversationList(){
+    if(!cloudSession||!cloudSession.user)return;
+    const memberships=await api('/rest/v1/conversation_members?select=conversation_id,joined_at&user_id=eq.'+cloudSession.user.id+'&order=joined_at.desc&limit=50');
+    const conversations=[];
+    for(const row of memberships||[]){
+      const found=await api('/rest/v1/conversations?select=id,kind&id=eq.'+row.conversation_id+'&kind=eq.direct');
+      if(!found.length)continue;
+      const members=await api('/rest/v1/conversation_members?select=user_id&conversation_id=eq.'+row.conversation_id);
+      const peerId=(members||[]).map(x=>x.user_id).find(id=>id!==cloudSession.user.id);
+      if(!peerId)continue;
+      const people=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+peerId);
+      if(people[0])conversations.push({conversationId:row.conversation_id,peer:people[0]});
+    }
+    $('conversationCount').textContent=conversations.length;
+    $('conversationList').innerHTML=conversations.map((item,i)=>'<button class="person-row '+(cloudConversationId===item.conversationId?'selected':'')+'" data-cloud-conversation="'+i+'"><span class="avatar">'+cloudEscape(initials(item.peer.display_name||item.peer.username))+'</span><span><b>'+cloudEscape(item.peer.display_name||item.peer.username)+'</b><small>@'+cloudEscape(item.peer.username)+'</small></span></button>').join('')||'<div class="person-empty">Your conversations will appear here.</div>';
+    $('conversationList').querySelectorAll('[data-cloud-conversation]').forEach(b=>b.onclick=()=>cloudOpenPeer(conversations[Number(b.dataset.cloudConversation)].peer).catch(cloudError));
+  }
+  const baseCloudRenderMessages=cloudRenderMessages;
+  cloudRenderMessages=async()=>{
+    await baseCloudRenderMessages();
+    if(!cloudConversationId)return;
+    const shared=await api('/rest/v1/group_media?select=id,created_at,shared_by,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=200');
+    const items=await Promise.all((shared||[]).filter(x=>x.media_items).map(async x=>{
+      const m=x.media_items,url=await signedUrl(m.object_path),type=String(m.content_type||'');
+      const preview=type.startsWith('image/')?'<img src="'+cloudEscape(url)+'" alt="'+cloudEscape(m.file_name)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':type.startsWith('video/')?'<video src="'+cloudEscape(url)+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:9px"></video>':type.startsWith('audio/')?'<audio src="'+cloudEscape(url)+'" controls style="width:100%"></audio>':'<a href="'+cloudEscape(url)+'" target="_blank" rel="noopener">Open file</a>';
+      return '<div class="bubble '+(x.shared_by===cloudSession.user.id?'mine':'')+'"><b>'+(x.shared_by===cloudSession.user.id?'You':'Shared media')+'</b><p>📎 '+cloudEscape(m.file_name)+'</p>'+preview+'<small>'+new Date(x.created_at).toLocaleString()+'</small></div>';
+    }));
+    if(items.length)$('messages').insertAdjacentHTML('beforeend',items.join(''));
+    $('messages').scrollTop=$('messages').scrollHeight;
+  };
+  $('shareChatMedia').onclick=async()=>{
+    if(!activeMedia||!cloudSession||!cloudConversationId){toast('Open a cloud conversation before sharing media.');return}
+    if(!activeMedia.cloud||activeMedia.owner_id!==cloudSession.user.id){toast('Only media from your own vault can be shared.');return}
+    try{
+      await api('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,media_id:activeMedia.id,shared_by:cloudSession.user.id})});
+      const name=activeMedia.name;closeMedia();await cloudRenderMessages();toast('Shared '+name+' to this conversation.');
+    }catch(e){cloudError(e)}
+  };
+
  const oldPeopleInput=$('peopleSearch').oninput;
  $('peopleSearch').oninput=async()=>{
    const q=$('peopleSearch').value.trim();
