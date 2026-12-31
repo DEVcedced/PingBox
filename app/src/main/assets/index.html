@@ -528,6 +528,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const current=()=>session&&session.user&&session.access_token;
  async function req(path,opts={}){
+  if(window.pbEnsureSession)session=await window.pbEnsureSession();else{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}}
   if(!current())throw new Error('Sign in to your PingBox cloud account first.');
   const r=await fetch(URL_BASE+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
   const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch(_){d=t}
@@ -687,6 +688,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  window.pbCloudMediaState=cloudMediaState;
  window.pbCloudToggleLike=id=>toggleCloudRelation('media_likes',id);
  window.pbCloudToggleSave=id=>toggleCloudRelation('media_saves',id);
+ window.pbEnsureSession=async()=>{await refreshSessionIfNeeded();return cloudSession};
 
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
