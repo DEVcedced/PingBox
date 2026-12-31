@@ -250,6 +250,68 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    localStorage.removeItem('pb_user');
    $('app').classList.add('hidden');$('auth').classList.remove('hidden');
  }
+
+ // Cloud conversations: direct messages are stored in Supabase and visible to conversation members only.
+ let cloudConversationId=null, cloudPeer=null, cloudPoll=null, cloudPeople=[];
+ const cloudEscape=s=>String(s||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ async function cloudFindPeople(q){
+   if(!cloudSession||!q)return [];
+   const term=encodeURIComponent(q.replace(/^@/,''));
+   return await api('/rest/v1/profiles?select=id,username,display_name&or=(username.ilike.*'+term+'*,display_name.ilike.*'+term+'*)&id=neq.'+cloudSession.user.id+'&order=username.asc&limit=20');
+ }
+ async function cloudOpenPeer(p){
+   cloudPeer=p;
+   const own=await api('/rest/v1/conversation_members?select=conversation_id&user_id=eq.'+cloudSession.user.id);
+   let found=null;
+   for(const row of own){
+     const convs=await api('/rest/v1/conversations?select=id,kind&id=eq.'+row.conversation_id+'&kind=eq.direct');
+     if(!convs.length)continue;
+     const members=await api('/rest/v1/conversation_members?select=user_id&conversation_id=eq.'+row.conversation_id);
+     if(members.some(x=>x.user_id===p.id)){found=convs[0];break}
+   }
+   if(!found){
+     const created=await api('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'direct',created_by:cloudSession.user.id})});
+     found=created[0];
+     await api('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{conversation_id:found.id,user_id:cloudSession.user.id},{conversation_id:found.id,user_id:p.id}])});
+   }
+   cloudConversationId=found.id;
+   $('chatPeerName').textContent=p.display_name||p.username;
+   $('chatPeerHandle').textContent='@'+p.username+' · Cloud conversation';
+   $('chatAvatar').textContent=initials(p.display_name||p.username);
+   $('messageInput').disabled=false;$('sendMessage').disabled=false;
+   $('messageInput').placeholder='Message @'+p.username+'…';
+   await cloudRenderMessages();
+   if(cloudPoll)clearInterval(cloudPoll);
+   cloudPoll=setInterval(()=>{if(cloudConversationId&&user)cloudRenderMessages().catch(()=>{})},4000);
+ }
+ async function cloudRenderMessages(){
+   if(!cloudConversationId)return;
+   const rows=await api('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=300');
+   $('messages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudEscape(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
+   $('messages').scrollTop=$('messages').scrollHeight;
+ }
+ const oldPeopleInput=$('peopleSearch').oninput;
+ $('peopleSearch').oninput=async()=>{
+   const q=$('peopleSearch').value.trim();
+   if(!q){$('peopleResults').innerHTML='<div class="person-empty">Search PingBox usernames to find people across devices.</div>';return}
+   try{
+     const rows=await cloudFindPeople(q);
+     cloudPeople=rows;
+     $('peopleResults').innerHTML=rows.length?rows.map((p,i)=>'<button class="person-row" data-cloud-person="'+i+'"><span class="avatar">'+cloudEscape(initials(p.display_name||p.username))+'</span><span><b>'+cloudEscape(p.display_name||p.username)+'</b><small>@'+cloudEscape(p.username)+'</small></span></button>').join(''):'<div class="person-empty">No PingBox users found.</div>';
+     document.querySelectorAll('[data-cloud-person]').forEach(b=>b.onclick=()=>cloudOpenPeer(cloudPeople[Number(b.dataset.cloudPerson)]).catch(cloudError));
+   }catch(e){cloudError(e)}
+ };
+ $('chatForm').onsubmit=async e=>{
+   e.preventDefault();
+   const body=$('messageInput').value.trim();
+   if(!body||!cloudConversationId||!cloudSession)return;
+   $('sendMessage').disabled=true;
+   try{
+     await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,sender_id:cloudSession.user.id,body})});
+     $('messageInput').value='';await cloudRenderMessages();
+   }catch(err){cloudError(err)}finally{$('sendMessage').disabled=false}
+ };
+
 })();
 </script>
 
