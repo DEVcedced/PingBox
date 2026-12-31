@@ -52,7 +52,10 @@
       const grid=document.getElementById("grid");
       const app=document.getElementById("app");
       const foot=document.getElementById("foot");
-      app.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";\n      app.addEventListener("click",()=>{\n        status.textContent="Download and install PingBox, then reopen this share link in the app.";\n      });
+      app.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";
+      app.addEventListener("click",()=>{
+        status.textContent="Download and install PingBox, then reopen this share link in the app.";
+      });
       function showState(message){
         grid.replaceChildren();
         const box=document.createElement("div");
