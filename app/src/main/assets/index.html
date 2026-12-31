@@ -549,6 +549,28 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    }catch(err){cloudError(err)}finally{cloudSendingMessage=false;button.disabled=false;input.disabled=false;input.focus()}
  };
 
+ // Android may throttle WebView timers while PingBox is backgrounded.
+ // Revalidate the session and restore the active conversation on foreground return.
+ let resumeRecovery=null;
+ async function recoverCloudAfterResume(){
+   if(!cloudSession||!cloudSession.refresh_token)return;
+   if(resumeRecovery)return resumeRecovery;
+   resumeRecovery=(async()=>{
+     await window.pbRefreshSessionIfNeeded();
+     if(!cloudSession||!cloudSession.access_token)throw new Error('Your PingBox session has expired. Please sign in again.');
+     if(realtimeClient&&realtimeClient.realtime)realtimeClient.realtime.setAuth(cloudSession.access_token);
+     await refreshConversationList();
+     if(cloudConversationId&&$('chat').classList.contains('active'))await cloudRenderMessages();
+   })();
+   try{await resumeRecovery}
+   catch(err){cloudError(err)}
+   finally{resumeRecovery=null}
+ }
+ window.addEventListener('focus',recoverCloudAfterResume);
+ window.addEventListener('pageshow',recoverCloudAfterResume);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverCloudAfterResume()});
+
+
 })();
 </script>
 
