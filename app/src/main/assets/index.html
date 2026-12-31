@@ -95,6 +95,14 @@ body{background:#030d08}
 .sidebar #logout .nav-icon{font-size:18px;flex:0 0 20px}
 @media(max-width:680px){.sidebar{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}.sidebar #logout{bottom:max(12px,env(safe-area-inset-bottom))}}
 
+
+/* Android WebView recovery: never leave an authenticated workspace with an empty main pane. */
+#app:not(.hidden){min-height:100svh}
+#app:not(.hidden) .main{min-height:calc(100svh - 72px);display:block!important;visibility:visible!important}
+#app:not(.hidden) .content{display:block!important;min-height:55vh;visibility:visible!important}
+#app:not(.hidden) .view.active{display:block!important;visibility:visible!important;opacity:1!important}
+@media(max-width:680px){#app:not(.hidden) .main{padding-bottom:76px}#app:not(.hidden) .content{min-height:calc(100svh - 160px);padding-bottom:110px}}
+
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -1057,4 +1065,39 @@ localStorage.removeItem('pb_user');
  window.addEventListener('pageshow',()=>requestAnimationFrame(repair));
 })();
 </script>
+
+<script>
+/* Defensive first-view recovery and diagnostics for Android WebView. */
+(function(){
+  function recoverWorkspace(){
+    var app=document.getElementById('app');
+    if(!app||app.classList.contains('hidden'))return;
+    var views=Array.prototype.slice.call(app.querySelectorAll('.view'));
+    var active=views.some(function(v){return v.classList.contains('active')});
+    if(!active){
+      var home=document.getElementById('storage');
+      if(home){home.classList.add('active');home.setAttribute('aria-hidden','false')}
+    }
+    var content=app.querySelector('.content');
+    if(content){content.style.display='block';content.style.visibility='visible';content.style.minHeight='55vh'}
+    var home=document.getElementById('storage');
+    if(home&&home.classList.contains('active')){
+      home.style.display='block';
+      home.style.visibility='visible';
+      home.style.opacity='1';
+    }
+  }
+  window.addEventListener('error',function(e){
+    try{console.error('[PingBox boot] '+(e.message||'Unknown script error')+' at '+(e.filename||'')+':'+(e.lineno||0))}catch(_){}
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    try{console.error('[PingBox async] '+String(e.reason&&e.reason.stack||e.reason||'Unhandled promise rejection'))}catch(_){}
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',recoverWorkspace,{once:true});
+  else recoverWorkspace();
+  setTimeout(recoverWorkspace,800);
+  setTimeout(recoverWorkspace,2200);
+})();
+</script>
+
 </body></html>
