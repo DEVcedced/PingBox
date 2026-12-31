@@ -132,7 +132,7 @@ let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('
  $('storageText').textContent=mb.toFixed(1)+' MB used in your vault';
  $('storageBar').style.width=Math.min(100,mb/1024*100)+'%';
 }
-function openMedia(id){activeMedia=files.find(f=>f.id===id);if(!activeMedia)return;let f=activeMedia;let stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
+async function openMedia(id){const f=files.find(x=>x.id===id);if(!f)return;activeMedia=f;if(f.cloud&&f.path&&window.pbEnsureSession){try{await window.pbEnsureSession();const freshUrl=await signedUrl(f.path);if(activeMedia!==f)return;f.url=freshUrl}catch(e){toast(e.message||'Could not refresh this media link');return}}if(activeMedia!==f)return;const stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
 async function refreshMediaActions(){
  if(!activeMedia)return;
  const id=activeMedia.id;
@@ -691,6 +691,8 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
   }catch(e){notify(e)}
  }
  async function renderGroupMembers(g){
+  if(!g||!g.id)return;
+  const id=g.id;
   const members=g.conversation_members||[];
   const people=await getProfiles(members.map(m=>m.user_id));
   const byId={};people.forEach(p=>byId[p.id]=p);
@@ -783,9 +785,9 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id||activeMedia.owner_id!==session.user.id){toast('Only media in your own cloud vault can be shared. Upload it first if needed.');return}await req('/rest/v1/group_media?on_conflict=conversation_id,media_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});const name=activeMedia.name;closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared '+name+' to '+g.title)}catch(e){notify(e)}};
  const oldEnter=window.__pbCloudGroupEnter;
  // The session is read from the same secure local session store used by the cloud login flow.
- const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}if(current()){refreshGroups().catch(notify)}};
+ const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}return session};
  const oldShow=showView;
- showView=function(v){oldShow(v);if(v==='groups')waitForSession()};
+ showView=function(v){oldShow(v);if(v==='groups'){waitForSession();if(current())refreshGroups().catch(notify)}};
 
  async function cloudMediaState(mediaId){
    if(!session||!session.user)throw new Error('Sign in to use cloud likes and saves.');
@@ -843,7 +845,7 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{if(chatChannel&&realtimeClient)realtimeClient.removeChannel(chatChannel);chatChannel=null;if(realtimeClient)realtimeClient.removeAllChannels()});
  $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
- if(current())waitForSession();
+ if(current()){waitForSession();refreshGroups().catch(notify)}
  window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});
  setInterval(()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})},7000);
 })();
