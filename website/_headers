@@ -1,0 +1,9 @@
+/* Keep HTML fresh; cache only small static assets briefly. */
+/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/share.html
+  Cache-Control: no-store
+
+/*.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
