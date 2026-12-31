@@ -108,11 +108,41 @@ function mediaState(){try{return JSON.parse(localStorage.getItem('pb_media_state
 function updateMediaState(s){localStorage.setItem('pb_media_state',JSON.stringify(s))}
 let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('storage');renderMedia()}document.querySelectorAll('[data-vault-filter]').forEach(card=>{card.addEventListener('click',()=>openVaultFilter(card.dataset.vaultFilter));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openVaultFilter(card.dataset.vaultFilter)}})});function renderMedia(){let q=$('search').value.toLowerCase();let list=files.filter(f=>f.name.toLowerCase().includes(q)&&(vaultFilter==='all'||(vaultFilter==='photos'&&f.type.startsWith('image/'))||(vaultFilter==='videos'&&f.type.startsWith('video/'))||(vaultFilter==='uploads'&&(f.type.startsWith('image/')||f.type.startsWith('video/')))));$('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':'Your media stays on this device';$('mediaGrid').innerHTML=list.map(f=>{let preview=f.type.startsWith('image/')?'<img class="media-preview" src="'+f.url+'" alt="">':f.type.startsWith('video/')?'<video class="media-preview" src="'+f.url+'" muted playsinline></video>':'<div class="media-preview">♫</div>';let st=mediaState()[f.id]||{};return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>'}).join('');document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));$('emptyMedia').classList.toggle('hidden',list.length>0);if(!list.length){$('emptyMedia').querySelector('b').textContent=vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';$('emptyMedia').lastChild.textContent=vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.'}$('fileCount').textContent=files.length;$('imageCount').textContent=files.filter(f=>f.type.startsWith('image/')).length;$('videoCount').textContent=files.filter(f=>f.type.startsWith('video/')).length;$('uploadCount').textContent=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).length;let mb=files.reduce((a,f)=>a+f.size,0)/1048576;$('storageText').textContent=mb.toFixed(1)+' MB used in this session';$('storageBar').style.width=Math.min(100,mb/1024*100)+'%'}
 function openMedia(id){activeMedia=files.find(f=>f.id===id);if(!activeMedia)return;let f=activeMedia;let stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
-function refreshMediaActions(){if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{saved:false,likes:0};$('saveMedia').textContent=v.saved?'★ SAVED':'☆ SAVE';$('likeMedia').textContent=v.liked?'♥ LIKED ('+(v.likes||1)+')':'♡ LIKE ('+(v.likes||0)+')';$('likeMedia').classList.toggle('liked',!!v.liked)}
+async function refreshMediaActions(){
+ if(!activeMedia)return;
+ const id=activeMedia.id;
+ let s=mediaState(),v=s[id]||{saved:false,likes:0};
+ const paint=state=>{
+   if(!activeMedia||activeMedia.id!==id)return;
+   $('saveMedia').textContent=state.saved?'★ SAVED':'☆ SAVE';
+   $('likeMedia').textContent=state.liked?'♥ LIKED ('+(state.likes||1)+')':'♡ LIKE ('+(state.likes||0)+')';
+   $('likeMedia').classList.toggle('liked',!!state.liked);
+ };
+ paint({saved:!!v.saved,liked:!!v.liked,likes:v.likes||0});
+ if(activeMedia.cloud&&window.pbCloudMediaState){
+   try{const state=await window.pbCloudMediaState(id);paint(state)}catch(e){toast(e.message||'Could not load media reactions')}
+ }
+}
 function closeMedia(){let v=$('mediaStage').querySelector('video,audio');if(v)v.pause();$('mediaModal').classList.remove('open');$('mediaStage').innerHTML='';activeMedia=null}
 $('closeMedia').onclick=closeMedia;$('mediaModal').onclick=e=>{if(e.target===$('mediaModal'))closeMedia()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMedia()});
-$('saveMedia').onclick=()=>{if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{};v.saved=!v.saved;s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();renderMedia();toast(v.saved?'Saved in PingBox':'Removed from saved items')};
-$('likeMedia').onclick=()=>{if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{likes:0};v.liked=!v.liked;v.likes=Math.max(0,(v.likes||0)+(v.liked?1:-1));s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();toast(v.liked?'You liked this media':'Like removed')};
+$('saveMedia').onclick=async()=>{
+ if(!activeMedia)return;
+ if(activeMedia.cloud&&window.pbCloudToggleSave){
+   const id=activeMedia.id;
+   try{const state=await window.pbCloudToggleSave(id);if(activeMedia&&activeMedia.id===id){refreshMediaActions();renderMedia()}toast(state.saved?'Saved to your cloud collection':'Removed from saved items')}
+   catch(e){toast(e.message||'Could not save media')}return;
+ }
+ let s=mediaState(),v=s[activeMedia.id]||{};v.saved=!v.saved;s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();renderMedia();toast(v.saved?'Saved in PingBox':'Removed from saved items')
+};
+$('likeMedia').onclick=async()=>{
+ if(!activeMedia)return;
+ if(activeMedia.cloud&&window.pbCloudToggleLike){
+   const id=activeMedia.id;
+   try{const state=await window.pbCloudToggleLike(id);if(activeMedia&&activeMedia.id===id)refreshMediaActions();toast(state.liked?'You liked this media':'Like removed')}
+   catch(e){toast(e.message||'Could not update like')}return;
+ }
+ let s=mediaState(),v=s[activeMedia.id]||{likes:0};v.liked=!v.liked;v.likes=Math.max(0,(v.likes||0)+(v.liked?1:-1));s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();toast(v.liked?'You liked this media':'Like removed')
+};
 $('downloadMedia').onclick=()=>{if(!activeMedia)return;let a=document.createElement('a');a.href=activeMedia.url;a.download=activeMedia.name;document.body.appendChild(a);a.click();a.remove();toast('Download started')};
 $('shareChatMedia').onclick=()=>{if(!activeMedia)return;let people=readPeople().filter(p=>p.handle.toLowerCase()!==currentIdentity());if(!people.length){toast('Create another local account to try sharing');return}let pick=prompt('Enter the username to share with:\n'+people.map(p=>'@'+p.handle).join('\n'));if(!pick)return;let peer=people.find(p=>p.handle.toLowerCase()===pick.trim().replace(/^@/,'').toLowerCase());if(!peer){toast('User not found on this device');return}let k=peerKey(currentIdentity(),peer.handle),t=readThreads();t[k]=t[k]||[];t[k].push({by:currentIdentity(),text:'📎 Shared media: '+activeMedia.name,mediaName:activeMedia.name,mediaUrl:activeMedia.url,mediaType:activeMedia.type,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});writeThreads(t);closeMedia();showView('chat');selectPeer(peer.handle);toast('Shared to @'+peer.handle)};
 $('shareGroupMedia').onclick=()=>{if(!groups.length){toast('Create a group before sharing');return}let pick=prompt('Enter the group name:\n'+groups.map(g=>g.name).join('\n'));if(!pick)return;let g=groups.find(x=>x.name.toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found');return}g.sharedMedia=g.sharedMedia||[];g.sharedMedia.push({id:'gm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:activeMedia.name,type:activeMedia.type,url:activeMedia.url,size:activeMedia.size||0,by:user.name,sharedAt:new Date().toLocaleDateString()});persist();closeMedia();renderGroups();showView('groups');toast('Shared to '+g.name)};
@@ -559,6 +589,31 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}if(current()){refreshGroups().catch(notify)}};
  const oldShow=showView;
  showView=function(v){oldShow(v);if(v==='groups')waitForSession()};
+
+ async function cloudMediaState(mediaId){
+   if(!cloudSession||!cloudSession.user)throw new Error('Sign in to use cloud likes and saves.');
+   const [likes,mine,saved]=await Promise.all([
+     api('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(mediaId)),
+     api('/rest/v1/media_likes?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(cloudSession.user.id)),
+     api('/rest/v1/media_saves?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(cloudSession.user.id))
+   ]);
+   return {likes:(likes||[]).length,liked:!!(mine&&mine.length),saved:!!(saved&&saved.length)};
+ }
+ async function toggleCloudRelation(table,mediaId){
+   if(!cloudSession||!cloudSession.user)throw new Error('Sign in to use cloud likes and saves.');
+   const userId=cloudSession.user.id;
+   const existing=await api('/rest/v1/'+table+'?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(userId));
+   if(existing&&existing.length){
+     await api('/rest/v1/'+table+'?media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(userId),{method:'DELETE'});
+   }else{
+     await api('/rest/v1/'+table,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:mediaId,user_id:userId})});
+   }
+   return cloudMediaState(mediaId);
+ }
+ window.pbCloudMediaState=cloudMediaState;
+ window.pbCloudToggleLike=id=>toggleCloudRelation('media_likes',id);
+ window.pbCloudToggleSave=id=>toggleCloudRelation('media_saves',id);
+
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
  if(current())waitForSession();
