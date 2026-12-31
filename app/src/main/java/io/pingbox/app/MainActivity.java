@@ -19,10 +19,12 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
     private WebViewAssetLoader assetLoader;
+    private String pendingShareToken;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        captureShareIntent(getIntent());
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -41,6 +43,7 @@ public class MainActivity extends Activity {
         }
 
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); dispatchPendingShare(); }
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
@@ -82,6 +85,23 @@ public class MainActivity extends Activity {
         else web.restoreState(state);
     }
 
+    private void captureShareIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri data = intent.getData();
+        if ("pingbox".equals(data.getScheme()) && "share".equals(data.getHost())) {
+            String token = data.getQueryParameter("token");
+            if (token != null && token.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")) pendingShareToken = token;
+        }
+    }
+    private void dispatchPendingShare() {
+        if (web == null || pendingShareToken == null) return;
+        String token = pendingShareToken; pendingShareToken = null;
+        String js = "localStorage.setItem('pb_pending_share_token','" + token + "');window.dispatchEvent(new CustomEvent('pingbox:pending-share',{detail:{token:'" + token + "'}}));";
+        web.evaluateJavascript(js, null);
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent); setIntent(intent); captureShareIntent(intent); dispatchPendingShare();
+    }
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
