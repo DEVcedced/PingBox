@@ -12,6 +12,26 @@
 .clickable-stat{display:block;width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:.18s}.clickable-stat:hover,.clickable-stat:focus-visible{border-color:#718b55;transform:translateY(-2px);background:#202d23}.media-card{cursor:pointer;transition:.18s}.media-card:hover{border-color:#718b55;transform:translateY(-2px)}.media-card button{pointer-events:none}
 .media-modal{position:fixed;inset:0;z-index:150;background:#050906ed;display:none;align-items:center;justify-content:center;padding:18px}.media-modal.open{display:flex}.media-dialog{width:min(900px,100%);max-height:94vh;overflow:auto;background:#17221a;border:1px solid #40513e;border-radius:20px;box-shadow:0 25px 90px #000b}.media-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;border-bottom:1px solid var(--line)}.media-stage{min-height:220px;max-height:65vh;display:grid;place-items:center;background:#080d09;padding:12px}.media-stage img,.media-stage video{max-width:100%;max-height:62vh;object-fit:contain}.media-stage audio{width:min(520px,90%)}.media-toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:14px}.media-action{flex:1;min-width:105px;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:11px;padding:11px 9px;font-size:11px;font-weight:800}.media-action.primary{background:var(--accent);border-color:var(--accent);color:#182014}.media-action.liked{color:#ff9292;border-color:#914c4c} .media-modal-name{font-size:12px;color:var(--muted);padding:0 16px 14px;overflow-wrap:anywhere}.group-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.group-media-item{border:1px solid var(--line);background:#111a14;color:var(--text);padding:7px;border-radius:11px;text-align:left;min-width:0}.group-media-item img,.group-media-item video{width:100%;height:105px;object-fit:cover;border-radius:7px;background:#080d09}.group-media-item b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px}.group-media-item small{font-size:9px;color:var(--muted)}
  .share-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#111a14}.share-row b{font-size:11px}.share-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.share-row button{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:9px;padding:8px 10px;font-size:10px;font-weight:750}.share-link{font-size:10px;color:var(--muted);overflow-wrap:anywhere;margin-top:6px}.share-public{position:fixed;inset:0;z-index:300;background:#101713;overflow:auto;display:none}.share-public.show{display:block}.share-public-inner{max-width:1050px;margin:auto;padding:32px 18px 60px}.share-public-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.share-public-item{background:#18221c;border:1px solid #2d3b31;border-radius:16px;padding:12px;min-width:0}.share-public-item img,.share-public-item video{width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:#080d09}.share-public-item audio{width:100%;margin:25px 0}.share-public-item b{font-size:12px;display:block;overflow-wrap:anywhere;margin:10px 0}.share-public-item a{color:var(--accent);font-size:11px;font-weight:750;text-decoration:none}.share-public-empty{border:1px dashed #405043;border-radius:14px;padding:32px;text-align:center;color:var(--muted)}
+
+/* Native WebView prompt replacement: accessible, branded group-name dialog. */
+.pb-dialog-backdrop{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:20px;background:rgba(3,7,4,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;animation:pbDialogFade .18s ease forwards}
+.pb-dialog{width:min(100%,440px);padding:24px;background:linear-gradient(155deg,#202b22,#141d17 72%);border:1px solid #526b3d;border-radius:22px;box-shadow:0 28px 90px #000b,0 0 40px #a8d94b12;transform:translateY(10px) scale(.985);animation:pbDialogRise .2s ease forwards}
+.pb-dialog-icon{width:52px;height:52px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;background:#2d3d28;color:var(--accent);font-size:25px;border:1px solid #536b3d}
+.pb-dialog h2{margin:0;text-align:center;font-size:22px;letter-spacing:-.045em}
+.pb-dialog p{margin:8px 0 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
+.pb-dialog .field-label{margin-bottom:8px}
+.pb-dialog-input{width:100%;min-height:52px;padding:13px 15px;border-radius:13px;background:#0d150f;border:1px solid #465744;color:var(--text);font-size:16px;outline:none}
+.pb-dialog-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #c8f16920}
+.pb-dialog-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#89978a;font-size:10px}
+.pb-dialog-error{min-height:18px;margin-top:8px;color:#ff9b92;font-size:11px}
+.pb-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
+.pb-dialog-actions button{min-height:48px;border-radius:13px;font-weight:800}
+.pb-dialog-cancel{background:#263129;color:var(--text);border:1px solid #3a493d}
+.pb-dialog-submit{background:var(--accent);color:#172014;border:1px solid var(--accent)}
+.pb-dialog-submit:disabled{opacity:.55;cursor:wait}
+@keyframes pbDialogFade{to{opacity:1}}@keyframes pbDialogRise{to{transform:translateY(0) scale(1)}}
+@media(max-width:420px){.pb-dialog{padding:21px 18px;border-radius:19px}.pb-dialog h2{font-size:20px}}
+
 </style></head>
 <body>
 <div id="splash" class="splash"><div class="splash-inner"><div class="brand"><div class="brand-mark">P</div><div style="text-align:left"><div class="brand-name">pingbox</div><div class="brand-sub">YOUR SPACE, KEPT CLOSE.</div></div></div><div class="splash-tag">A calmer place for your media and people.</div></div></div>
@@ -449,15 +469,35 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
   $('groupsList').querySelectorAll('[data-open-cloud-group]').forEach(b=>b.onclick=()=>openGroup(b.dataset.openCloudGroup).catch(notify));
   $('groupsList').querySelectorAll('[data-invite-cloud-group]').forEach(b=>b.onclick=()=>inviteTo(b.dataset.inviteCloudGroup).catch(notify));
  }
+ function askNewGroupName(){
+  return new Promise(resolve=>{
+   const backdrop=document.createElement('div');
+   backdrop.className='pb-dialog-backdrop';
+   backdrop.innerHTML='<form class="pb-dialog" role="dialog" aria-modal="true" aria-labelledby="pbGroupDialogTitle"><div class="pb-dialog-icon" aria-hidden="true">◉</div><h2 id="pbGroupDialogTitle">Create a new group</h2><p>Give your circle a name. You can invite people after the group is created.</p><label class="field-label" for="pbGroupNameInput">Group name</label><input id="pbGroupNameInput" class="pb-dialog-input" type="text" maxlength="50" minlength="2" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Family, Friends, Weekend crew" required><div class="pb-dialog-meta"><span>2–50 characters</span><span id="pbGroupNameCount">0/50</span></div><div class="pb-dialog-error" id="pbGroupNameError" role="alert"></div><div class="pb-dialog-actions"><button type="button" class="pb-dialog-cancel">Cancel</button><button type="submit" class="pb-dialog-submit">Create group</button></div></form>';
+   document.body.appendChild(backdrop);
+   const form=backdrop.querySelector('form'),input=backdrop.querySelector('#pbGroupNameInput'),count=backdrop.querySelector('#pbGroupNameCount'),error=backdrop.querySelector('#pbGroupNameError');
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;document.removeEventListener('keydown',onKey);backdrop.remove();resolve(value)};
+   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();finish(null)}};
+   document.addEventListener('keydown',onKey);
+   input.addEventListener('input',()=>{count.textContent=input.value.length+'/50';error.textContent=''});
+   backdrop.querySelector('.pb-dialog-cancel').onclick=()=>finish(null);
+   backdrop.addEventListener('click',e=>{if(e.target===backdrop)finish(null)});
+   form.onsubmit=e=>{e.preventDefault();const name=input.value.trim();if(name.length<2){error.textContent='Enter a group name with at least 2 characters.';input.focus();return}if(name.length>50){error.textContent='Group names can contain up to 50 characters.';return}finish(name)};
+   setTimeout(()=>input.focus(),80);
+  });
+ }
  async function createGroup(){
-  const title=prompt('Name your new group');if(!title||!title.trim())return;
+  if(!current()){toast('Sign in to create a cloud group.');return}
+  const title=await askNewGroupName();if(title===null)return;
+  const button=$('newGroup');if(button)button.disabled=true;
   try{
-   const created=await req('/rest/v1/rpc/create_pingbox_group',{method:'POST',body:JSON.stringify({p_title:title.trim()})});
-   const groupId=created;
+   const created=await req('/rest/v1/rpc/create_pingbox_group',{method:'POST',body:JSON.stringify({p_title:title})});
+   const groupId=typeof created==='string'?created:created?.id;
    if(!groupId)throw new Error('The group was not created. Please try again.');
-   toast('Cloud group created. Invite people to join from their own devices.');
+   toast('Group created. You can now invite people.');
    await refreshGroups();await openGroup(groupId);
-  }catch(e){notify(e)}
+  }catch(e){notify(e)}finally{if(button)button.disabled=false}
  }
  async function inviteTo(id){
   const q=prompt('Enter the PingBox username to invite (without or with @).');if(!q||!q.trim())return;
