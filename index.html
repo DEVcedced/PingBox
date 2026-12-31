@@ -528,7 +528,7 @@ localStorage.removeItem('pb_user');
  }
  function hideOtp(){otpFlow=null;$('otpPanel').classList.add('hidden');authTab(false)}
  async function signInWithPassword(email,password){
-   const res=await fetch(PB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+PB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+   const res=await cloudFetch(PB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+PB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})},15000);
    const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=null}
    if(!res.ok){const message=data&&(data.msg||data.message||data.error_description||data.error);const err=new Error(message|| (res.status===400?'Email or password is incorrect.':'Sign-in failed ('+res.status+').'));err.status=res.status;throw err}
    if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw new Error('The sign-in service returned an incomplete session. Please try again.');
@@ -649,7 +649,7 @@ localStorage.removeItem('pb_user');
      }
    }finally{sessionResumePromise=null}})();return sessionResumePromise;
  }
- window.pbLogoutCloud=async()=>{const saved=cloudSession;try{if(saved?.access_token)await fetch(PB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(saved.access_token)})}catch(_){}clearSession();user=null;files=[]};
+ window.pbLogoutCloud=async()=>{const saved=cloudSession;try{if(saved?.access_token)await cloudFetch(PB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(saved.access_token)},5000)}catch(_){}clearSession();user=null;files=[]};
  if(cloudSession?.refresh_token){$('auth').classList.add('hidden');$('app').classList.add('hidden');$('sessionBoot')?.classList.add('show');resumeSavedSession()}
  else{$('sessionBoot')?.classList.remove('show');clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudSession?.refresh_token&&!cloudBusy){if(!user)resumeSavedSession();else if(sessionExpiry(cloudSession)<Date.now()+120000)refreshCloudSession().catch(err=>console.warn('PingBox session refresh deferred:',err))}});
