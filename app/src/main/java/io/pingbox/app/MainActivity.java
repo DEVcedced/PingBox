@@ -187,15 +187,13 @@ public class MainActivity extends ComponentActivity {
         });
 
         setContentView(web);
-        if (state == null || forceFreshLoad) {
-            forceFreshLoad = false;
-            web.loadUrl(APP_ORIGIN + "/assets/index.html");
-        } else {
-            android.webkit.WebBackForwardList restored = web.restoreState(state);
-            if (restored == null || restored.getSize() == 0) {
-                web.loadUrl(APP_ORIGIN + "/assets/index.html");
-            }
-        }
+        // Never restore a serialized WebView page after Activity recreation.
+        // Android can restore a stale/partially rendered WebView surface while the
+        // fixed mobile navigation remains visible, leaving the workspace black.
+        // Reload the bundled entry point every time; the authenticated session is
+        // already persisted in DOM storage and is restored by the web app itself.
+        forceFreshLoad = false;
+        web.loadUrl(APP_ORIGIN + "/assets/index.html");
     }
 
     private void captureShareIntent(Intent intent) {
