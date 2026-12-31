@@ -27,6 +27,8 @@ jobs:
           import re
 
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          if Path("index.html").read_text(encoding="utf-8") != html:
+              raise SystemExit("Web preview and Android packaged app are out of sync")
           class Scripts(HTMLParser):
               def __init__(self):
                   super().__init__()
