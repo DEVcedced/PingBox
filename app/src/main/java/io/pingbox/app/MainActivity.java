@@ -11,36 +11,46 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4107;
+    private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
+    private WebViewAssetLoader assetLoader;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
 
         web = new WebView(this);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(true);
         }
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Keep the packaged app inside its local WebView. Do not open arbitrary sites.
-                return !"file".equalsIgnoreCase(request.getUrl().getScheme());
+                Uri uri = request.getUrl();
+                return !APP_ORIGIN.equals(uri.getScheme() + "://" + uri.getAuthority());
             }
         });
 
@@ -50,19 +60,14 @@ public class MainActivity extends Activity {
                     WebView webView,
                     ValueCallback<Uri[]> filePathCallback,
                     FileChooserParams fileChooserParams) {
-                if (pendingFileCallback != null) {
-                    pendingFileCallback.onReceiveValue(null);
-                }
+                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
                 pendingFileCallback = filePathCallback;
-
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
-                    startActivityForResult(
-                            Intent.createChooser(intent, "Choose media"),
-                            FILE_CHOOSER_REQUEST);
+                    startActivityForResult(Intent.createChooser(intent, "Choose media"), FILE_CHOOSER_REQUEST);
                     return true;
                 } catch (Exception error) {
                     pendingFileCallback = null;
@@ -73,11 +78,8 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
-        if (state == null) {
-            web.loadUrl("file:///android_asset/index.html");
-        } else {
-            web.restoreState(state);
-        }
+        if (state == null) web.loadUrl(APP_ORIGIN + "/assets/index.html");
+        else web.restoreState(state);
     }
 
     @Override
@@ -89,12 +91,8 @@ public class MainActivity extends Activity {
                 if (data.getClipData() != null) {
                     int count = data.getClipData().getItemCount();
                     results = new Uri[count];
-                    for (int i = 0; i < count; i++) {
-                        results[i] = data.getClipData().getItemAt(i).getUri();
-                    }
-                } else if (data.getData() != null) {
-                    results = new Uri[]{data.getData()};
-                }
+                    for (int i = 0; i < count; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) results = new Uri[]{data.getData()};
             }
             pendingFileCallback.onReceiveValue(results);
             pendingFileCallback = null;
@@ -107,33 +105,18 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
     }
 
-    @Override
-    protected void onPause() {
-        if (web != null) web.onPause();
-        super.onPause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (web != null) web.onResume();
-    }
+    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
     }
 
     @Override
     protected void onDestroy() {
-        if (pendingFileCallback != null) {
-            pendingFileCallback.onReceiveValue(null);
-            pendingFileCallback = null;
-        }
+        if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
         if (web != null) {
             web.stopLoading();
             web.setWebChromeClient(null);
