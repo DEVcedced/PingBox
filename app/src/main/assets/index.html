@@ -384,20 +384,32 @@ localStorage.removeItem('pb_user');
    const likedRows=likedResult.status==='fulfilled'?likedResult.value:[];
    const savedIds=new Set(savedRows.map(x=>x.media_id)),likedIds=new Set(likedRows.map(x=>x.media_id));
    // A single expired/missing object or relation-query failure must never hide every other photo.
-   const cloud=await Promise.all(ownedRows.map(async x=>{
-     const [urlResult,likesResult]=await Promise.allSettled([
-       signedUrl(x.object_path),
-       api('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(x.id))
-     ]);
-     return {
-       id:x.id,name:x.file_name,type:x.content_type,
-       url:urlResult.status==='fulfilled'?urlResult.value:'data:,',
-       previewError:urlResult.status==='rejected'?(urlResult.reason?.message||'Preview unavailable'):'',
-       size:Number(x.byte_size)||0,cloud:true,path:x.object_path,
-       savedCloud:savedIds.has(x.id),likedCloud:likedIds.has(x.id),
-       likesCloud:likesResult.status==='fulfilled'?likesResult.value.length:0
-     };
-   }));
+   // Bound network fan-out: unbounded Promise.all made large vaults stall WebView and overwhelm mobile connections.
+   const cloud=new Array(ownedRows.length);
+   let nextIndex=0;
+   const worker=async()=>{
+     while(true){
+       const index=nextIndex++;
+       if(index>=ownedRows.length)return;
+       const x=ownedRows[index];
+       const [urlResult,likesResult]=await Promise.allSettled([
+         signedUrl(x.object_path),
+         api('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(x.id))
+       ]);
+       cloud[index]={
+         id:x.id,name:x.file_name,type:x.content_type,
+         url:urlResult.status==='fulfilled'?urlResult.value:'data:,',
+         previewError:urlResult.status==='rejected'?(urlResult.reason?.message||'Preview unavailable'):'',
+         size:Number(x.byte_size)||0,cloud:true,path:x.object_path,
+         savedCloud:savedIds.has(x.id),likedCloud:likedIds.has(x.id),
+         likesCloud:likesResult.status==='fulfilled'?likesResult.value.length:0
+       };
+       // Yield between records so the WebView can continue processing UI input and frames.
+       await new Promise(resolve=>setTimeout(resolve,0));
+     }
+   };
+   const workerCount=Math.min(4,ownedRows.length);
+   await Promise.all(Array.from({length:workerCount},()=>worker()));
    // Ignore a late response if the account changed while this request was running.
    if(cloudSession?.user?.id!==ownerId)return;
    files=cloud;renderMedia();
