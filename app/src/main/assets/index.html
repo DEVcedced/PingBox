@@ -69,7 +69,7 @@
    <section id="storage" class="view active">
     <div class="welcome"><div><div class="eyebrow">YOUR PERSONAL SPACE</div><h1 id="welcomeTitle">Good to see you.</h1><p>Your memories and conversations, all in one place.</p></div><button id="uploadBtn2" class="btn">＋ Add to your vault</button></div>
     <div class="stats"><button type="button" class="stat clickable-stat" data-vault-filter="all"><div class="stat-top">All media <span class="stat-icon">▧</span></div><strong id="fileCount">0</strong><small>Items in your vault</small></button><button type="button" class="stat clickable-stat" data-vault-filter="photos"><div class="stat-top">Photos <span class="stat-icon">▣</span></div><strong id="imageCount">0</strong><small>Images and pictures</small></button><button type="button" class="stat clickable-stat" data-vault-filter="videos"><div class="stat-top">Videos <span class="stat-icon">▷</span></div><strong id="videoCount">0</strong><small>Clips and recordings</small></button><button type="button" class="stat clickable-stat" data-vault-filter="uploads"><div class="stat-top">Uploads <span class="stat-icon">▧</span></div><strong id="uploadCount">0</strong><small>All your photos &amp; videos</small></button></div>
-    <div class="section-head"><h3>Recently added</h3><span id="mediaHint">Your private cloud vault</span></div><div id="mediaGrid" class="media-grid"></div><div id="emptyMedia" class="empty"><div class="empty-icon">＋</div><b style="color:var(--text);display:block;margin-bottom:6px">Your vault starts here</b>Add photos, videos or audio to keep your collection together.</div>
+    <div class="section-head"><h3 id="mediaSectionTitle">Recently added</h3><div style="display:flex;align-items:center;gap:10px"><span id="mediaHint">Your private cloud vault</span><button type="button" class="btn ghost" data-vault-filter="saved" style="padding:7px 10px;font-size:10px">★ Saved</button></div></div><div id="mediaGrid" class="media-grid"></div><div id="emptyMedia" class="empty"><div class="empty-icon">＋</div><b style="color:var(--text);display:block;margin-bottom:6px">Your vault starts here</b>Add photos, videos or audio to keep your collection together.</div>
    </section>
    <section id="groups" class="view"><div class="welcome"><div><div class="eyebrow">YOUR CIRCLES</div><h1>Your groups</h1><p>Bring your favorite people and interests together.</p></div><button id="newGroup" class="btn">＋ New group</button></div><div id="groupsList" class="cards-grid"></div><div id="emptyGroups" class="empty"><div class="empty-icon">◉</div><b style="color:var(--text);display:block;margin-bottom:6px">No groups yet</b>Create a group for the people and things you love.</div></section>
    <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>Private conversations with your PingBox contacts.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
@@ -106,7 +106,34 @@ $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{Array.from(e.target.files||[]).forEach(f=>files.push({id:'m_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),name:f.name,type:f.type,url:URL.createObjectURL(f),size:f.size}));renderMedia();toast(e.target.files.length+' item(s) added for this session');e.target.value=''};
 function mediaState(){try{return JSON.parse(localStorage.getItem('pb_media_state')||'{}')}catch(e){return {}}}
 function updateMediaState(s){localStorage.setItem('pb_media_state',JSON.stringify(s))}
-let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('storage');renderMedia()}document.querySelectorAll('[data-vault-filter]').forEach(card=>{card.addEventListener('click',()=>openVaultFilter(card.dataset.vaultFilter));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openVaultFilter(card.dataset.vaultFilter)}})});function renderMedia(){let q=$('search').value.toLowerCase();let list=files.filter(f=>f.name.toLowerCase().includes(q)&&(vaultFilter==='all'||(vaultFilter==='photos'&&f.type.startsWith('image/'))||(vaultFilter==='videos'&&f.type.startsWith('video/'))||(vaultFilter==='uploads'&&(f.type.startsWith('image/')||f.type.startsWith('video/')))));$('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':'Your media stays on this device';$('mediaGrid').innerHTML=list.map(f=>{let preview=f.type.startsWith('image/')?'<img class="media-preview" src="'+f.url+'" alt="">':f.type.startsWith('video/')?'<video class="media-preview" src="'+f.url+'" muted playsinline></video>':'<div class="media-preview">♫</div>';let st=mediaState()[f.id]||{};return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>'}).join('');document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));$('emptyMedia').classList.toggle('hidden',list.length>0);if(!list.length){$('emptyMedia').querySelector('b').textContent=vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';$('emptyMedia').lastChild.textContent=vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.'}$('fileCount').textContent=files.length;$('imageCount').textContent=files.filter(f=>f.type.startsWith('image/')).length;$('videoCount').textContent=files.filter(f=>f.type.startsWith('video/')).length;$('uploadCount').textContent=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).length;let mb=files.reduce((a,f)=>a+f.size,0)/1048576;$('storageText').textContent=mb.toFixed(1)+' MB used in this session';$('storageBar').style.width=Math.min(100,mb/1024*100)+'%'}
+let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('storage');renderMedia()}document.querySelectorAll('[data-vault-filter]').forEach(card=>{card.addEventListener('click',()=>openVaultFilter(card.dataset.vaultFilter));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openVaultFilter(card.dataset.vaultFilter)}})});function renderMedia(){
+ let q=$('search').value.toLowerCase();
+ let list=files.filter(f=>{
+   const saved=!!(f.savedCloud||(mediaState()[f.id]||{}).saved);
+   const kind=vaultFilter==='all'||(vaultFilter==='photos'&&f.type.startsWith('image/'))||(vaultFilter==='videos'&&f.type.startsWith('video/'))||(vaultFilter==='uploads'&&(f.type.startsWith('image/')||f.type.startsWith('video/')))||(vaultFilter==='saved'&&saved);
+   return f.name.toLowerCase().includes(q)&&kind;
+ });
+ $('mediaSectionTitle').textContent=vaultFilter==='saved'?'Saved media':'Recently added';
+ $('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':vaultFilter==='saved'?'Saved to your cloud collection':'Your private cloud vault';
+ $('mediaGrid').innerHTML=list.map(f=>{
+   let preview=f.type.startsWith('image/')?'<img class="media-preview" src="'+f.url+'" alt="">':f.type.startsWith('video/')?'<video class="media-preview" src="'+f.url+'" muted playsinline></video>':'<div class="media-preview">♫</div>';
+   let st=mediaState()[f.id]||{};
+   return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(f.savedCloud||st.saved?'★ Saved':'Tap to view')+'</div></article>';
+ }).join('');
+ document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));
+ $('emptyMedia').classList.toggle('hidden',list.length>0);
+ if(!list.length){
+   $('emptyMedia').querySelector('b').textContent=vaultFilter==='saved'?'No saved media yet':vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';
+   $('emptyMedia').lastChild.textContent=vaultFilter==='saved'?'Tap Save on any cloud photo or video to keep it here.':vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.';
+ }
+ $('fileCount').textContent=files.filter(f=>f.owner_id===user?.id||!f.cloud).length;
+ $('imageCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&f.type.startsWith('image/')).length;
+ $('videoCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&f.type.startsWith('video/')).length;
+ $('uploadCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&(f.type.startsWith('image/')||f.type.startsWith('video/'))).length;
+ let mb=files.filter(f=>f.owner_id===user?.id||!f.cloud).reduce((a,f)=>a+f.size,0)/1048576;
+ $('storageText').textContent=mb.toFixed(1)+' MB used in your vault';
+ $('storageBar').style.width=Math.min(100,mb/1024*100)+'%';
+}
 function openMedia(id){activeMedia=files.find(f=>f.id===id);if(!activeMedia)return;let f=activeMedia;let stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
 async function refreshMediaActions(){
  if(!activeMedia)return;
@@ -129,7 +156,7 @@ $('saveMedia').onclick=async()=>{
  if(!activeMedia)return;
  if(activeMedia.cloud&&window.pbCloudToggleSave){
    const id=activeMedia.id;
-   try{const state=await window.pbCloudToggleSave(id);if(activeMedia&&activeMedia.id===id){refreshMediaActions();renderMedia()}toast(state.saved?'Saved to your cloud collection':'Removed from saved items')}
+   try{const state=await window.pbCloudToggleSave(id);if(activeMedia&&activeMedia.id===id){activeMedia.savedCloud=state.saved;const item=files.find(x=>x.id===id);if(item)item.savedCloud=state.saved;refreshMediaActions();renderMedia()}toast(state.saved?'Saved to your cloud collection':'Removed from saved items')}
    catch(e){toast(e.message||'Could not save media')}return;
  }
  let s=mediaState(),v=s[activeMedia.id]||{};v.saved=!v.saved;s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();renderMedia();toast(v.saved?'Saved in PingBox':'Removed from saved items')
@@ -238,6 +265,20 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    const local=files.filter(x=>!x.cloud);
    files=[...cloud,...local];renderMedia();
  }
+
+ async function syncSavedMedia(){
+   if(!cloudSession||!user)return;
+   const rows=await api('/rest/v1/media_saves?select=media_id,media_items(id,owner_id,object_path,file_name,content_type,byte_size,created_at)&user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&order=created_at.desc');
+   for(const row of rows||[]){
+     const m=row.media_items;if(!m)continue;
+     const url=await signedUrl(m.object_path);
+     const existing=files.find(x=>x.id===m.id);
+     if(existing){existing.savedCloud=true;existing.url=url}
+     else files.push({id:m.id,owner_id:m.owner_id,name:m.file_name,type:m.content_type,url,size:Number(m.byte_size)||0,cloud:true,path:m.object_path,savedCloud:true});
+   }
+   renderMedia();
+ }
+
  async function cloudEnter(session){
    setSession(session);
    const p=await profileFor(session.user);
@@ -246,6 +287,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
    load();updateUser();renderGroups();renderMessages();showView('storage');
    await syncCloudMedia();
+   await syncSavedMedia();
     await refreshConversationList();
    const pendingShare=localStorage.getItem('pb_pending_share_token');
    if(pendingShare&&window.__pbOpenSharedVault){await window.__pbOpenSharedVault(pendingShare)}else{toast('Signed in to PingBox cloud.');}
