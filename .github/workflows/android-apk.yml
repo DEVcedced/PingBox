@@ -67,7 +67,7 @@ jobs:
               raise SystemExit("Shared-vault request is missing its authenticated bearer token")
           if "const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}return session};" not in html:
               raise SystemExit("Group session helper must not trigger a group refresh")
-          if "if(current()){refreshGroups().catch(notify)}" not in html:
+          if "if(current()){waitForSession();refreshGroups().catch(notify)}" not in html:
               raise SystemExit("Initial group refresh is not scheduled explicitly")
           if "async function renderGroupMembers(g){" not in html or "if(!g||!g.id)return;" not in html or "const id=g.id;" not in html:
               raise SystemExit("Group member handlers are missing their group id")
