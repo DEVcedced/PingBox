@@ -128,6 +128,18 @@ body{background:#030d08}
   #app > .main{display:block!important;position:relative;width:100%;min-height:100dvh;margin:0}
   #app > .mobile-nav{position:fixed!important}
 }
+
+/* Premium menu control only: clear touch target, animated icon, and explicit open state. */
+#menu.menu-toggle{width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#202d23,#17221a);border:1px solid #526347;color:#d8f58b;box-shadow:0 5px 16px #0003,inset 0 1px #ffffff0b;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,box-shadow .2s,transform .16s}
+#menu.menu-toggle svg{width:23px;height:23px;display:block;overflow:visible}
+#menu.menu-toggle .menu-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transform-origin:12px 12px;transition:transform .22s ease,opacity .16s ease}
+#menu.menu-toggle[aria-expanded="true"]{background:linear-gradient(145deg,#34452b,#202d20);border-color:#9acb56;box-shadow:0 0 0 3px #c8f16918,0 7px 20px #0004}
+#menu.menu-toggle[aria-expanded="true"] .menu-line-top{transform:translateY(5px) rotate(45deg)}
+#menu.menu-toggle[aria-expanded="true"] .menu-line-mid{opacity:0;transform:scaleX(.35)}
+#menu.menu-toggle[aria-expanded="true"] .menu-line-bottom{transform:translateY(-5px) rotate(-45deg)}
+#menu.menu-toggle:active{transform:scale(.95)}
+#menu.menu-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#menu.menu-toggle,#menu.menu-toggle .menu-line{transition:none}}
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -204,7 +216,7 @@ body{background:#030d08}
  </aside>
  <div id="overlay" class="overlay"></div>
  <main class="main">
-  <header class="topbar"><div class="top-left"><button id="menu" class="icon-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" title="Open menu">☰</button><div><div id="heading" class="top-title">Overview</div><div id="topSub" class="top-sub">A clear view of your space</div></div></div><div class="top-actions"><input id="search" class="field search" placeholder="Search your media…"><button id="uploadBtn" class="btn" style="padding:11px 15px;font-size:12px">＋ Add media</button><input id="fileInput" type="file" accept="image/*,video/*,audio/*" multiple class="hidden"></div></header>
+  <header class="topbar"><div class="top-left"><button id="menu" class="icon-btn menu-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" title="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="menu-line menu-line-top" d="M4 7h16"/><path class="menu-line menu-line-mid" d="M4 12h16"/><path class="menu-line menu-line-bottom" d="M4 17h16"/></svg></button><div><div id="heading" class="top-title">Overview</div><div id="topSub" class="top-sub">A clear view of your space</div></div></div><div class="top-actions"><input id="search" class="field search" placeholder="Search your media…"><button id="uploadBtn" class="btn" style="padding:11px 15px;font-size:12px">＋ Add media</button><input id="fileInput" type="file" accept="image/*,video/*,audio/*" multiple class="hidden"></div></header>
   <div class="content">
    <section id="storage" class="view active">
     <div class="welcome"><div><div class="eyebrow">YOUR PERSONAL SPACE</div><h1 id="welcomeTitle">Good to see you.</h1><p>Your memories and conversations, all in one place.</p></div><button id="uploadBtn2" class="btn">＋ Add to your vault</button></div>
@@ -233,7 +245,7 @@ function load(){groups=[];messages=[];['pb_groups','pb_messages','pb_users','pb_
 function persist(){/* Cloud conversations and groups are persisted in Supabase. */}
 function updateUser(){let ini=initials(user.name);$('sideName').textContent=user.name;$('sideHandle').textContent='@'+user.handle;$('sideAvatar').textContent=ini;$('profileAvatar').textContent=ini;$('profileHeroName').textContent=user.name;$('profileHeroHandle').textContent='@'+user.handle;$('profileName').value=user.name;$('profileHandle').value='@'+user.handle;$('profileEmail').value=user.email||'';$('welcomeTitle').textContent='Good to see you, '+user.name.split(' ')[0]+'.'}
 function enter(){toast('Local demo accounts are disabled. Create or sign in with a PingBox cloud account.')}
-function closeNavigation(){ $('sidebar').classList.remove('open'); $('overlay').classList.remove('show'); $('menu').setAttribute('aria-expanded','false'); $('menu').setAttribute('aria-label','Open navigation'); $('menu').title='Open menu';}
+function closeNavigation(){setNavigationOpen(false);}
 function syncNavigation(){const activeView=Object.keys(titles).find(id=>$(id)?.classList.contains('active'))||'storage';document.querySelectorAll('[data-view],[data-vault-filter]').forEach(x=>{const on=x.hasAttribute('data-view')?x.dataset.view===activeView:activeView==='storage'&&x.dataset.vaultFilter===vaultFilter;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});}
 function showView(v){const target=$(v);if(!Object.prototype.hasOwnProperty.call(titles,v)||!target)return false;const views=Array.from(document.querySelectorAll('#app .content > .view'));views.forEach(x=>{const on=x===target;x.classList.toggle('active',on);x.setAttribute('aria-hidden',String(!on));x.style.setProperty('display',on?'block':'none','important');x.style.setProperty('visibility',on?'visible':'hidden','important');x.style.setProperty('opacity',on?'1':'0','important');});closeNavigation();$('heading').textContent=titles[v][0];$('topSub').textContent=titles[v][1];syncNavigation();try{if(v==='storage')renderMedia();else if(v==='chat')renderMessages();}catch(err){console.error('[PingBox view] '+v+' render failed',err);toast('This section could not refresh. Your page is still open; try again.');}requestAnimationFrame(()=>{if(!target.isConnected)return;target.style.setProperty('display','block','important');target.style.setProperty('visibility','visible','important');target.style.setProperty('opacity','1','important');});window.scrollTo(0,0);window.dispatchEvent(new CustomEvent('pingbox:viewchange',{detail:{view:v}}));return true;}
 function syncFilterNav(){syncNavigation();}
@@ -244,7 +256,7 @@ $('signinTab').onclick=()=>authTab(false);$('signupTab').onclick=()=>authTab(tru
 $('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}enter({name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()})};
 $('forgot').onclick=()=>toast('Enter your email to receive a password reset code.');
 $('logout').onclick=async()=>{if(window.pbLogoutCloud)await window.pbLogoutCloud();else{user=null;localStorage.removeItem('pb_user');localStorage.removeItem('pb_cloud_session')}$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
-$('menu').onclick=()=>{const opening=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',opening);$('overlay').classList.toggle('show',opening);$('menu').setAttribute('aria-expanded',String(opening));$('menu').setAttribute('aria-label',opening?'Close navigation':'Open navigation');$('menu').title=opening?'Close menu':'Open menu'};$('overlay').onclick=closeNavigation;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
+function setNavigationOpen(open){const sidebar=$('sidebar'),overlay=$('overlay'),menu=$('menu');if(!sidebar||!overlay||!menu)return;const active=Boolean(open);sidebar.classList.toggle('open',active);overlay.classList.toggle('show',active);menu.setAttribute('aria-expanded',String(active));menu.setAttribute('aria-label',active?'Close navigation':'Open navigation');menu.title=active?'Close menu':'Open menu';} $('menu').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setNavigationOpen(!$('sidebar')?.classList.contains('open'));});$('overlay').addEventListener('click',closeNavigation);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=async()=>{
  const picker=$('fileInput'),selected=Array.from(picker.files||[]);
