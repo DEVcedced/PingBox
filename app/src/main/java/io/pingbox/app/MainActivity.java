@@ -53,7 +53,7 @@ public class MainActivity extends ComponentActivity {
 
         web = new WebView(this);
         // Keep the native WebView surface light during the first frame and page transitions.
-        web.setBackgroundColor(Color.rgb(250, 250, 247));
+        web.setBackgroundColor(Color.rgb(16, 23, 19));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
