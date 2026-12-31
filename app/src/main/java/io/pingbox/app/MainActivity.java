@@ -53,7 +53,19 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                return !APP_ORIGIN.equals(uri.getScheme() + "://" + uri.getAuthority());
+                if (APP_ORIGIN.equals(uri.getScheme() + "://" + uri.getAuthority())) return false;
+                try {
+                    if ("pingbox".equals(uri.getScheme()) && "share".equals(uri.getHost())) {
+                        Intent appIntent = new Intent(MainActivity.this, MainActivity.class);
+                        appIntent.setAction(Intent.ACTION_VIEW);
+                        appIntent.setData(uri);
+                        appIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        startActivity(appIntent);
+                    } else if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    }
+                } catch (Exception ignored) { }
+                return true;
             }
         });
 
