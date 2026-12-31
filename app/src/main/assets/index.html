@@ -579,7 +579,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{closeRealtime();active=null;session=null});
  if(current())waitForSession();
- window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});\n setInterval(()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})},7000);
+ window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});
+ setInterval(()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})},7000);
 })();
 </script>
 
