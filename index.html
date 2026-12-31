@@ -277,7 +277,7 @@ localStorage.removeItem('pb_user');
    const out=await api('/storage/v1/object/sign/'+BUCKET+'/'+encoded,{method:'POST',body:JSON.stringify({expiresIn:86400})});
    const raw=out&&(out.signedURL||out.signedUrl);
    if(typeof raw!=='string'||!raw)throw new Error('Supabase did not return a signed media URL.');
-   if(/^https?:\\/\\//i.test(raw))return raw;
+   if(raw.startsWith('https://')||raw.startsWith('http://'))return raw;
    if(raw.startsWith('/storage/v1/'))return PB_URL+raw;
    if(raw.startsWith('/object/'))return PB_URL+'/storage/v1'+raw;
    if(raw.startsWith('object/'))return PB_URL+'/storage/v1/'+raw;
