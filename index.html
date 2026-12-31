@@ -193,13 +193,18 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
    files=cloud;renderMedia();
  }
  async function cloudEnter(session){
+   if(!session?.access_token||!session?.user?.id)throw new Error('Authentication response did not include a valid user session.');
    setSession(session);
-   const p=await profileFor(session.user);
-   user={id:session.user.id,name:p.display_name||session.user.email,handle:p.username,email:session.user.email||''};
+   // Profile lookup is supplementary: an RLS/profile-table error must never undo a valid Auth login.
+   let p=null;
+   try{p=await profileFor(session.user)}catch(profileError){console.warn('PingBox profile lookup deferred:',profileError)}
+   const meta=session.user.user_metadata||{};
+   user={id:session.user.id,name:p?.display_name||meta.display_name||meta.name||session.user.email||'PingBox user',handle:p?.username||meta.username||'',email:session.user.email||''};
    localStorage.setItem('pb_user',JSON.stringify(user));
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
    load();updateUser();renderGroups();renderMessages();showView('storage');
-   await syncCloudMedia();
+   // Media sync is independent of authentication; keep the user signed in if storage sync is temporarily unavailable.
+   try{await syncCloudMedia()}catch(mediaError){console.error('PingBox media sync deferred:',mediaError);toast('Signed in. Cloud storage could not refresh yet.')}
    window.dispatchEvent(new CustomEvent('pingbox:auth-ready'));
    toast('Signed in to PingBox cloud.');
  }
