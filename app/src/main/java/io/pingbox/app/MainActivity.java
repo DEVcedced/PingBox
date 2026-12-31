@@ -120,8 +120,9 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
-        if (state == null) web.loadUrl(APP_ORIGIN + "/assets/index.html");
-        else web.restoreState(state);
+        if (state == null || web.restoreState(state) == null) {
+            web.loadUrl(APP_ORIGIN + "/assets/index.html");
+        }
     }
 
     private void captureShareIntent(Intent intent) {
