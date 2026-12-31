@@ -153,7 +153,17 @@ $('forgot').onclick=()=>toast('Enter your email to receive a password reset code
 $('logout').onclick=async()=>{if(window.pbLogoutCloud)await window.pbLogoutCloud();else{user=null;localStorage.removeItem('pb_user');localStorage.removeItem('pb_cloud_session')}$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
 $('menu').onclick=()=>{const opening=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',opening);$('overlay').classList.toggle('show',opening);$('menu').setAttribute('aria-expanded',String(opening));$('menu').setAttribute('aria-label',opening?'Close navigation':'Open navigation');$('menu').title=opening?'Close menu':'Open menu'};$('overlay').onclick=closeNavigation;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
-$('fileInput').onchange=()=>toast('Sign in to upload media to your private cloud vault.');
+$('fileInput').onchange=async()=>{
+ const picker=$('fileInput'),selected=Array.from(picker.files||[]);
+ if(!selected.length)return;
+ picker.value='';
+ if(!window.pbUploadCloudFiles){toast('Cloud upload is not ready. Please reopen PingBox.');return}
+ const buttons=[$('uploadBtn'),$('uploadBtn2')].filter(Boolean);
+ buttons.forEach(b=>{b.disabled=true;b.dataset.previousLabel=b.textContent;b.textContent='Uploading…'});
+ try{const uploaded=await window.pbUploadCloudFiles(selected);toast(uploaded.length+' file'+(uploaded.length===1?'':'s')+' uploaded to your private vault.')}
+ catch(err){toast(err.message||'Upload failed. Your files were not added to another account.')}
+ finally{buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.previousLabel||'＋ Add media';delete b.dataset.previousLabel})}
+};
 function mediaState(){try{return JSON.parse(localStorage.getItem('pb_media_state')||'{}')}catch(e){return {}}}
 function updateMediaState(s){localStorage.setItem('pb_media_state',JSON.stringify(s))}
 let vaultFilter='all';
@@ -299,6 +309,36 @@ localStorage.removeItem('pb_user');
    if(cloudSession?.user?.id!==ownerId)return;
    files=cloud;renderMedia();
  }
+ async function uploadCloudFiles(fileList){
+   if(!cloudSession?.user?.id)throw new Error('Sign in before uploading to your private vault.');
+   await window.pbEnsureCloudSession();
+   const ownerId=cloudSession?.user?.id;
+   if(!ownerId||!cloudSession?.access_token)throw new Error('Your cloud session is unavailable. Please sign in again.');
+   const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','audio/mpeg','audio/mp4','audio/wav']);
+   const maxBytes=524288000;
+   const results=[];
+   for(const file of Array.from(fileList||[])){
+     if(!allowed.has(file.type))throw new Error('Unsupported file type: '+(file.name||'selected file'));
+     if(!file.size||file.size>maxBytes)throw new Error((file.name||'File')+' is empty or exceeds the 500 MB limit.');
+     const safeName=String(file.name||'upload').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(-120)||'upload';
+     const randomId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+     const objectPath=ownerId+'/'+randomId+'-'+safeName;
+     const encodedPath=objectPath.split('/').map(encodeURIComponent).join('/');
+     const uploadResponse=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,{method:'POST',headers:{apikey:PB_KEY,Authorization:'Bearer '+cloudSession.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file});
+     if(!uploadResponse.ok){const raw=await uploadResponse.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.message||parsed.error||parsed.msg||raw}catch(_){}throw new Error('Upload failed for '+file.name+': '+(detail||uploadResponse.status));}
+     try{
+       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:ownerId,object_path:objectPath,file_name:file.name,content_type:file.type,byte_size:file.size})});
+       results.push(file.name);
+     }catch(err){
+       try{await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,{method:'DELETE',headers:{apikey:PB_KEY,Authorization:'Bearer '+cloudSession.access_token}})}catch(_){}
+       throw new Error('File uploaded but its private-vault record failed for '+file.name+': '+err.message);
+     }
+     if(cloudSession?.user?.id!==ownerId)throw new Error('Account changed during upload. Remaining files were stopped.');
+   }
+   await syncCloudMedia();
+   return results;
+ }
+ window.pbUploadCloudFiles=uploadCloudFiles;
  let cloudEntryPromise=null,cloudEntryUserId=null;
  async function performCloudEnter(session){
    if(!session?.access_token||!session?.user?.id)throw new Error('Authentication response did not include a valid user session.');
