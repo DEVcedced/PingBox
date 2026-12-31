@@ -1,6 +1,5 @@
 package io.pingbox.app;
 
-import android.app.Activity;
 import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
@@ -9,6 +8,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.webkit.ConsoleMessage;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
 import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -19,13 +20,18 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.util.Log;
 import android.widget.Toast;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.webkit.WebViewAssetLoader;
 
-public class MainActivity extends Activity {
-    private static final int FILE_CHOOSER_REQUEST = 4107;
+public class MainActivity extends ComponentActivity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
+    private ActivityResultLauncher<Intent> filePickerLauncher;
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
@@ -33,6 +39,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        filePickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::handleFilePickerResult);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (web != null && web.canGoBack()) web.goBack();
+                else { setEnabled(false); getOnBackPressedDispatcher().onBackPressed(); }
+            }
+        });
         captureShareIntent(getIntent());
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -54,7 +67,38 @@ public class MainActivity extends Activity {
         }
 
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); pageReady = true; dispatchPendingShare(); }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pageReady = true;
+                Log.i("PingBox-WebView", "Page loaded: " + url);
+                dispatchPendingShare();
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request.isForMainFrame()) {
+                    Log.e("PingBox-WebView", "Main-frame load failed: code=" + error.getErrorCode()
+                            + " description=" + error.getDescription() + " url=" + request.getUrl());
+                } else {
+                    Log.w("PingBox-WebView", "Resource load failed: code=" + error.getErrorCode()
+                            + " url=" + request.getUrl());
+                }
+            }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                super.onReceivedHttpError(view, request, response);
+                if (response.getStatusCode() >= 400) {
+                    Log.e("PingBox-WebView", "HTTP " + response.getStatusCode() + " for " + request.getUrl());
+                }
+            }
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                Log.e("PingBox-WebView", "Renderer process gone; crashed=" + detail.didCrash()
+                        + " priority=" + detail.rendererPriorityAtExit());
+                if (web == view) {
+                    web = null;
+                    view.destroy();
+                    finish();
+                }
+                return true;
+            }
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
@@ -119,14 +163,14 @@ public class MainActivity extends Activity {
                     FileChooserParams fileChooserParams) {
                 if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
                 pendingFileCallback = filePathCallback;
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "Choose media"), FILE_CHOOSER_REQUEST);
+                    Intent intent = fileChooserParams.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    filePickerLauncher.launch(Intent.createChooser(intent, "Choose media"));
                     return true;
                 } catch (Exception error) {
+                    Log.e("PingBox", "Unable to open media picker", error);
                     pendingFileCallback = null;
                     filePathCallback.onReceiveValue(null);
                     return false;
@@ -156,21 +200,21 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); captureShareIntent(intent); dispatchPendingShare();
     }
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER_REQUEST && pendingFileCallback != null) {
-            Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null) {
-                if (data.getClipData() != null) {
-                    int count = data.getClipData().getItemCount();
-                    results = new Uri[count];
-                    for (int i = 0; i < count; i++) results[i] = data.getClipData().getItemAt(i).getUri();
-                } else if (data.getData() != null) results = new Uri[]{data.getData()};
+    private void handleFilePickerResult(ActivityResult result) {
+        if (pendingFileCallback == null) return;
+        Uri[] results = null;
+        Intent data = result.getData();
+        if (result.getResultCode() == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                int count = data.getClipData().getItemCount();
+                results = new Uri[count];
+                for (int i = 0; i < count; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                results = new Uri[]{data.getData()};
             }
-            pendingFileCallback.onReceiveValue(results);
-            pendingFileCallback = null;
         }
+        pendingFileCallback.onReceiveValue(results);
+        pendingFileCallback = null;
     }
 
     @Override
@@ -181,12 +225,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-
-    @Override
-    public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
-    }
 
     @Override
     protected void onDestroy() {
