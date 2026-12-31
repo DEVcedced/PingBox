@@ -757,7 +757,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  if(notificationBell)notificationBell.onclick=()=>{const open=notificationPanel.classList.contains('hidden');notificationPanel.classList.toggle('hidden',!open);notificationBell.setAttribute('aria-expanded',String(open));if(open)refreshNotifications()};
  $('markAllNotifications').onclick=async()=>{if(!cloudSession||!cloudSession.user)return;try{await api('/rest/v1/notifications?user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});await refreshNotifications()}catch(e){cloudError(e)}};
  document.addEventListener('click',e=>{if(notificationPanel&&!notificationPanel.classList.contains('hidden')&&!notificationPanel.contains(e.target)&&!notificationBell.contains(e.target)){notificationPanel.classList.add('hidden');notificationBell.setAttribute('aria-expanded','false')}});
- if(cloudSession&&cloudSession.access_token){refreshNotifications();notificationTimer=setInterval(refreshNotifications,15000)}
+ if(cloudSession&&cloudSession.access_token)refreshNotifications();notificationTimer=setInterval(refreshNotifications,15000)
  window.addEventListener('focus',refreshNotifications);
  window.addEventListener('pingbox:viewchange',refreshNotifications);
 
