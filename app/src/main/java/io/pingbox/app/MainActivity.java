@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         // Match the original light Android launch surface while the branded app view loads.
-        web.setBackgroundColor(Color.rgb(250, 250, 247));
+        web.setBackgroundColor(Color.rgb(7, 19, 14));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
