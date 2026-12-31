@@ -94,6 +94,14 @@ body{background:#030d08}
 .sidebar #logout{font-size:0}
 .sidebar #logout .nav-icon{font-size:18px;flex:0 0 20px}
 @media(max-width:680px){.sidebar{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}.sidebar #logout{bottom:max(12px,env(safe-area-inset-bottom))}}
+
+/* HOME SURFACE RECOVERY: keep the authenticated workspace visible in Android WebView. */
+#app:not(.hidden){display:block!important;min-height:100dvh}
+#app:not(.hidden)>.main{display:block!important;visibility:visible!important;min-width:0;min-height:100dvh}
+#app:not(.hidden)>.main>.topbar{display:flex!important;visibility:visible!important}
+#app:not(.hidden)>.main>.content{display:block!important;visibility:visible!important;min-height:calc(100dvh - 67px)}
+#app:not(.hidden)>.main>.content>.view.active{display:block!important;visibility:visible!important;opacity:1!important}
+#app:not(.hidden)>.main>.content>#storage.active>.welcome{display:flex!important}
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -1014,5 +1022,34 @@ localStorage.removeItem('pb_user');
 
 <script>
 (()=>{const b=document.getElementById('logout');if(!b)return;b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.setAttribute('aria-busy','true');try{if(typeof window.pbLogoutCloud==='function')await window.pbLogoutCloud();else{localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}localStorage.removeItem('pb_pending_share_token');document.getElementById('app')?.classList.add('hidden');document.getElementById('auth')?.classList.remove('hidden');if(typeof authTab==='function')authTab(false);document.getElementById('sidebar')?.classList.remove('open');document.getElementById('overlay')?.classList.remove('show');}catch(e){console.error('PingBox sign out failed',e);try{localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}catch(_){}document.getElementById('app')?.classList.add('hidden');document.getElementById('auth')?.classList.remove('hidden')}finally{b.disabled=false;b.removeAttribute('aria-busy')}}})();
+</script>
+
+<script>
+/* Restore Home if an Android WebView resume leaves only the fixed mobile navigation visible. */
+(()=>{
+ const repair=()=>{
+  const app=document.getElementById('app');
+  if(!app||app.classList.contains('hidden'))return;
+  const main=app.querySelector(':scope > .main');
+  const content=main?.querySelector(':scope > .content');
+  const home=content?.querySelector('#storage');
+  if(!main||!content||!home)return;
+  main.style.setProperty('display','block','important');
+  main.style.setProperty('visibility','visible','important');
+  content.style.setProperty('display','block','important');
+  content.style.setProperty('visibility','visible','important');
+  if(!content.querySelector('.view.active')){
+   content.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='storage');v.setAttribute('aria-hidden',String(v.id!=='storage'))});
+  }
+  if(home.classList.contains('active')){
+   home.style.setProperty('display','block','important');
+   home.style.setProperty('visibility','visible','important');
+  }
+ };
+ repair();
+ window.addEventListener('pingbox:auth-ready',()=>requestAnimationFrame(repair));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')requestAnimationFrame(repair)});
+ window.addEventListener('pageshow',()=>requestAnimationFrame(repair));
+})();
 </script>
 </body></html>
