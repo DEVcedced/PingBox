@@ -52,7 +52,7 @@
       const grid=document.getElementById("grid");
       const app=document.getElementById("app");
       const foot=document.getElementById("foot");
-      app.href="pingbox://share?token="+encodeURIComponent(token);
+      app.href="https://pingbox-official-website.onrender.com/share.html?token="+encodeURIComponent(token);
       function showState(message){
         grid.replaceChildren();
         const box=document.createElement("div");
@@ -99,7 +99,7 @@
           }else{
             preview=document.createElement("div");preview.className="file";preview.textContent="FILE";
           }
-          card.appendChild(preview);
+          preview.style.cursor="pointer";preview.title="Install PingBox to open this shared media in the app";preview.addEventListener("click",()=>{status.textContent="To open this photo or video in PingBox, download and install the app, then tap the original share link again.";app.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";app.textContent="Download PingBox APK ↓";app.focus();});card.appendChild(preview);
           const name=document.createElement("b");name.textContent=String(item.name||"Untitled file");card.appendChild(name);
           const size=document.createElement("small");size.textContent=sizeText(item.byte_size);card.appendChild(size);
           if(item.can_download){
