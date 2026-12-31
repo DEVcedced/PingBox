@@ -39,7 +39,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
           grep -F "Signer #1 certificate SHA-256 digest: 91128e44337ccdc68a31c90dd1b51fc237dadb43e6351b42f1239f50d17fb4e7" apk-signing-report.txt
           "$AAPT" dump badging "$APK" | tee apk-package-report.txt
-          grep -F "package: name='io.pingbox.app' versionCode='2' versionName='1.0.1-debug'" apk-package-report.txt
+          grep -F "package: name='io.pingbox.app' versionCode='3' versionName='1.0.2-debug'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
           sha256sum "$APK" | tee apk-sha256.txt
       - name: Upload APK and verification reports
