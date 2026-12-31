@@ -472,7 +472,13 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    const rows=await api('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=300');
    const incoming=rows.filter(m=>m.sender_id!==cloudSession.user.id).map(m=>m.id);
    if(incoming.length)await markMessagesRead(incoming).catch(()=>{});
-   $('messages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudEscape(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
+   const outgoing=rows.filter(m=>m.sender_id===cloudSession.user.id).map(m=>m.id);
+   let receiptMap={};
+   if(outgoing.length){
+     const receipts=await api('/rest/v1/chat_message_receipts?select=message_id,delivered_at,read_at&message_id=in.('+outgoing.join(',')+')&user_id=neq.'+encodeURIComponent(cloudSession.user.id));
+     for(const receipt of receipts||[]){const prev=receiptMap[receipt.message_id]||{delivered:false,read:false};prev.delivered=prev.delivered||!!receipt.delivered_at;prev.read=prev.read||!!receipt.read_at;receiptMap[receipt.message_id]=prev}
+   }
+   $('messages').innerHTML=rows.map(m=>{const status=receiptMap[m.id];const receipt=m.sender_id===cloudSession.user.id?'<small style="display:block;text-align:right;color:var(--muted)">'+(status&&status.read?'Seen':status&&status.delivered?'Delivered':'Sent')+'</small>':'';return '<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudEscape(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small>'+receipt+'</div>'}).join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
    $('messages').scrollTop=$('messages').scrollHeight;
  }
   async function refreshConversationList(){
