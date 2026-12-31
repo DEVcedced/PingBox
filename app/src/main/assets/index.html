@@ -81,6 +81,8 @@ body{background:#030d08}
 .story-copy p{color:#c0d3c3}
 .btn{background:linear-gradient(135deg,#e2ff77,#a5f52c 60%,#62d51c);color:#071307}
 @media(max-width:680px){.auth-story{display:none}.auth{background:radial-gradient(ellipse at 50% 0,#064322,transparent 55%),#030d08}.auth-side{padding:25px}.auth-mobile-brand{display:flex}.brand-mark{width:56px;height:56px;flex-basis:56px}.auth-card{padding-top:18px}}
+
+.media-card{position:relative}.media-delete-one{position:absolute;top:9px;right:9px;z-index:3;width:34px;height:34px;border-radius:11px;border:1px solid #ffaaa077;background:#21110ff0;color:#ffd1ca;font-size:17px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 14px #0008;cursor:pointer}.media-delete-one:active{transform:scale(.94)}.media-delete-one:focus-visible{outline:2px solid #ffaaa0;outline-offset:2px}.media-action.danger{border-color:#8d4842;color:#ffb5ac;background:#351b19}.media-action.danger:disabled{opacity:.55}
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -174,7 +176,7 @@ body{background:#030d08}
  <nav class="mobile-nav" aria-label="Main navigation"><button type="button" class="active" data-view="storage" aria-current="page" aria-label="Home"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg></span>Home</button><button type="button" data-vault-filter="photos" aria-label="Photos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="15" height="16" rx="2.5"/><path d="M7 4V3h13a1 1 0 0 1 1 1v13h-3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m18 15-4-4-7 8"/></svg></span>Photos</button><button type="button" data-vault-filter="videos" aria-label="Videos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/><path d="M7 2 5 5m8-3-2 3m8-3-2 3"/></svg></span>Videos</button><button type="button" data-view="groups" aria-label="Groups"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.2a4.5 4.5 0 0 1 3.5 4.3V20"/></svg></span>Groups</button><button type="button" data-view="chat" aria-label="Messages"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.3-4.3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01" stroke-width="2.8"/></svg></span>Messages</button></nav>
 </div>
 <div id="toast" class="toast hidden"></div><div id="sharedVaultPublic" class="share-public"><div class="share-public-inner"><div class="eyebrow">PINGBOX · SHARED VAULT</div><div class="welcome" style="margin-top:18px"><div><h1>Shared with you.</h1><p>These are the files the owner chose to share.</p></div></div><div id="sharedVaultPublicItems" class="share-public-grid"></div><div id="sharedVaultPublicMessage" class="share-public-empty hidden"></div><p class="muted" style="font-size:11px;margin-top:24px">Private cloud storage · PingBox</p></div></div>
-<div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button></div></div></div>
+<div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
 const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours']};
@@ -238,15 +240,28 @@ function renderMedia(){
   const isImage=f.type.startsWith('image/'),isVideo=f.type.startsWith('video/');
   const preview=isImage?'<div class="media-preview-wrap"><img class="media-preview" loading="lazy" decoding="async" src="'+safe(f.url)+'" alt="'+safe(f.name)+'" onerror="window.pbRecoverCloudPreview(this)"><div class="media-fallback" hidden><span>▧</span><small>Preview unavailable</small></div></div>':isVideo?'<div class="media-preview-wrap"><video class="media-preview" preload="metadata" muted playsinline src="'+safe(f.url)+'" onerror="window.pbRecoverCloudPreview(this)"></video><div class="media-fallback" hidden><span>▶</span><small>Video preview unavailable</small></div><div class="media-play-indicator">▶</div></div>':'<div class="media-preview-wrap"><div class="media-preview">♫</div></div>';
   const st=f.cloud?{saved:!!f.savedCloud}:mediaState()[f.id]||{};
-  return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>';
+  return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+(f.cloud?'<button class="media-delete-one" type="button" data-delete-media="'+safe(f.id)+'" aria-label="Delete '+safe(f.name)+'" title="Delete upload">×</button>':'')+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>';
  }).join('');
  document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));
+ document.querySelectorAll('[data-delete-media]').forEach(btn=>btn.onclick=async e=>{e.stopPropagation();await deleteUploadedMedia(btn.dataset.deleteMedia)});
  $('emptyMedia').classList.toggle('hidden',list.length>0);
  if(!list.length){$('emptyMedia').querySelector('b').textContent=vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';$('emptyMedia').lastChild.textContent=vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.'}
  $('fileCount').textContent=files.length;$('imageCount').textContent=files.filter(f=>f.type.startsWith('image/')).length;$('videoCount').textContent=files.filter(f=>f.type.startsWith('video/')).length;$('uploadCount').textContent=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).length;
  const mb=files.reduce((a,f)=>a+f.size,0)/1048576;$('storageText').textContent=mb.toFixed(1)+' MB stored in your vault';$('storageBar').style.width=Math.min(100,mb/1024*100)+'%';
 }
-function openMedia(id){
+async function deleteUploadedMedia(id){
+  const item=files.find(f=>f.id===id);if(!item||!item.cloud)return;
+  if(!confirm('Delete "'+item.name.replace(/["\\]/g,'')+'" permanently from your PingBox storage? This cannot be undone.'))return;
+  const buttons=[...document.querySelectorAll('[data-delete-media]')].filter(b=>b.dataset.deleteMedia===id);buttons.forEach(b=>b.disabled=true);
+  try{
+   if(!window.pbDeleteOwnedCloudMedia)throw new Error('Secure cloud delete is not ready. Please refresh and try again.');
+   await window.pbDeleteOwnedCloudMedia(id);
+   files=files.filter(f=>f.id!==id);
+   if(activeMedia?.id===id)closeMedia();
+   renderMedia();toast('Upload permanently deleted from your storage.');
+  }catch(err){toast(err.message||'Could not delete this upload.');buttons.forEach(b=>b.disabled=false)}
+ }
+ function openMedia(id){
  activeMedia=files.find(f=>f.id===id);if(!activeMedia)return;
  const f=activeMedia,stage=$('mediaStage');
  stage.innerHTML=f.type.startsWith('image/')?'<img src="'+safe(f.url)+'" alt="'+safe(f.name)+'" onerror="window.pbRecoverOpenMedia(this)">':f.type.startsWith('video/')?'<video src="'+safe(f.url)+'" controls autoplay playsinline onerror="window.pbRecoverOpenMedia(this)"></video>':f.type.startsWith('audio/')?'<audio src="'+safe(f.url)+'" controls autoplay></audio>':'<div>Preview unavailable</div>';
@@ -263,6 +278,7 @@ function closeMedia(){let v=$('mediaStage').querySelector('video,audio');if(v)v.
 $('closeMedia').onclick=closeMedia;$('mediaModal').onclick=e=>{if(e.target===$('mediaModal'))closeMedia()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMedia()});
 $('saveMedia').onclick=async()=>{if(!activeMedia)return;try{if(!activeMedia.cloud||!window.pbCloudToggleSave)throw new Error('Only uploaded cloud media can be saved.');const state=await window.pbCloudToggleSave(activeMedia.id);activeMedia.savedCloud=state.saved;refreshMediaActions();renderMedia();toast(state.saved?'Saved to your cloud collection':'Removed from saved items')}catch(e){toast(e.message||'Could not save media')}};
 $('likeMedia').onclick=async()=>{if(!activeMedia)return;try{if(!activeMedia.cloud||!window.pbCloudToggleLike)throw new Error('Only uploaded cloud media can be liked.');const state=await window.pbCloudToggleLike(activeMedia.id);activeMedia.likedCloud=state.liked;activeMedia.likesCloud=state.count;refreshMediaActions();toast(state.liked?'You liked this media':'Like removed')}catch(e){toast(e.message||'Could not update like')}};
+$('deleteMedia').onclick=async()=>{if(!activeMedia)return;if(!activeMedia.cloud){toast('Only your cloud uploads can be deleted here.');return}await deleteUploadedMedia(activeMedia.id)};
 $('downloadMedia').onclick=async()=>{if(!activeMedia)return;try{const url=activeMedia.cloud&&window.pbGetSignedUrl?await window.pbGetSignedUrl(activeMedia.path):activeMedia.url;const a=document.createElement('a');a.href=url;a.download=activeMedia.name||'PingBox-media';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();toast('Download requested')}catch(e){toast(e.message||'Download failed')}};
 $('shareChatMedia').onclick=async()=>{if(!activeMedia)return;try{if(!window.pbShareMediaToChat)throw new Error('Cloud chat is not ready.');await window.pbShareMediaToChat(activeMedia)}catch(e){toast(e.message||'Could not share this media')}};
 $('shareGroupMedia').onclick=()=>{if(!groups.length){toast('Create a group before sharing');return}let pick=prompt('Enter the group name:\n'+groups.map(g=>g.name).join('\n'));if(!pick)return;let g=groups.find(x=>x.name.toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found');return}g.sharedMedia=g.sharedMedia||[];g.sharedMedia.push({id:'gm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:activeMedia.name,type:activeMedia.type,url:activeMedia.url,size:activeMedia.size||0,by:user.name,sharedAt:new Date().toLocaleDateString()});persist();closeMedia();renderGroups();showView('groups');toast('Shared to '+g.name)};
@@ -397,6 +413,25 @@ localStorage.removeItem('pb_user');
    return results;
  }
  window.pbUploadCloudFiles=uploadCloudFiles;
+ async function deleteOwnedCloudMedia(mediaId){
+   const ownerId=cloudSession?.user?.id;
+   if(!ownerId||!mediaId)throw new Error('Sign in to delete your upload.');
+   const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path&id=eq.'+encodeURIComponent(mediaId)+'&owner_id=eq.'+encodeURIComponent(ownerId));
+   const item=(rows||[]).find(x=>x.id===mediaId&&x.owner_id===ownerId&&typeof x.object_path==='string'&&x.object_path.startsWith(ownerId+'/'));
+   if(!item)throw new Error('You can only delete files uploaded to your own storage.');
+   const encoded=item.object_path.split('/').map(encodeURIComponent).join('/');
+   const storageRes=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encoded,{method:'DELETE',headers:headers(cloudSession.access_token)});
+   if(!storageRes.ok&&storageRes.status!==404){
+     const detail=await storageRes.text().catch(()=> '');
+     throw new Error('Could not delete the stored file. '+(detail||'Please try again.'));
+   }
+   const deleted=await api('/rest/v1/media_items?id=eq.'+encodeURIComponent(mediaId)+'&owner_id=eq.'+encodeURIComponent(ownerId),{method:'DELETE',headers:{Prefer:'return=representation'}});
+   if(!Array.isArray(deleted)||!deleted.some(x=>x.id===mediaId))throw new Error('The file was removed from storage, but its vault record could not be confirmed. Refresh your vault.');
+   await syncCloudMedia();
+   return true;
+ }
+ window.pbDeleteOwnedCloudMedia=deleteOwnedCloudMedia;
+
  let cloudEntryPromise=null,cloudEntryUserId=null;
  async function performCloudEnter(session){
    if(!session?.access_token||!session?.user?.id)throw new Error('Authentication response did not include a valid user session.');
