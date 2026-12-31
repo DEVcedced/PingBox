@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pendingFileCallback;
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
+    private boolean pageReady = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -53,7 +54,7 @@ public class MainActivity extends Activity {
         }
 
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); dispatchPendingShare(); }
+            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); pageReady = true; dispatchPendingShare(); }
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
@@ -147,7 +148,7 @@ public class MainActivity extends Activity {
         }
     }
     private void dispatchPendingShare() {
-        if (web == null || pendingShareToken == null) return;
+        if (web == null || !pageReady || pendingShareToken == null) return;
         String token = pendingShareToken; pendingShareToken = null;
         String js = "localStorage.setItem('pb_pending_share_token','" + token + "');window.dispatchEvent(new CustomEvent('pingbox:pending-share',{detail:{token:'" + token + "'}}));";
         web.evaluateJavascript(js, null);
