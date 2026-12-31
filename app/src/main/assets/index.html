@@ -491,7 +491,7 @@ localStorage.removeItem('pb_user');
    user={id:session.user.id,name:p.display_name||session.user.email||'PingBox user',handle:p.username,email:session.user.email||''};
    try{localStorage.setItem('pb_user',JSON.stringify(user))}catch(err){console.warn('PingBox profile cache unavailable:',err)}
    // Reveal the authenticated shell before running any rendering or cloud sync.
-   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+   $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('sessionBoot')?.classList.remove('show');
    const safeUi=(label,fn)=>{try{fn()}catch(err){console.error('PingBox '+label+' failed after sign-in:',err)}};
    safeUi('local data load',()=>load());
    safeUi('profile display',()=>updateUser());
@@ -622,7 +622,7 @@ localStorage.removeItem('pb_user');
    }catch(err){
      const invalidAuth=err.status===400||err.status===401;
      if(invalidAuth){
-       clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+       $('sessionBoot')?.classList.remove('show');clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden');
        toast('Your sign-in session expired. Please sign in again.');
      }else if(savedUser?.id){
        // Keep the authenticated shell and credentials during network, timeout,
@@ -630,11 +630,12 @@ localStorage.removeItem('pb_user');
        cloudSession=saved;
        const email=savedUser.email||'PingBox user';
        user={id:savedUser.id,name:savedUser.user_metadata?.display_name||email.split('@')[0],handle:savedUser.user_metadata?.username||('user_'+String(savedUser.id).slice(0,8)),email};
-       $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+       $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('sessionBoot')?.classList.remove('show');
        try{updateUser()}catch(uiErr){console.warn('PingBox offline profile render deferred:',uiErr)}
        try{showView('storage')}catch(uiErr){console.warn('PingBox offline storage view deferred:',uiErr)}
        toast('Connection issue. Your account is kept signed in; reconnecting…');
      }else{
+       $('sessionBoot')?.classList.remove('show');
        // A refresh token without its cached user is not enough to show private data.
        $('app').classList.add('hidden');$('auth').classList.remove('hidden');
        toast('Could not verify the saved account. Your session has been kept; reconnect and retry.');
@@ -642,8 +643,8 @@ localStorage.removeItem('pb_user');
    }finally{sessionResumePromise=null}})();return sessionResumePromise;
  }
  window.pbLogoutCloud=async()=>{const saved=cloudSession;try{if(saved?.access_token)await fetch(PB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(saved.access_token)})}catch(_){}clearSession();user=null;files=[]};
- if(cloudSession?.refresh_token){$('auth').classList.add('hidden');$('app').classList.add('hidden');resumeSavedSession()}
- else{clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}
+ if(cloudSession?.refresh_token){$('auth').classList.add('hidden');$('app').classList.add('hidden');$('sessionBoot')?.classList.add('show');resumeSavedSession()}
+ else{$('sessionBoot')?.classList.remove('show');clearSession();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudSession?.refresh_token&&!cloudBusy){if(!user)resumeSavedSession();else if(sessionExpiry(cloudSession)<Date.now()+120000)refreshCloudSession().catch(err=>console.warn('PingBox session refresh deferred:',err))}});
  window.addEventListener('online',()=>{if(cloudSession?.refresh_token&&!cloudBusy){if(!user)resumeSavedSession();else if(sessionExpiry(cloudSession)<Date.now()+120000)refreshCloudSession().catch(err=>console.warn('PingBox reconnect refresh deferred:',err))}});
 
