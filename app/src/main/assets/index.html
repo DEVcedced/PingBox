@@ -315,4 +315,140 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
 })();
 </script>
 
+
+<style>
+.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 14px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
+</style>
+<div id="groupCloudInvites" class="group-invites"></div>
+<div id="groupCloudWorkspace" class="tile group-cloud-workspace">
+ <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
+ <div id="groupCloudMembers" class="group-cloud-members"></div>
+ <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
+ <div id="groupCloudMessages" class="group-cloud-messages"></div>
+ <form id="groupCloudForm" class="group-cloud-compose"><input id="groupCloudInput" class="field" placeholder="Message your group…" autocomplete="off" required><button class="btn">Send ↗</button></form>
+ <div class="section-head" style="margin-top:20px"><h3>Shared group media</h3><span id="groupCloudMediaCount">0 items</span></div>
+ <div id="groupCloudMedia" class="group-cloud-media"></div>
+ <div id="groupCloudMediaEmpty" class="empty" style="padding:20px">No media shared to this group yet. Share an item from your vault.</div>
+</div>
+<script>
+/* Cloud groups, invitations, group chat and group media. */
+(function(){
+ const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const BUCKET='pingbox-media';
+ let session=null, active=null, poll=null, groupRows=[];
+ try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const current=()=>session&&session.user&&session.access_token;
+ async function req(path,opts={}){
+  if(!current())throw new Error('Sign in to your PingBox cloud account first.');
+  const r=await fetch(URL_BASE+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
+  const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch(_){d=t}
+  if(!r.ok)throw new Error(d&&(d.message||d.msg||d.details||d.error_description)||('Cloud request failed ('+r.status+')'));
+  return d;
+ }
+ function notify(e){toast(e&&e.message?e.message:'Group cloud request failed.')}
+ async function getGroups(){
+  if(!current())return [];
+  const rows=await req('/rest/v1/conversations?select=id,title,created_at,created_by,conversation_members(user_id)&kind=eq.group&order=created_at.desc');
+  return rows||[];
+ }
+ async function getProfiles(ids){
+  if(!ids.length)return [];
+  return req('/rest/v1/profiles?select=id,username,display_name&id=in.('+ids.join(',')+')');
+ }
+ async function inviteRows(){
+  const rows=await req('/rest/v1/group_invites?select=id,conversation_id,group_name,created_at,inviter_id&invitee_id=eq.'+session.user.id+'&status=eq.pending&order=created_at.desc');
+  return rows||[];
+ }
+ async function refreshGroups(){
+  if(!current())return;
+  groupRows=await getGroups();
+  const invites=await inviteRows();
+  const inviteBox=$('groupCloudInvites');
+  inviteBox.innerHTML=invites.length?'<div class="section-head"><h3>Group invitations</h3><span>'+invites.length+' pending</span></div>'+invites.map((v,i)=>'<div class="group-invite-row"><div><b>'+esc(v.group_name)+'</b><small>Invitation to join a PingBox group</small></div><div class="group-actions" style="margin:0"><button class="btn" data-accept-invite="'+i+'">Accept</button><button class="btn ghost" data-decline-invite="'+i+'">Decline</button></div></div>').join(''):'';
+  inviteBox.querySelectorAll('[data-accept-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.acceptInvite)];try{await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:v.conversation_id,user_id:session.user.id})});await req('/rest/v1/group_invites?id=eq.'+v.id,{method:'PATCH',body:JSON.stringify({status:'accepted',responded_at:new Date().toISOString()})});toast('You joined '+v.group_name);await refreshGroups()}catch(e){notify(e)}});
+  inviteBox.querySelectorAll('[data-decline-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.declineInvite)];try{await req('/rest/v1/group_invites?id=eq.'+v.id,{method:'PATCH',body:JSON.stringify({status:'declined',responded_at:new Date().toISOString()})});await refreshGroups()}catch(e){notify(e)}});
+  const cards=await Promise.all(groupRows.map(async g=>{
+   const ids=(g.conversation_members||[]).map(m=>m.user_id);
+   const people=await getProfiles(ids);
+   const names=people.map(p=>'@'+p.username);
+   return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+esc(g.title||'Untitled group')+'</h3><p>Created '+new Date(g.created_at).toLocaleDateString()+'</p><div class="member-line">'+ids.length+' member(s): '+esc(names.join(', '))+'</div><div class="group-actions"><button class="btn" data-open-cloud-group="'+esc(g.id)+'">Open group</button><button class="btn ghost" data-invite-cloud-group="'+esc(g.id)+'">＋ Invite</button></div></article>';
+  }));
+  $('groupsList').innerHTML=cards.join('');
+  $('emptyGroups').classList.toggle('hidden',groupRows.length>0);
+  $('groupCount').textContent=groupRows.length;
+  $('groupsList').querySelectorAll('[data-open-cloud-group]').forEach(b=>b.onclick=()=>openGroup(b.dataset.openCloudGroup).catch(notify));
+  $('groupsList').querySelectorAll('[data-invite-cloud-group]').forEach(b=>b.onclick=()=>inviteTo(b.dataset.inviteCloudGroup).catch(notify));
+ }
+ async function createGroup(){
+  const title=prompt('Name your new group');if(!title||!title.trim())return;
+  try{
+   const made=await req('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'group',title:title.trim(),created_by:session.user.id})});
+   const g=made[0];
+   await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,user_id:session.user.id})});
+   toast('Cloud group created. Invite people to join from their own devices.');
+   await refreshGroups();await openGroup(g.id);
+  }catch(e){notify(e)}
+ }
+ async function inviteTo(id){
+  const q=prompt('Enter the PingBox username to invite (without or with @).');if(!q||!q.trim())return;
+  try{
+   const term=encodeURIComponent(q.trim().replace(/^@/,''));
+   const found=await req('/rest/v1/profiles?select=id,username,display_name&username=ilike.'+term+'&limit=1');
+   if(!found.length){toast('No PingBox account found with that username.');return}
+   const p=found[0];if(p.id===session.user.id){toast('You are already in this group.');return}
+   const g=groupRows.find(x=>x.id===id);if(!g)return;
+   if((g.conversation_members||[]).some(m=>m.user_id===p.id)){toast('That user is already a member.');return}
+   await req('/rest/v1/group_invites',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:id,inviter_id:session.user.id,invitee_id:p.id,group_name:g.title||'PingBox group'})});
+   toast('Invitation sent to @'+p.username+'. They will see it on their device.');
+  }catch(e){notify(e)}
+ }
+ async function openGroup(id){
+  const g=groupRows.find(x=>x.id===id);if(!g)return;
+  active=g;
+  $('groupCloudWorkspace').classList.add('open');
+  $('groupCloudTitle').textContent=g.title||'Group';
+  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · cloud synced';
+  $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
+  await refreshGroupChat();
+  if(poll)clearInterval(poll);
+  poll=setInterval(()=>{if(active&&current())refreshGroupChat().catch(()=>{})},3500);
+  $('groupCloudWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ async function refreshGroupChat(){
+  if(!active)return;
+  const rows=await req('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+active.id+'&order=created_at.asc&limit=300');
+  const people=await getProfiles([...new Set(rows.map(x=>x.sender_id))]);
+  const map={};people.forEach(p=>map[p.id]=p.display_name||p.username);
+  $('groupCloudMessages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===session.user.id?'mine':'')+'"><b>'+esc(m.sender_id===session.user.id?'You':map[m.sender_id]||'Member')+'</b><p>'+esc(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="person-empty">Start the group conversation.</div>';
+  $('groupCloudMessages').scrollTop=$('groupCloudMessages').scrollHeight;
+  const media=await req('/rest/v1/group_media?select=id,created_at,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+active.id+'&order=created_at.desc');
+  const valid=media.filter(x=>x.media_items);
+  $('groupCloudMediaCount').textContent=valid.length+' items';
+  $('groupCloudMediaEmpty').classList.toggle('hidden',valid.length>0);
+  $('groupCloudMedia').innerHTML=await Promise.all(valid.map(async x=>{
+   const m=x.media_items;const sign=await req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})});
+   const url=sign.signedURL?(sign.signedURL.startsWith('http')?sign.signedURL:URL_BASE+sign.signedURL):URL_BASE+sign.signedUrl;
+   const preview=m.content_type.startsWith('image/')?'<img src="'+esc(url)+'" alt="">':m.content_type.startsWith('video/')?'<video src="'+esc(url)+'" muted playsinline></video>':'<div class="media-preview">♫</div>';
+   return '<button class="group-media-item" data-open-shared-media="'+esc(m.id)+'">'+preview+'<b>'+esc(m.file_name)+'</b><small>Shared group media</small></button>';
+  })).then(a=>a.join(''));
+  $('groupCloudMedia').querySelectorAll('[data-open-shared-media]').forEach(b=>b.onclick=()=>{const m=valid.find(x=>x.media_items.id===b.dataset.openSharedMedia)?.media_items;if(!m)return;req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})}).then(s=>{const url=s.signedURL?(s.signedURL.startsWith('http')?s.signedURL:URL_BASE+s.signedURL):URL_BASE+s.signedUrl;let item=files.find(f=>f.id===m.id);if(!item){item={id:m.id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}else item.url=url;openMedia(item.id)}).catch(notify)});
+ }
+ $('newGroup').onclick=()=>{if(!current()){toast('Sign in to create cloud groups.');return}createGroup()};
+ $('groupCloudClose').onclick=()=>{$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll)};
+ $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body})});$('groupCloudInput').value='';await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
+ $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id){toast('This media is not uploaded to PingBox cloud yet. Upload it first, then share.');return}await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared to '+g.title)}catch(e){notify(e)}};
+ const oldEnter=window.__pbCloudGroupEnter;
+ // The session is read from the same secure local session store used by the cloud login flow.
+ const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}if(current()){refreshGroups().catch(notify)}};
+ const oldShow=showView;
+ showView=function(v){oldShow(v);if(v==='groups')waitForSession()};
+ const originalCloudLogout=$('logout').onclick;
+ $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
+ if(current())waitForSession();
+ window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});
+})();
+</script>
+
 </body></html>
