@@ -87,22 +87,31 @@
           card.className="item";
           const type=String(item.content_type||"").toLowerCase();
           let preview;
-          if(type.startsWith("image/")){
-            preview=document.createElement("img");preview.src=item.url;
-            preview.alt=String(item.name||"Shared image");preview.loading="lazy";
-          }else if(type.startsWith("video/")){
-            preview=document.createElement("video");preview.src=item.url;
-            preview.controls=true;preview.playsInline=true;preview.preload="metadata";
+          const isPhotoOrVideo=type.startsWith("image/")||type.startsWith("video/");
+          if(isPhotoOrVideo){
+            preview=document.createElement("button");
+            preview.type="button";
+            preview.className="file";
+            preview.style.cssText="width:100%;min-height:150px;border:1px solid #34443a;border-radius:14px;background:#18231c;color:#fff;font:600 15px system-ui;cursor:pointer;padding:20px";
+            preview.textContent="🔒  Download PingBox APK to view this "+(type.startsWith("image/")?"picture":"video");
+            preview.title="Pictures and videos can only be opened in the PingBox app";
+            preview.addEventListener("click",()=>{
+              status.textContent="Downloading PingBox. Install the APK, then open this share link again in PingBox.";
+              location.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";
+            });
           }else if(type.startsWith("audio/")){
             preview=document.createElement("audio");preview.src=item.url;
             preview.controls=true;preview.preload="metadata";
           }else{
             preview=document.createElement("div");preview.className="file";preview.textContent="FILE";
           }
-          preview.style.cursor="pointer";preview.title="Install PingBox to open this shared media in the app";preview.addEventListener("click",()=>{status.textContent="To open this photo or video in PingBox, download and install the app, then tap the original share link again.";app.href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk";app.textContent="Download PingBox APK ↓";app.focus();});card.appendChild(preview);
+          card.appendChild(preview);
           const name=document.createElement("b");name.textContent=String(item.name||"Untitled file");card.appendChild(name);
           const size=document.createElement("small");size.textContent=sizeText(item.byte_size);card.appendChild(size);
-          if(item.can_download){
+          if(isPhotoOrVideo){
+            const label=document.createElement("span");label.className="viewonly";
+            label.textContent="Open in PingBox after installing";card.appendChild(label);
+          }else if(item.can_download){
             const link=document.createElement("a");link.className="download";link.href=item.url;
             link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open / download";card.appendChild(link);
           }else{
