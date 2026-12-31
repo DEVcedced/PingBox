@@ -84,12 +84,16 @@ body{background:#030d08}
 
 .media-card{position:relative}.media-delete-one{position:absolute;top:9px;right:9px;z-index:3;width:34px;height:34px;border-radius:11px;border:1px solid #ffaaa077;background:#21110ff0;color:#ffd1ca;font-size:17px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 14px #0008;cursor:pointer}.media-delete-one:active{transform:scale(.94)}.media-delete-one:focus-visible{outline:2px solid #ffaaa0;outline-offset:2px}.media-action.danger{border-color:#8d4842;color:#ffb5ac;background:#351b19}.media-action.danger:disabled{opacity:.55}
 
-/* Keep the account exit action reachable in the mobile drawer. */
-.sidebar .side-bottom{display:flex;flex-direction:column;min-height:0}
-.sidebar .menu-section-items{display:flex;flex-direction:column;gap:2px}
-.sidebar .logout{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;display:flex!important;align-items:center;width:100%;min-height:50px;flex:0 0 auto;margin-top:10px;padding:12px;background:#2a1d1c!important;border:1px solid #8b514b!important;border-radius:12px;box-shadow:0 8px 22px #0008;color:#ffd0ca!important;touch-action:pan-y}
-.sidebar .logout .nav-icon{flex:0 0 19px}
-@media(max-width:680px){.sidebar.open{padding-bottom:calc(16px + env(safe-area-inset-bottom));}.sidebar .logout{bottom:env(safe-area-inset-bottom);}}
+
+/* Pin sign-out independently of the scrollable menu content. */
+.sidebar{position:relative;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+.sidebar .side-bottom{display:block;min-height:0;padding-bottom:0}
+.sidebar .menu-section-items{display:flex;flex-direction:column;gap:2px;padding-bottom:4px}
+.sidebar #logout{position:absolute!important;left:16px;right:16px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9999;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;width:calc(100% - 32px);min-height:52px;margin:0!important;padding:12px 14px!important;background:#35201e!important;border:1px solid #ff8d80!important;border-radius:12px;color:#fff0ed!important;box-shadow:0 8px 24px #000b!important;pointer-events:auto!important}
+.sidebar #logout:after{content:'Sign out';font-size:13px;font-weight:800;margin-left:10px}
+.sidebar #logout{font-size:0}
+.sidebar #logout .nav-icon{font-size:18px;flex:0 0 20px}
+@media(max-width:680px){.sidebar{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}.sidebar #logout{bottom:max(12px,env(safe-area-inset-bottom))}}
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -162,7 +166,7 @@ body{background:#030d08}
   </nav>
   <div class="nav-label" style="margin-top:23px">Personal</div>
   <nav><button class="nav" data-view="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Your profile</button></nav>
-  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">Cloud storage usage</p><div class="meter"><span id="storageBar"></span></div></div><div id="menuSectionItems" class="menu-section-items"><button class="nav" data-view="privacy"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg></span> Privacy &amp; security</button><button class="nav" data-view="sharevault"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span> Share Link</button><button id="logout" class="nav logout"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span> Sign out</button></div></div>
+  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">Cloud storage usage</p><div class="meter"><span id="storageBar"></span></div></div><div id="menuSectionItems" class="menu-section-items"><button class="nav" data-view="privacy"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg></span> Privacy &amp; security</button><button class="nav" data-view="sharevault"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span> Share Link</button></div><button id="logout" class="nav logout" type="button" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span></button></div>
  </aside>
  <div id="overlay" class="overlay"></div>
  <main class="main">
@@ -1006,5 +1010,9 @@ localStorage.removeItem('pb_user');
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view==='sharevault')refresh()});
  if(session()?.access_token&&document.getElementById('sharevault')?.classList.contains('active'))refresh();
 })();
+</script>
+
+<script>
+(()=>{const b=document.getElementById('logout');if(!b)return;b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.setAttribute('aria-busy','true');try{if(typeof window.pbLogoutCloud==='function')await window.pbLogoutCloud();else{localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}localStorage.removeItem('pb_pending_share_token');document.getElementById('app')?.classList.add('hidden');document.getElementById('auth')?.classList.remove('hidden');if(typeof authTab==='function')authTab(false);document.getElementById('sidebar')?.classList.remove('open');document.getElementById('overlay')?.classList.remove('show');}catch(e){console.error('PingBox sign out failed',e);try{localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user')}catch(_){}document.getElementById('app')?.classList.add('hidden');document.getElementById('auth')?.classList.remove('hidden')}finally{b.disabled=false;b.removeAttribute('aria-busy')}}})();
 </script>
 </body></html>
