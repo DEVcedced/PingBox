@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
     const isJson = url.searchParams.get("format") === "json";
     if (!isJson) {
       const destination = new URL(SHARE_PAGE_URL);
-      destination.hash = "token=" + encodeURIComponent(token);
+      destination.searchParams.set("token", token);
       return new Response(null, {
         status: 302,
         headers: {
