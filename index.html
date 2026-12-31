@@ -342,8 +342,8 @@ localStorage.removeItem('pb_user');
  let cloudEntryPromise=null,cloudEntryUserId=null;
  async function performCloudEnter(session){
    if(!session?.access_token||!session?.user?.id)throw new Error('Authentication response did not include a valid user session.');
-   // A successful Auth response is the source of truth: profile/media sync must not
-   // turn a valid login into an apparent sign-in failure.
+   // Persist the valid Auth session first. Once Supabase accepts the credentials,
+   // non-critical profile/media/UI work must never send the user back to sign-in.
    setSession(session);
    const meta=session.user.user_metadata||{};
    const emailName=(session.user.email||'PingBox user').split('@')[0];
@@ -354,10 +354,16 @@ localStorage.removeItem('pb_user');
      if(profile)p={display_name:profile.display_name||p.display_name,username:profile.username||p.username};
    }catch(err){console.warn('PingBox profile sync deferred after successful authentication:',err)}
    user={id:session.user.id,name:p.display_name||session.user.email||'PingBox user',handle:p.username,email:session.user.email||''};
-   localStorage.setItem('pb_user',JSON.stringify(user));
+   try{localStorage.setItem('pb_user',JSON.stringify(user))}catch(err){console.warn('PingBox profile cache unavailable:',err)}
+   // Reveal the authenticated shell before running any rendering or cloud sync.
    $('auth').classList.add('hidden');$('app').classList.remove('hidden');
-   load();updateUser();renderGroups();renderMessages();showView('storage');
-   try{await syncCloudMedia()}catch(err){console.warn('PingBox media sync deferred after successful authentication:',err);cloudError(new Error('You are signed in, but your cloud media could not refresh. Check your connection and retry.'))}
+   const safeUi=(label,fn)=>{try{fn()}catch(err){console.error('PingBox '+label+' failed after sign-in:',err)}};
+   safeUi('local data load',()=>load());
+   safeUi('profile display',()=>updateUser());
+   safeUi('group rendering',()=>renderGroups());
+   safeUi('message rendering',()=>renderMessages());
+   safeUi('storage navigation',()=>showView('storage'));
+   try{await syncCloudMedia()}catch(err){console.warn('PingBox media sync deferred after successful authentication:',err);toast('Signed in. Media refresh will retry when your connection is ready.')}
    window.dispatchEvent(new CustomEvent('pingbox:auth-ready'));
    toast('Signed in to PingBox cloud.');
  }
