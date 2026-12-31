@@ -409,7 +409,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   active=g;
   $('groupCloudWorkspace').classList.add('open');
   $('groupCloudTitle').textContent=g.title||'Group';
-  const myMember=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);\n  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
+  const myMember=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);
+  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
   await refreshGroupChat();
   if(poll)clearInterval(poll);
