@@ -37,6 +37,13 @@
    <div class="field-wrap"><label class="field-label" for="newPw">Create password</label><input id="newPw" class="field" type="password" minlength="6" placeholder="At least 6 characters" required></div>
    <button class="btn full">Create your space <span style="margin-left:8px">→</span></button>
   </form>
+  <section id="otpPanel" class="hidden">
+   <div class="field-wrap"><label class="field-label" for="otpCode">6-digit verification code</label><input id="otpCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="letter-spacing:8px;text-align:center;font-size:22px"></div>
+   <div id="otpNewPasswordWrap" class="field-wrap hidden"><label class="field-label" for="otpNewPassword">New password</label><input id="otpNewPassword" class="field" type="password" minlength="6" placeholder="At least 6 characters"></div>
+   <button id="verifyOtpBtn" class="btn full" type="button">Verify code</button>
+   <button id="resendOtpBtn" class="demo-link" type="button">Resend code</button>
+   <button id="backOtpBtn" class="demo-link" type="button">Back to sign in</button>
+  </section>
   <button id="demo" class="demo-link">Explore with a demo account&nbsp; ↗</button>
   <p class="auth-foot">By continuing, you agree to use this local demo responsibly.<br>Your demo profile and messages stay on this device.</p>
  </div></div>
@@ -195,15 +202,22 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    await syncCloudMedia();
    toast('Signed in to PingBox cloud.');
  }
+ let otpFlow=null,otpEmail='',otpSignupSession=null,otpRecoverySession=null;
+ function showOtp(flow,email){
+   otpFlow=flow;otpEmail=email;$('signinForm').classList.add('hidden');$('signupForm').classList.add('hidden');$('otpPanel').classList.remove('hidden');
+   $('otpCode').value='';$('otpNewPasswordWrap').classList.toggle('hidden',flow!=='recovery-verified');
+   $('verifyOtpBtn').textContent=flow==='recovery-verified'?'Save new password':'Verify 6-digit code';
+   $('authTitle').textContent=flow==='signup'?'Verify your email':'Reset your password';
+   $('authDesc').textContent='Enter the 6-digit code sent to '+email+'.';
+ }
+ function hideOtp(){otpFlow=null;$('otpPanel').classList.add('hidden');authTab(false)}
  $('signinForm').onsubmit=async e=>{
    e.preventDefault();if(cloudBusy)return;
    const email=$('loginId').value.trim(),password=$('loginPw').value;
    if(!email.includes('@')){toast('Sign in with your account email address.');return}
    setAuthBusy(true);
-   try{
-     const s=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password})});
-     await cloudEnter(s);
-   }catch(err){cloudError(err)}finally{setAuthBusy(false)}
+   try{const s=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password})});await cloudEnter(s)}
+   catch(err){cloudError(err)}finally{setAuthBusy(false)}
  };
  $('signupForm').onsubmit=async e=>{
    e.preventDefault();if(cloudBusy)return;
@@ -213,13 +227,37 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    try{
      const s=await api('/auth/v1/signup',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password,data:{username:handle,display_name:name}})});
      if(s.access_token&&s.user){await cloudEnter(s)}
-     else{toast('Account created. Check your email to confirm, then sign in.');authTab(false)}
+     else{showOtp('signup',email);toast('Enter the 6-digit code sent to your email.')}
    }catch(err){cloudError(err)}finally{setAuthBusy(false)}
  };
  $('forgot').onclick=async()=>{
    const email=$('loginId').value.trim();if(!email.includes('@')){toast('Enter your account email first.');return}
-   try{await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email})});toast('Password reset email sent.')}catch(err){cloudError(err)}
+   try{await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email})});showOtp('recovery',email);toast('A password reset code has been sent.')}
+   catch(err){cloudError(err)}
  };
+ $('verifyOtpBtn').onclick=async()=>{
+   const token=$('otpCode').value.trim();
+   if(otpFlow==='recovery-verified'){
+     const password=$('otpNewPassword').value;if(password.length<6){toast('Choose a password with at least 6 characters.');return}
+     try{await api('/auth/v1/user',{method:'PUT',headers:{Authorization:'Bearer '+otpRecoverySession.access_token},body:JSON.stringify({password})});toast('Password updated. Sign in with your new password.');hideOtp()}
+     catch(err){cloudError(err)}return;
+   }
+   if(!/^\d{6}$/.test(token)){toast('Enter the 6-digit code from your email.');return}
+   try{
+     const v=await api('/auth/v1/verify',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({type:otpFlow==='signup'?'signup':'recovery',email:otpEmail,token})});
+     if(otpFlow==='signup'){if(v.access_token&&v.user)await cloudEnter(v);else toast('Email verified. You can now sign in.')}
+     else{otpRecoverySession=v;showOtp('recovery-verified',otpEmail);toast('Code verified. Choose a new password.')}
+   }catch(err){cloudError(err)}
+ };
+ $('resendOtpBtn').onclick=async()=>{
+   try{
+     if(otpFlow==='signup')await api('/auth/v1/resend',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({type:'signup',email:otpEmail})});
+     else if(otpFlow==='recovery')await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email:otpEmail})});
+     else{toast('Verify the current reset code first.');return}
+     toast('A new code has been requested. Check your email.');
+   }catch(err){cloudError(err)}
+ };
+ $('backOtpBtn').onclick=hideOtp;
  $('logout').onclick=async()=>{
    try{if(cloudSession)await api('/auth/v1/logout',{method:'POST'})}catch(_){}
    localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');cloudSession=null;user=null;files=[];$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false);
