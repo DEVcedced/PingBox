@@ -447,7 +447,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
  if(current())waitForSession();
- window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});
+ window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});\n setInterval(()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})},7000);
 })();
 </script>
 
