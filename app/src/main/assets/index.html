@@ -507,7 +507,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
 </style>
 <div id="groupCloudInvites" class="group-invites"></div>
 <div id="groupCloudWorkspace" class="tile group-cloud-workspace">
- <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
+ <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudRename" class="btn ghost">Rename</button><button id="groupCloudDelete" class="btn ghost">Delete group</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
  <div id="groupCloudMembers" class="group-cloud-members"></div>
  <div id="groupCloudMemberList" class="group-cloud-member-list"></div>
  <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
@@ -630,6 +630,16 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
   await renderGroupMembers(g);
   $('groupCloudInvite').style.display=myMember&&['owner','admin'].includes(myMember.role)?'':'none';
+  $('groupCloudRename').style.display=myMember&&['owner','admin'].includes(myMember.role)?'':'none';
+  $('groupCloudDelete').style.display=myMember&&myMember.role==='owner'?'':'none';
+  $('groupCloudRename').onclick=async()=>{
+   const title=prompt('Enter a new group name.',g.title||'');if(!title||!title.trim())return;
+   try{await req('/rest/v1/conversations?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({title:title.trim()})});await refreshGroups();active=groupRows.find(x=>x.id===id);$('groupCloudTitle').textContent=title.trim();toast('Group name updated.')}catch(e){notify(e)}
+  };
+  $('groupCloudDelete').onclick=async()=>{
+   if(!confirm('Permanently delete this group, its messages, invitations and shared-media links?'))return;
+   try{await req('/rest/v1/conversations?id=eq.'+id,{method:'DELETE'});$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll);await refreshGroups();toast('Group deleted.')}catch(e){notify(e)}
+  };
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
   await refreshGroupChat();
   if(poll)clearInterval(poll);
