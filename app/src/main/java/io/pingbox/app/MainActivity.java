@@ -35,6 +35,7 @@ public class MainActivity extends ComponentActivity {
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
+    private boolean forceFreshLoad = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -94,8 +95,15 @@ public class MainActivity extends ComponentActivity {
                         + " priority=" + detail.rendererPriorityAtExit());
                 if (web == view) {
                     web = null;
+                    pageReady = false;
+                    forceFreshLoad = true;
+                    view.stopLoading();
+                    view.setWebChromeClient(null);
+                    view.setWebViewClient(null);
                     view.destroy();
-                    finish();
+                    // A renderer crash must not strand the user on a blank screen.
+                    // Recreate the Activity and load the bundled app from a clean WebView.
+                    recreate();
                 }
                 return true;
             }
@@ -179,8 +187,15 @@ public class MainActivity extends ComponentActivity {
         });
 
         setContentView(web);
-        if (state == null) web.loadUrl(APP_ORIGIN + "/assets/index.html");
-        else web.restoreState(state);
+        if (state == null || forceFreshLoad) {
+            forceFreshLoad = false;
+            web.loadUrl(APP_ORIGIN + "/assets/index.html");
+        } else {
+            android.webkit.WebBackForwardList restored = web.restoreState(state);
+            if (restored == null || restored.getSize() == 0) {
+                web.loadUrl(APP_ORIGIN + "/assets/index.html");
+            }
+        }
     }
 
     private void captureShareIntent(Intent intent) {
