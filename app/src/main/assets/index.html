@@ -355,7 +355,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
 
 
 <style>
-.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 8px}.group-cloud-live-meta{font-size:10px;color:#a8d94b;margin:0 0 10px}.group-cloud-typing{min-height:17px;font-size:10px;color:var(--muted);margin:0 0 8px}.group-cloud-receipt{display:block;text-align:right;font-size:9px;color:#b9d77a;margin-top:4px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
+.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 8px}.group-cloud-live-meta{font-size:10px;color:#a8d94b;margin:0 0 10px}.group-cloud-typing{min-height:17px;font-size:10px;color:var(--muted);margin:0 0 8px}.group-cloud-receipt{display:block;text-align:right;font-size:9px;color:#b9d77a;margin-top:4px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin-top:10px;border-left:3px solid #a8d94b;background:var(--surface);border-radius:8px;font-size:11px}.group-cloud-attach-row{display:flex;gap:8px;margin-top:8px}.group-cloud-attach-row .field{flex:1;min-width:0}.group-chat-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.group-chat-actions button,.group-chat-reactions button{font-size:10px;padding:4px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}.group-chat-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.group-chat-reactions button.mine{border-color:#a8d94b;color:var(--text)}.group-chat-quote{padding:7px 9px;margin:6px 0;border-left:2px solid #a8d94b;background:rgba(168,217,75,.07);border-radius:6px;font-size:10px;color:var(--muted)}.group-chat-attachment{display:block;max-width:220px;max-height:170px;margin-top:8px;border-radius:10px;object-fit:cover}.group-chat-deleted{opacity:.65;font-style:italic}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
 </style>
 <div id="groupCloudInvites" class="group-invites"></div>
 <div id="groupCloudWorkspace" class="tile group-cloud-workspace">
@@ -363,7 +363,9 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  <div id="groupCloudMembers" class="group-cloud-members"></div><div id="groupCloudLiveMeta" class="group-cloud-live-meta">Connecting…</div><div id="groupCloudTyping" class="group-cloud-typing" aria-live="polite"></div>
  <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
  <div id="groupCloudMessages" class="group-cloud-messages"></div>
- <form id="groupCloudForm" class="group-cloud-compose"><input id="groupCloudInput" class="field" placeholder="Message your group…" autocomplete="off" required><button class="btn">Send ↗</button></form>
+ <div id="groupCloudReplyPreview" class="group-cloud-reply-preview" hidden></div>
+ <form id="groupCloudForm" class="group-cloud-compose"><input id="groupCloudInput" class="field" placeholder="Message your group…" autocomplete="off"><button class="btn">Send ↗</button></form>
+ <div class="group-cloud-attach-row"><select id="groupCloudAttachSelect" class="field"><option value="">Attach a photo or video from your vault…</option></select><button id="groupCloudAttachBtn" type="button" class="btn ghost">＋ Attach</button></div>
  <div class="section-head" style="margin-top:20px"><h3>Shared group media</h3><span id="groupCloudMediaCount">0 items</span></div>
  <div id="groupCloudMedia" class="group-cloud-media"></div>
  <div id="groupCloudMediaEmpty" class="empty" style="padding:20px">No media shared to this group yet. Share an item from your vault.</div>
@@ -375,7 +377,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
  const BUCKET='pingbox-media';
- let session=null, active=null, realtimeChannel=null, groupRows=[], groupProfiles=[], typingStopTimer=null, lastTypingSent=0;
+ let session=null, active=null, realtimeChannel=null, groupRows=[], groupProfiles=[], typingStopTimer=null, lastTypingSent=0, replyingTo=null;
  try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const current=()=>session&&session.user&&session.access_token;
@@ -451,29 +453,70 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(mine?.role||'member');
   $('groupCloudLiveMeta').textContent='Connecting securely…';$('groupCloudTyping').textContent='';
   $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
-  await refreshGroupChat();await refreshGroupMedia();joinRealtime(g);
+  await refreshGroupChat();await refreshGroupMedia();await loadGroupAttachOptions();joinRealtime(g);
   $('groupCloudWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
  }
  async function refreshGroupChat(){
   if(!active||!current())return;
-  const rows=await req('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+active.id+'&order=created_at.asc&limit=300');
+  const rows=await req('/rest/v1/chat_messages?select=id,sender_id,body,created_at,reply_to_id,edited_at,deleted_at,attachment_group_media_id&conversation_id=eq.'+active.id+'&order=created_at.asc&limit=300');
   const ids=[...new Set(rows.map(x=>x.sender_id).concat((active.conversation_members||[]).map(x=>x.user_id)))];
   groupProfiles=await getProfiles(ids);const names={};groupProfiles.forEach(p=>names[p.id]=p.display_name||p.username);
-  const msgIds=rows.map(x=>x.id);let receipts=[];
-  if(msgIds.length)receipts=await req('/rest/v1/chat_message_receipts?select=message_id,user_id,delivered_at,read_at&message_id=in.('+msgIds.join(',')+')');
+  const msgIds=rows.map(x=>x.id);let receipts=[],reactions=[],attached=[];
+  if(msgIds.length){
+   receipts=await req('/rest/v1/chat_message_receipts?select=message_id,user_id,delivered_at,read_at&message_id=in.('+msgIds.join(',')+')');
+   reactions=await req('/rest/v1/group_message_reactions?select=message_id,user_id,emoji&message_id=in.('+msgIds.join(',')+')');
+  }
+  const attachmentIds=[...new Set(rows.map(x=>x.attachment_group_media_id).filter(Boolean))];
+  if(attachmentIds.length)attached=await req('/rest/v1/group_media?select=id,media_items(id,file_name,content_type,object_path,byte_size)&id=in.('+attachmentIds.join(',')+')');
   const byMessage={};receipts.forEach(r=>(byMessage[r.message_id]||(byMessage[r.message_id]=[])).push(r));
-  $('groupCloudMessages').innerHTML=rows.map(m=>{
+  const byReaction={};reactions.forEach(r=>(byReaction[r.message_id]||(byReaction[r.message_id]=[])).push(r));
+  const byAttachment={};attached.forEach(x=>byAttachment[x.id]=x.media_items);
+  const rowMap={};rows.forEach(x=>rowMap[x.id]=x);
+  const html=await Promise.all(rows.map(async m=>{
    const mine=m.sender_id===session.user.id,rr=byMessage[m.id]||[],read=rr.filter(x=>x.read_at).length,delivered=rr.filter(x=>x.delivered_at).length,total=(active.conversation_members||[]).filter(x=>x.user_id!==m.sender_id).length;
    const status=mine?'<small class="group-cloud-receipt">'+(read?'✓✓ Seen by '+read+'/'+total:delivered?'✓ Delivered to '+delivered+'/'+total:'✓ Sent')+'</small>':'';
-   return '<div class="bubble '+(mine?'mine':'')+'"><b>'+esc(mine?'You':names[m.sender_id]||'Member')+'</b><p>'+esc(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small>'+status+'</div>';
-  }).join('')||'<div class="person-empty">Start the group conversation.</div>';
+   const quote=m.reply_to_id&&rowMap[m.reply_to_id]?'<div class="group-chat-quote">↪ '+esc(names[rowMap[m.reply_to_id].sender_id]||'Member')+': '+esc(rowMap[m.reply_to_id].deleted_at?'Message deleted':rowMap[m.reply_to_id].body.slice(0,120))+'</div>':'';
+   const att=byAttachment[m.attachment_group_media_id];
+   let attachment='';
+   if(att){
+    const signed=await req('/storage/v1/object/sign/'+BUCKET+'/'+att.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})});
+    const url=signed.signedURL?(signed.signedURL.startsWith('http')?signed.signedURL:URL_BASE+signed.signedURL):URL_BASE+signed.signedUrl;
+    attachment=att.content_type.startsWith('image/')?'<img class="group-chat-attachment" src="'+esc(url)+'" alt="'+esc(att.file_name)+'">':att.content_type.startsWith('video/')?'<video class="group-chat-attachment" src="'+esc(url)+'" controls playsinline></video>':'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(att.file_name)+'</a>';
+   }
+   const groups={};(byReaction[m.id]||[]).forEach(r=>(groups[r.emoji]||(groups[r.emoji]=[])).push(r));
+   const reacts=Object.entries(groups).map(([emoji,users])=>'<button type="button" class="'+(users.some(x=>x.user_id===session.user.id)?'mine':'')+'" data-gc-react="'+esc(m.id)+'" data-emoji="'+esc(emoji)+'">'+emoji+' '+users.length+'</button>').join('');
+   const deleted=!!m.deleted_at;
+   const actions=deleted?'':'<div class="group-chat-actions"><button type="button" data-gc-reply="'+esc(m.id)+'">↩ Reply</button><button type="button" data-gc-react="'+esc(m.id)+'" data-emoji="👍">＋ React</button>'+(mine?'<button type="button" data-gc-edit="'+esc(m.id)+'">Edit</button><button type="button" data-gc-delete="'+esc(m.id)+'">Delete</button>':'')+'</div>';
+   return '<div class="bubble '+(mine?'mine':'')+'" data-group-message="'+esc(m.id)+'"><b>'+esc(mine?'You':names[m.sender_id]||'Member')+'</b>'+quote+'<p class="'+(deleted?'group-chat-deleted':'')+'">'+esc(m.body)+'</p>'+attachment+'<small>'+new Date(m.created_at).toLocaleString()+(m.edited_at&&!deleted?' · edited':'')+'</small>'+status+(reacts?'<div class="group-chat-reactions">'+reacts+'</div>':'')+actions+'</div>';
+  }));
+  $('groupCloudMessages').innerHTML=html.join('')||'<div class="person-empty">Start the group conversation.</div>';
   $('groupCloudMessages').scrollTop=$('groupCloudMessages').scrollHeight;
+  $('groupCloudMessages').querySelectorAll('[data-gc-reply]').forEach(b=>b.onclick=()=>{replyingTo=rowMap[b.dataset.gcReply];$('groupCloudReplyPreview').hidden=false;$('groupCloudReplyPreview').innerHTML='<span>Replying to <b>'+esc(names[replyingTo.sender_id]||'Member')+'</b>: '+esc(replyingTo.body.slice(0,90))+'</span><button type="button" id="groupCloudCancelReply">Cancel</button>';$('groupCloudCancelReply').onclick=clearGroupReply;$('groupCloudInput').focus()});
+  $('groupCloudMessages').querySelectorAll('[data-gc-edit]').forEach(b=>b.onclick=async()=>{const m=rowMap[b.dataset.gcEdit];const next=prompt('Edit your message:',m.body);if(next===null)return;if(!next.trim()||next.length>10000){toast('Message must contain 1–10,000 characters.');return}try{await req('/rest/v1/chat_messages?id=eq.'+m.id,{method:'PATCH',body:JSON.stringify({body:next.trim()})});await refreshGroupChat()}catch(e){notify(e)}});
+  $('groupCloudMessages').querySelectorAll('[data-gc-delete]').forEach(b=>b.onclick=async()=>{const m=rowMap[b.dataset.gcDelete];if(!confirm('Delete this message for everyone in the group?'))return;try{await req('/rest/v1/chat_messages?id=eq.'+m.id,{method:'PATCH',body:JSON.stringify({deleted_at:new Date().toISOString()})});await refreshGroupChat()}catch(e){notify(e)}});
+  $('groupCloudMessages').querySelectorAll('[data-gc-react]').forEach(b=>b.onclick=async()=>{const mid=b.dataset.gcReact,emoji=b.dataset.emoji;try{const existing=await req('/rest/v1/group_message_reactions?select=message_id&message_id=eq.'+mid+'&user_id=eq.'+session.user.id+'&emoji=eq.'+encodeURIComponent(emoji));if(existing.length)await req('/rest/v1/group_message_reactions?message_id=eq.'+mid+'&user_id=eq.'+session.user.id+'&emoji=eq.'+encodeURIComponent(emoji),{method:'DELETE'});else await req('/rest/v1/group_message_reactions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({message_id:mid,user_id:session.user.id,emoji})});await refreshGroupChat()}catch(e){notify(e)}});
   const incoming=rows.filter(m=>m.sender_id!==session.user.id).map(m=>m.id);
-  if(incoming.length){
-   const list='('+incoming.join(',')+')',now=new Date().toISOString();
-   await req('/rest/v1/chat_message_receipts?user_id=eq.'+session.user.id+'&message_id=in.'+list+'&delivered_at=is.null',{method:'PATCH',body:JSON.stringify({delivered_at:now})}).catch(()=>{});
-   await req('/rest/v1/chat_message_receipts?user_id=eq.'+session.user.id+'&message_id=in.'+list+'&read_at=is.null',{method:'PATCH',body:JSON.stringify({delivered_at:now,read_at:now})}).catch(()=>{});
-  }
+  if(incoming.length){const list='('+incoming.join(',')+')',now=new Date().toISOString();await req('/rest/v1/chat_message_receipts?user_id=eq.'+session.user.id+'&message_id=in.'+list+'&delivered_at=is.null',{method:'PATCH',body:JSON.stringify({delivered_at:now})}).catch(()=>{});await req('/rest/v1/chat_message_receipts?user_id=eq.'+session.user.id+'&message_id=in.'+list+'&read_at=is.null',{method:'PATCH',body:JSON.stringify({delivered_at:now,read_at:now})}).catch(()=>{})}
+ }
+ function clearGroupReply(){replyingTo=null;$('groupCloudReplyPreview').hidden=true;$('groupCloudReplyPreview').textContent=''}
+ async function loadGroupAttachOptions(){
+  const select=$('groupCloudAttachSelect');select.innerHTML='<option value="">Attach a photo or video from your vault…</option>';
+  const items=await req('/rest/v1/media_items?select=id,file_name,content_type,byte_size&owner_id=eq.'+session.user.id+'&order=created_at.desc&limit=100');
+  items.filter(m=>m.content_type.startsWith('image/')||m.content_type.startsWith('video/')).forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=(m.content_type.startsWith('video/')?'Video · ':'Photo · ')+m.file_name;select.appendChild(o)});
+  if(select.options.length===1)select.options[0].textContent='No photos or videos in your cloud vault';
+ }
+ async function attachGroupMedia(){
+  if(!active)return;const mediaId=$('groupCloudAttachSelect').value;if(!mediaId){toast('Choose a photo or video from your vault first.');return}
+  const btn=$('groupCloudAttachBtn');btn.disabled=true;
+  try{
+   let links=await req('/rest/v1/group_media?select=id&conversation_id=eq.'+active.id+'&media_id=eq.'+mediaId+'&limit=1');
+   let link=links[0];
+   if(!link){const made=await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({conversation_id:active.id,media_id:mediaId,shared_by:session.user.id})});link=made[0]}
+   const selected=$('groupCloudAttachSelect').selectedOptions[0]?.textContent||'Attachment';
+   const caption=$('groupCloudInput').value.trim();
+   await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body:caption||('Shared '+selected.toLowerCase()),attachment_group_media_id:link.id,reply_to_id:replyingTo?.id||null})});
+   $('groupCloudInput').value='';$('groupCloudAttachSelect').value='';clearGroupReply();await refreshGroupChat();toast('Attachment sent to the group.');
+  }catch(e){notify(e)}finally{btn.disabled=false}
  }
  async function refreshGroupMedia(){
   if(!active)return;
@@ -502,7 +545,9 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
   const client=window.__pbRealtimeClient||(window.__pbRealtimeClient=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
   client.realtime.setAuth(session.access_token);
   const ch=client.channel('group:'+g.id,{config:{private:true,presence:{key:session.user.id},broadcast:{ack:true}}});realtimeChannel=ch;
-  ch.on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+g.id},()=>refreshGroupChat().catch(notify));
+  ch.on('postgres_changes',{event:'*',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+g.id},()=>refreshGroupChat().catch(notify));
+  ch.on('postgres_changes',{event:'*',schema:'public',table:'group_message_reactions'},()=>refreshGroupChat().catch(()=>{}));
+  ch.on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+session.user.id},payload=>{const n=payload.new||{};toast((n.title||'New group message')+(n.body?' · '+n.body:''))});
   ch.on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_message_receipts',filter:'user_id=eq.'+session.user.id},()=>refreshGroupChat().catch(()=>{}));
   ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_message_receipts',filter:'user_id=eq.'+session.user.id},()=>refreshGroupChat().catch(()=>{}));
   ch.on('presence',{event:'sync'},renderGroupPresence).on('presence',{event:'join'},renderGroupPresence).on('presence',{event:'leave'},renderGroupPresence);
@@ -523,7 +568,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  $('newGroup').onclick=()=>{if(!current()){toast('Sign in to create cloud groups.');return}createGroup()};
  $('groupCloudClose').onclick=async()=>{$('groupCloudWorkspace').classList.remove('open');active=null;await closeRealtime()};
  $('groupCloudInput').addEventListener('input',sendGroupTyping);
- $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;if(body.length>10000){toast('Messages can contain up to 10,000 characters.');return}const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body})});$('groupCloudInput').value='';if(realtimeChannel)realtimeChannel.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:false}}).catch(()=>{});await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
+ $('groupCloudAttachBtn').onclick=attachGroupMedia;
+ $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;if(body.length>10000){toast('Messages can contain up to 10,000 characters.');return}const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body,reply_to_id:replyingTo?.id||null})});$('groupCloudInput').value='';clearGroupReply();if(realtimeChannel)realtimeChannel.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:false}}).catch(()=>{});await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
  $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id){toast('This media is not uploaded to PingBox cloud yet. Upload it first, then share.');return}await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared to '+g.title)}catch(e){notify(e)}};
  const oldEnter=window.__pbCloudGroupEnter;
  // The session is read from the same secure local session store used by the cloud login flow.
