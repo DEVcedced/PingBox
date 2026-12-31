@@ -1,0 +1,41 @@
+name: Deploy PingBox official website
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'website/**'
+      - 'pingbox-mark.svg'
+      - '.github/workflows/deploy-website.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare website
+        run: |
+          mkdir -p dist
+          cp website/index.html dist/index.html
+          cp website/share.html dist/share.html
+          cp pingbox-mark.svg dist/pingbox-mark.svg
+          touch dist/.nojekyll
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
