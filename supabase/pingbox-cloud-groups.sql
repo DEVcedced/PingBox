@@ -110,3 +110,14 @@ with check (
       )
   )
 );
+
+drop policy if exists "Group members read shared media metadata" on public.media_items;
+create policy "Group members read shared media metadata"
+on public.media_items for select to authenticated
+using (
+  exists (
+    select 1 from public.group_media gm
+    where gm.media_id=media_items.id
+      and private.is_conversation_member(gm.conversation_id)
+  )
+);
