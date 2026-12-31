@@ -27,7 +27,7 @@
   <div class="auth-heading"><div class="eyebrow">WELCOME TO PINGBOX</div><h2 id="authTitle">Welcome back.</h2><p id="authDesc">Sign in to pick up right where you left off.</p></div>
   <div class="tabs"><button id="signinTab" class="tab active">Sign in</button><button id="signupTab" class="tab">Create account</button></div>
   <form id="signinForm">
-   <div class="field-wrap"><label class="field-label" for="loginId">Email or username</label><input id="loginId" class="field" placeholder="you@example.com" autocomplete="username" required></div>
+   <div class="field-wrap"><label class="field-label" for="loginId">Email address</label><input id="loginId" class="field" placeholder="you@example.com" autocomplete="username" required></div>
    <div class="field-wrap"><div style="display:flex;justify-content:space-between"><label class="field-label" for="loginPw">Password</label><button type="button" id="forgot" class="link-btn">Forgot password?</button></div><input id="loginPw" class="field" type="password" placeholder="Enter your password" autocomplete="current-password" required></div>
    <label style="display:flex;gap:9px;align-items:center;color:var(--muted);font-size:11px;margin:5px 0 22px"><input type="checkbox" checked style="accent-color:var(--accent)"> Keep me signed in on this device</label>
    <button class="btn full">Continue to PingBox <span style="margin-left:8px">→</span></button>
@@ -90,7 +90,7 @@ const titles={storage:['Overview','A clear view of your space'],groups:['Your gr
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initials(s){return (s||'P').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2300)}
-function load(){try{groups=JSON.parse(localStorage.getItem('pb_groups')||'[]');messages=JSON.parse(localStorage.getItem('pb_messages')||'[]')}catch(e){groups=[];messages=[]}}
+function load(){groups=[];messages=[];localStorage.removeItem('pb_groups');localStorage.removeItem('pb_messages');localStorage.removeItem('pb_users');localStorage.removeItem('pb_threads')}
 function persist(){localStorage.setItem('pb_groups',JSON.stringify(groups));localStorage.setItem('pb_messages',JSON.stringify(messages))}
 function updateUser(){let ini=initials(user.name);$('sideName').textContent=user.name;$('sideHandle').textContent='@'+user.handle;$('sideAvatar').textContent=ini;$('profileAvatar').textContent=ini;$('profileHeroName').textContent=user.name;$('profileHeroHandle').textContent='@'+user.handle;$('profileName').value=user.name;$('profileHandle').value='@'+user.handle;$('profileEmail').value=user.email||'';$('welcomeTitle').textContent='Good to see you, '+user.name.split(' ')[0]+'.'}
 function enter(u){user=u;localStorage.setItem('pb_user',JSON.stringify(u));$('auth').classList.add('hidden');$('app').classList.remove('hidden');load();updateUser();renderGroups();renderMessages();showView('storage')}
@@ -98,11 +98,7 @@ function showView(v){if(!titles[v]||!$(v))return;document.querySelectorAll('.vie
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function authTab(signup){$('signinForm').classList.toggle('hidden',signup);$('signupForm').classList.toggle('hidden',!signup);$('signinTab').classList.toggle('active',!signup);$('signupTab').classList.toggle('active',signup);$('authTitle').textContent=signup?'Create your space.':'Welcome back.';$('authDesc').textContent=signup?'A few details and you’re ready to go.':'Sign in to pick up right where you left off.'}
 $('signinTab').onclick=()=>authTab(false);$('signupTab').onclick=()=>authTab(true);
-$('signinForm').onsubmit=e=>{e.preventDefault();let id=$('loginId').value.trim();let old={};try{old=JSON.parse(localStorage.getItem('pb_user')||'{}')}catch(_){};let handle=id.replace(/^@/,'').split('@')[0];enter({name:old.name||handle.replace(/[._-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),handle,email:id.includes('@')&&!id.startsWith('@')?id:(old.email||'')})};
-$('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}enter({name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()})};
-
-$('forgot').onclick=()=>toast('Password recovery is not connected in this local demo.');
-$('logout').onclick=()=>{user=null;localStorage.removeItem('pb_user');$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
+// Sign-in, sign-up, recovery and sign-out are bound by the Supabase integration below.
 function setMenuExpanded(open){const b=$('menuSectionToggle'),items=$('menuSectionItems');if(!b||!items)return;b.setAttribute('aria-expanded',String(!!open));items.classList.toggle('hidden',!open)}function closeNavigation(){ $('sidebar').classList.remove('open');$('overlay').classList.remove('show');$('menu').setAttribute('aria-expanded','false');$('menu').setAttribute('aria-label','Open menu') }$('menuSectionToggle').onclick=()=>setMenuExpanded($('menuSectionToggle').getAttribute('aria-expanded')!=='true');$('menu').onclick=()=>{if(window.matchMedia('(max-width: 680px)').matches){const open=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',open);$('overlay').classList.toggle('show',open);$('menu').setAttribute('aria-expanded',String(open));$('menu').setAttribute('aria-label',open?'Close menu':'Open menu');setMenuExpanded(open)}else{const open=$('menuSectionToggle').getAttribute('aria-expanded')!=='true';setMenuExpanded(open);$('menu').setAttribute('aria-expanded',String(open));$('menu').setAttribute('aria-label',open?'Close menu section':'Open menu section')}};$('overlay').onclick=closeNavigation;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{Array.from(e.target.files||[]).forEach(f=>files.push({id:'m_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),name:f.name,type:f.type,url:URL.createObjectURL(f),size:f.size}));renderMedia();toast(e.target.files.length+' item(s) added for this session');e.target.value=''};
@@ -177,40 +173,15 @@ $('shareChatMedia').onclick=()=>{if(!activeMedia)return;let people=readPeople().
 $('shareGroupMedia').onclick=()=>{if(!groups.length){toast('Create a group before sharing');return}let pick=prompt('Enter the group name:\n'+groups.map(g=>g.name).join('\n'));if(!pick)return;let g=groups.find(x=>x.name.toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found');return}g.sharedMedia=g.sharedMedia||[];g.sharedMedia.push({id:'gm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:activeMedia.name,type:activeMedia.type,url:activeMedia.url,size:activeMedia.size||0,by:user.name,sharedAt:new Date().toLocaleDateString()});persist();closeMedia();renderGroups();showView('groups');toast('Shared to '+g.name)};
 $('search').oninput=renderMedia;
 $('newGroup').onclick=()=>{let n=prompt('What would you like to call this group?');if(n&&n.trim()){groups.push({name:n.trim(),created:new Date().toLocaleDateString()});persist();renderGroups();toast('Your group is ready.')}};
-function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>'<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p></article>').join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length;$('groupStat').textContent=groups.length}
-function renderMessages(){$('messages').innerHTML=messages.map(m=>'<div class="bubble '+(m.by===user.name?'mine':'')+'"><b>'+safe(m.by)+'</b><p>'+safe(m.text)+'</p><small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your conversation starts here. Say hello.</div>';$('messages').scrollTop=$('messages').scrollHeight}
+function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>'<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p></article>').join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length}
+function renderMessages(){$('messages').innerHTML=messages.map(m=>'<div class="bubble '+(m.by===user.name?'mine':'')+'"><b>'+safe(m.by)+'</b><p>'+safe(m.text)+'</p><small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Choose a PingBox conversation to start chatting.</div>';$('messages').scrollTop=$('messages').scrollHeight}
 $('chatForm').onsubmit=e=>{e.preventDefault();let t=$('messageInput').value.trim();if(!t)return;messages.push({by:user.name,text:t,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});$('messageInput').value='';persist();renderMessages()};
 $('saveProfile').onclick=()=>{let name=$('profileName').value.trim(),handle=$('profileHandle').value.trim().replace(/^@/,'');if(!name||!handle){toast('Name and username are required');return}user={...user,name,handle,email:$('profileEmail').value.trim()};localStorage.setItem('pb_user',JSON.stringify(user));updateUser();toast('Profile updated.')};
 $('clearData').onclick=()=>{if(confirm('Clear all locally saved groups and messages?')){localStorage.removeItem('pb_groups');localStorage.removeItem('pb_messages');groups=[];messages=[];renderGroups();renderMessages();toast('Local demo data cleared.')}};
-let saved=localStorage.getItem('pb_user');if(saved){try{user=JSON.parse(saved);$('auth').classList.add('hidden');$('app').classList.remove('hidden');load();updateUser();renderGroups();renderMessages();showView('storage')}catch(e){}}
+// Cached profile data is not proof of authentication.
 setTimeout(()=>$('splash').classList.add('out'),1050);
 </script>
 
-<script>
-/* Local prototype people directory and member-aware conversations. */
-let selectedPeer=null;
-function readPeople(){try{return JSON.parse(localStorage.getItem('pb_users')||'[]')}catch(e){return []}}
-function writePeople(a){localStorage.setItem('pb_users',JSON.stringify(a))}
-function publicUser(u){return {name:u.name,handle:u.handle,email:u.email||''}}
-function registerLocal(u){let all=readPeople();let ix=all.findIndex(x=>x.handle.toLowerCase()===u.handle.toLowerCase());if(ix<0)all.push(publicUser(u));else all[ix]=publicUser(u);writePeople(all)}
-function currentIdentity(){return user&&user.handle?user.handle.toLowerCase():''}
-function peerKey(a,b){return [a.toLowerCase(),b.toLowerCase()].sort().join('::')}
-function readThreads(){try{return JSON.parse(localStorage.getItem('pb_threads')||'{}')}catch(e){return {}}}
-function writeThreads(t){localStorage.setItem('pb_threads',JSON.stringify(t))}
-function getThread(peer){let t=readThreads();return t[peerKey(currentIdentity(),peer.handle)]||[]}
-function setThread(peer,items){let t=readThreads();t[peerKey(currentIdentity(),peer.handle)]=items;writeThreads(t)}
-function selectPeer(handle){let p=readPeople().find(x=>x.handle.toLowerCase()===handle.toLowerCase());if(!p||p.handle.toLowerCase()===currentIdentity())return;selectedPeer=p;$('chatPeerName').textContent=p.name;$('chatPeerHandle').textContent='@'+p.handle;$('chatAvatar').textContent=initials(p.name);$('messageInput').disabled=false;$('sendMessage').disabled=false;$('messageInput').placeholder='Message @'+p.handle+'…';renderMessages();renderPeople()}
-function renderPeople(){let q=($('peopleSearch')?.value||'').trim().toLowerCase();let people=readPeople().filter(p=>p.handle.toLowerCase()!==currentIdentity()&&(!q||p.name.toLowerCase().includes(q)||p.handle.toLowerCase().includes(q)||p.email.toLowerCase().includes(q)));$('peopleResults').innerHTML=people.length?people.map(p=>'<button class="person-row '+(selectedPeer&&selectedPeer.handle===p.handle?'selected':'')+'" data-peer="'+safe(p.handle)+'"><span class="avatar">'+safe(initials(p.name))+'</span><span><b>'+safe(p.name)+'</b><small>@'+safe(p.handle)+'</small></span></button>').join(''):'<div class="person-empty">'+(q?'No matching local users. Ask them to create an account on this device first.':'No other local demo users yet. Create another account on this device to try a chat.')+'</div>';document.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>selectPeer(b.dataset.peer));let threads=readThreads(),my=currentIdentity(),handles=[];Object.keys(threads).forEach(k=>{if(k.split('::').includes(my)){let other=k.split('::').find(x=>x!==my);if(other&&!handles.includes(other))handles.push(other)}});let conv=handles.map(h=>readPeople().find(p=>p.handle.toLowerCase()===h)).filter(Boolean);$('conversationCount').textContent=conv.length;$('conversationList').innerHTML=conv.length?conv.map(p=>'<button class="person-row '+(selectedPeer&&selectedPeer.handle===p.handle?'selected':'')+'" data-convo="'+safe(p.handle)+'"><span class="avatar">'+safe(initials(p.name))+'</span><span><b>'+safe(p.name)+'</b><small>@'+safe(p.handle)+'</small></span></button>').join(''):'<div class="person-empty">Your conversations will appear here.</div>';document.querySelectorAll('[data-convo]').forEach(b=>b.onclick=()=>selectPeer(b.dataset.convo))}
-function renderMessages(){if(!user)return;let items=selectedPeer?getThread(selectedPeer):[];$('messages').innerHTML=selectedPeer?(items.map(m=>'<div class="bubble '+(m.by===currentIdentity()?'mine':'')+'"><b>'+safe(m.by===currentIdentity()?'You':selectedPeer.name)+'</b><p>'+safe(m.text)+'</p>'+(m.mediaUrl?(m.mediaType&&m.mediaType.startsWith('video/')?'<video src="'+m.mediaUrl+'" controls style="max-width:100%;max-height:220px;border-radius:9px"></video>':m.mediaType&&m.mediaType.startsWith('image/')?'<img src="'+m.mediaUrl+'" alt="'+safe(m.mediaName||'Shared media')+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':''):'')+'<small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">You and '+safe(selectedPeer.name)+' can start a conversation.</div>'):'<div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div>';$('messages').scrollTop=$('messages').scrollHeight}
-$('peopleSearch').oninput=renderPeople;
-$('chatForm').onsubmit=e=>{e.preventDefault();let t=$('messageInput').value.trim();if(!t||!selectedPeer)return;let items=getThread(selectedPeer);items.push({by:currentIdentity(),text:t,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});setThread(selectedPeer,items);$('messageInput').value='';renderMessages();renderPeople()};
-$('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}let all=readPeople();if(all.some(p=>p.handle.toLowerCase()===h.toLowerCase())){toast('That username is already registered on this device.');return}let u={name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()};registerLocal(u);enter(u);renderPeople()};
-$('signinForm').onsubmit=e=>{e.preventDefault();let id=$('loginId').value.trim().replace(/^@/,'').toLowerCase();let found=readPeople().find(p=>p.handle.toLowerCase()===id||p.email.toLowerCase()===id);if(!found){toast('No local account found. Create an account or use the demo.');return}enter(found);renderPeople()};
-$('demo').onclick=()=>{let u={name:'Alex Rivera',handle:'alex_rivera',email:'alex@example.com'};registerLocal(u);enter(u);renderPeople()};
-$('newGroup').onclick=()=>{let n=prompt('Name your new group');if(!n||!n.trim())return;let raw=prompt('Add members by username, separated by commas. You can leave this blank and add people later.','');let handles=(raw||'').split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);let all=readPeople(),members=[currentIdentity()];for(let h of handles){let p=all.find(x=>x.handle.toLowerCase()===h);if(p&&!members.includes(h))members.push(h);else if(h)toast('Could not find @'+h+' on this device.')}groups.push({name:n.trim(),created:new Date().toLocaleDateString(),members});persist();renderGroups();toast('Group created with '+members.length+' member(s).')};
-function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>{let mem=(g.members||[currentIdentity()]).map(h=>readPeople().find(p=>p.handle.toLowerCase()===h)).filter(Boolean);let shared=g.sharedMedia||[];let media=shared.length?'<div class="member-line">Shared media · '+shared.length+'</div><div class="group-media-grid">'+shared.map((m,j)=>'<button class="group-media-item" data-group-media="'+i+'" data-group-media-index="'+j+'">'+(m.type&&m.type.startsWith('image/')?'<img src="'+m.url+'" alt="">':m.type&&m.type.startsWith('video/')?'<video src="'+m.url+'" muted playsinline></video>':'<div style="height:105px;display:grid;place-items:center;font-size:27px">♫</div>')+'<b>'+safe(m.name)+'</b><small>Shared by '+safe(m.by||'A member')+'</small></button>').join('')+'</div>':'<div class="member-line">No media shared yet.</div>';return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p><div class="member-line">'+mem.length+' member(s): '+safe(mem.map(p=>'@'+p.handle).join(', '))+'</div>'+media+'<div class="group-actions"><button class="btn ghost" data-addgroup="'+i+'">＋ Add people</button></div></article>'}).join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length;$('groupStat').textContent=groups.length;document.querySelectorAll('[data-group-media]').forEach(b=>b.onclick=()=>{let m=groups[Number(b.dataset.groupMedia)].sharedMedia[Number(b.dataset.groupMediaIndex)];if(!m)return;let existing=files.find(x=>x.id===m.id);if(!existing){files.push({id:m.id||'group_'+Date.now(),name:m.name,type:m.type,url:m.url,size:m.size||0});existing=files[files.length-1]}openMedia(existing.id)});document.querySelectorAll('[data-addgroup]').forEach(b=>b.onclick=()=>{let g=groups[Number(b.dataset.addgroup)];let raw=prompt('Enter usernames to add, separated by commas.','');if(!raw)return;let all=readPeople();g.members=g.members||[currentIdentity()];let added=0;raw.split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean).forEach(h=>{if(all.some(p=>p.handle.toLowerCase()===h)&&!g.members.includes(h)){g.members.push(h);added++}});persist();renderGroups();toast(added+' member(s) added.')})}
-if(user)registerLocal(user);const originalEnter=enter;enter=function(u){registerLocal(u);originalEnter(u);renderPeople()};
-const originalShowView=showView;showView=function(v){originalShowView(v);if(v==='chat')renderPeople()};
 </script>
 
 
@@ -225,9 +196,10 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
  let refreshInFlight=null;
  async function refreshSessionIfNeeded(){
-   if(!cloudSession||!cloudSession.access_token||!cloudSession.refresh_token)return;
+   if(!cloudSession)return;
    const expiry=Number(cloudSession.expires_at||0);
-   if(!expiry||expiry*1000>Date.now()+60000)return;
+   if(cloudSession.access_token&&expiry&&expiry*1000>Date.now()+60000)return;
+   if(!cloudSession.refresh_token)throw new Error('Your session expired. Please sign in again.');
    if(refreshInFlight)return refreshInFlight;
    refreshInFlight=(async()=>{
      const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:PB_KEY,Authorization:'Bearer '+PB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cloudSession.refresh_token})});
@@ -369,7 +341,6 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    try{if(cloudSession)await api('/auth/v1/logout',{method:'POST'})}catch(_){}
    localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');cloudSession=null;user=null;files=[];$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false);
  };
- $('demo').onclick=()=>toast('Demo mode is local only. Create a cloud account to sync media across devices.');
  $('fileInput').onchange=async e=>{
    const picked=Array.from(e.target.files||[]);e.target.value='';
    if(!picked.length)return;
@@ -397,12 +368,21 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    }
    await syncCloudMedia();if(count)toast(count+' item(s) uploaded securely to PingBox cloud.');
  };
- if(cloudSession&&cloudSession.access_token){
+ if(cloudSession&&cloudSession.refresh_token){
    $('auth').classList.add('hidden');$('app').classList.add('hidden');
-   (async()=>{try{const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession)}catch(_){localStorage.removeItem('pb_cloud_session');cloudSession=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden')}})();
+   (async()=>{try{
+     await window.pbRefreshSessionIfNeeded();
+     if(!cloudSession||!cloudSession.access_token)throw new Error('No active PingBox session. Please sign in again.');
+     const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});
+     cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
+   }catch(error){
+     localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
+     cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+     if(error&&error.message)toast('Session ended. Please sign in again.');
+   }})();
  }else{
-   localStorage.removeItem('pb_user');
-   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
+   localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
+   cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
  }
 
  // Cloud conversations: direct messages are stored in Supabase and visible to conversation members only.
@@ -468,7 +448,10 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    await cloudRenderMessages();
     await refreshConversationList();
    if(cloudPoll)clearInterval(cloudPoll);
-   cloudPoll=null;
+   const pollingConversation=cloudConversationId;
+   cloudPoll=setInterval(()=>{
+     if(cloudConversationId===pollingConversation&&cloudSession&&$('chat').classList.contains('active'))cloudRenderMessages().catch(()=>{});
+   },8000);
  }
  async function cloudRenderMessages(){
    if(!cloudConversationId)return;
@@ -837,7 +820,9 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
  const shareUrl=token=>BASE+'/functions/v1/pingbox-public-share?token='+encodeURIComponent(token);
  async function openSharedVault(token){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token||''))throw new Error('This shared-vault link is invalid.');
-  const r=await fetch(shareUrl(token)+'&format=json',{headers:{apikey:KEY}});const data=await r.json().catch(()=>({}));
+  const activeSession=window.pbEnsureSession?await window.pbEnsureSession():session();
+  if(!activeSession||!activeSession.access_token)throw new Error('Sign in to PingBox to open this shared vault.');
+  const r=await fetch(shareUrl(token)+'&format=json',{headers:{apikey:KEY,Authorization:'Bearer '+activeSession.access_token}});const data=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(data.error||data.message||'This shared vault is unavailable or has been revoked.');
   const items=data.items||[];$('sharedVaultTitle').textContent='Shared storage';$('sharedVaultOwner').textContent='Vault shared with you';
   $('sharedVaultGrid').innerHTML=items.map(item=>{const type=String(item.content_type||'');const preview=type.startsWith('image/')?'<img class="media-preview" src="'+esc(item.url)+'" alt="">':type.startsWith('video/')?'<video class="media-preview" src="'+esc(item.url)+'" controls playsinline></video>':type.startsWith('audio/')?'<audio src="'+esc(item.url)+'" controls style="width:100%;margin:35px 0"></audio>':'<div class="media-preview">FILE</div>';const action=data.can_download?'<a href="'+esc(item.url)+'" target="_blank" rel="noopener" style="display:inline-block;color:var(--accent);font-size:10px;margin-top:8px">Open / download</a>':'<small class="muted">View only</small>';return '<article class="media-card">'+preview+'<div class="media-name">'+esc(item.name)+'</div><div class="media-size">'+(Number(item.byte_size||0)/1048576).toFixed(1)+' MB</div>'+action+'</article>'}).join('');
