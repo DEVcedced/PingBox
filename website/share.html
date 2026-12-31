@@ -65,12 +65,15 @@
       }
       function sizeText(n){return (Number(n||0)/1048576).toFixed(1)+" MB";}
       if(!token){status.textContent="This share link is missing its token.";showState("This share link is invalid.");return;}
+      const controller=new AbortController();
+      const requestTimer=setTimeout(()=>controller.abort(),15000);
       try{
         const response=await fetch(API+"?token="+encodeURIComponent(token)+"&format=json",{
-          method:"GET",cache:"no-store",headers:{Accept:"application/json"}
+          method:"GET",cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}
         });
         let data={};
         try{data=await response.json();}catch(_){}
+        clearTimeout(requestTimer);
         if(response.status===401){
           status.textContent="This is a private PingBox share.";
           showState("Open PingBox and sign in with the account this share was sent to, then open the link again.");
@@ -127,8 +130,9 @@
           foot.textContent="This secure link expires "+new Date(data.expires_at).toLocaleString()+" and can be revoked by its owner. Shared privately with PingBox.";
         }
       }catch(error){
-        status.textContent="Unable to connect to PingBox.";
-        showState("Check your internet connection and open this share link again.");
+        clearTimeout(requestTimer);
+        status.textContent=error&&error.name==="AbortError"?"PingBox is taking too long to respond.":"Unable to connect to PingBox.";
+        showState(error&&error.name==="AbortError"?"The request timed out after 15 seconds. Check your connection and try opening the link again.":"Check your internet connection and open this share link again.");
         console.error("PingBox share page",error);
       }
     })();
