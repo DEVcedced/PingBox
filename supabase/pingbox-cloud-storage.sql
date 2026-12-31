@@ -50,6 +50,7 @@ create table if not exists public.storage_shares (
   public_link boolean not null default false,
   share_token uuid not null default gen_random_uuid() unique,
   can_download boolean not null default true,
+  expires_at timestamptz not null default (now() + interval '30 days'),
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
   constraint storage_share_target check (public_link or recipient_id is not null)
