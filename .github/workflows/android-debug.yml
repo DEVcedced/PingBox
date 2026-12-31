@@ -26,16 +26,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Create local debug signing key
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: .github/debug-signing/pingbox-debug.keystore
+          key: pingbox-debug-signing-v1
+
+      - name: Create local debug signing key if missing
         run: |
           mkdir -p .github/debug-signing
-          keytool -genkeypair -v \
+          if [ ! -s .github/debug-signing/pingbox-debug.keystore ]; then
+            keytool -genkeypair -v \
             -keystore .github/debug-signing/pingbox-debug.keystore \
             -storepass pingbox-debug-only \
             -alias pingbox-debug \
             -keypass pingbox-debug-only \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=PingBox Debug, OU=Development, O=PingBox, L=Iloilo, ST=Western Visayas, C=PH"
+          fi
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
