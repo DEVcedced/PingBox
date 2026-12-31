@@ -59,3 +59,46 @@ do $$ begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='group_message_reactions') then alter publication supabase_realtime add table public.group_message_reactions; end if;
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='notifications') then alter publication supabase_realtime add table public.notifications; end if;
 end $$;
+-- Keep reaction events scoped to the group whose private channel is subscribed.
+alter table public.group_message_reactions
+  add column if not exists conversation_id uuid references public.conversations(id) on delete cascade;
+update public.group_message_reactions r
+set conversation_id=m.conversation_id
+from public.chat_messages m
+where m.id=r.message_id and r.conversation_id is null;
+alter table public.group_message_reactions alter column conversation_id set not null;
+create index if not exists group_message_reactions_conversation_idx
+  on public.group_message_reactions(conversation_id);
+
+drop policy if exists "Group members read message reactions" on public.group_message_reactions;
+create policy "Group members read message reactions" on public.group_message_reactions
+for select to authenticated
+using (
+  private.is_conversation_member(conversation_id)
+  and exists (select 1 from public.chat_messages m
+    where m.id=message_id and m.conversation_id=group_message_reactions.conversation_id)
+);
+drop policy if exists "Members add own message reactions" on public.group_message_reactions;
+create policy "Members add own message reactions" on public.group_message_reactions
+for insert to authenticated
+with check (
+  user_id=(select auth.uid()) and private.is_conversation_member(conversation_id)
+  and exists (select 1 from public.chat_messages m
+    where m.id=message_id and m.conversation_id=group_message_reactions.conversation_id)
+);
+drop policy if exists "Members remove own message reactions" on public.group_message_reactions;
+create policy "Members remove own message reactions" on public.group_message_reactions
+for delete to authenticated
+using (user_id=(select auth.uid()) and private.is_conversation_member(conversation_id));
+
+drop policy if exists "Members edit own group messages" on public.chat_messages;
+create policy "Members edit own group messages" on public.chat_messages
+for update to authenticated
+using (
+  sender_id=(select auth.uid()) and private.is_conversation_member(conversation_id)
+  and exists (select 1 from public.conversations c where c.id=conversation_id and c.kind='group')
+)
+with check (
+  sender_id=(select auth.uid()) and private.is_conversation_member(conversation_id)
+  and exists (select 1 from public.conversations c where c.id=conversation_id and c.kind='group')
+);
