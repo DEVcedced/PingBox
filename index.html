@@ -102,6 +102,64 @@ body{background:#030d08}
 #app:not(.hidden)>.main>.content{display:block!important;visibility:visible!important;min-height:calc(100dvh - 67px)}
 #app:not(.hidden)>.main>.content>.view.active{display:block!important;visibility:visible!important;opacity:1!important}
 #app:not(.hidden)>.main>.content>#storage.active>.welcome{display:flex!important}
+
+/* Restore the light PingBox workspace; remove the forced near-black presentation. */
+:root{
+ --bg:#f5f7f3;--surface:#ffffff;--surface2:#edf2eb;--line:#dce5da;
+ --text:#17231a;--muted:#657367;--accent:#397b35;--accent2:#2f6e30;
+ --danger:#b93832;--shadow:0 18px 50px #17231a12;
+ color-scheme:light;
+}
+html,body{background:#f5f7f3!important;color:#17231a!important}
+#app:not(.hidden),#app:not(.hidden)>.main,#app:not(.hidden)>.main>.content{background:#f5f7f3!important;color:#17231a!important}
+.topbar{background:#ffffffed!important;border-color:#dce5da!important;color:#17231a!important}
+.top-title,.welcome h1,.section-head h3,.stat strong,.media-name,.pb-dialog h2{color:#17231a!important}
+.top-sub,.welcome p,.section-head span,.stat-top,.stat small,.media-size{color:#657367!important}
+.sidebar{background:#ffffff!important;border-color:#dce5da!important}
+.side-profile,.tile,.stat,.media-card,.chat-shell,.chat-people{background:#fff!important;border-color:#dce5da!important;color:#17231a!important}
+.nav{color:#526354!important}.nav:hover{background:#edf2eb!important;color:#17231a!important}
+.nav.active,.sidebar .nav.active{background:#e5f0df!important;color:#28652d!important}
+.nav-label{color:#718071!important}
+.empty{background:#fff!important;border-color:#cbd8c8!important;color:#657367!important}
+.empty b{color:#17231a!important}
+.field,.pb-dialog-input{background:#fff!important;border-color:#cbd8c8!important;color:#17231a!important}
+.field-label{color:#526354!important}
+.tabs{background:#edf2eb!important;border-color:#dce5da!important}
+.tab{color:#657367!important}.tab.active{background:#fff!important;color:#17231a!important}
+.icon-btn{background:#fff!important;border-color:#dce5da!important;color:#17231a!important}
+.mobile-nav{background:#fff!important;border-top:1px solid #dce5da!important}
+.mobile-nav button{color:#68766a!important}
+.mobile-nav button.active{background:#e7f1e2!important;color:#28652d!important}
+.media-preview-wrap,.media-preview{background:#e8eee6!important}
+.media-fallback{background:linear-gradient(145deg,#f1f5ef,#e5ece3)!important;color:#657367!important}
+.stat-icon{background:#e8f1e4!important;color:#397b35!important}
+.vault-mini{background:#edf4e9!important;border-color:#d2e1ca!important;color:#17231a!important}
+.vault-mini p{color:#657367!important}
+.meter{background:#dce5da!important}
+.auth,.auth-side{background:#f5f7f3!important}
+.auth-card{color:#17231a!important}
+.auth-heading h2{color:#17231a!important}
+.auth-heading p,.auth-foot{color:#657367!important}
+.auth-story{background:linear-gradient(145deg,#eaf2e5,#f5f7f3 75%)!important;border-color:#dce5da!important}
+.auth-story p,.story-copy p{color:#526354!important}
+.story-copy h1{color:#17231a!important}
+.story-copy h1 em{color:#397b35!important;text-shadow:none!important}
+.brand-ping{color:#17231a!important}.brand-box{color:#397b35!important}
+.brand-sub{color:#657367!important}
+.pb-dialog-backdrop{background:#17231a66!important}
+.pb-dialog{background:#fff!important;border-color:#dce5da!important;color:#17231a!important;box-shadow:0 28px 90px #17231a22!important}
+.pb-dialog-input{background:#f8faf7!important}
+.pb-dialog-cancel{background:#edf2eb!important;border-color:#dce5da!important;color:#17231a!important}
+.share-public{background:#f5f7f3!important;color:#17231a!important}
+.share-public-item{background:#fff!important;border-color:#dce5da!important}
+.share-public-item img,.share-public-item video{background:#edf2eb!important}
+.media-delete-one{background:#fff!important;color:#a8322b!important;border-color:#e6b7b2!important;box-shadow:0 4px 14px #17231a18!important}
+@media(max-width:680px){
+ .auth{background:#f5f7f3!important}
+ .auth-side{background:#f5f7f3!important}
+ .mobile-nav{background:#fff!important}
+}
+
 </style></head>
 <body>
 <section id="auth" class="auth">
