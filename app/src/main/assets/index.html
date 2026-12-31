@@ -279,17 +279,24 @@ setTimeout(()=>$('splash').classList.add('out'),1050);
  window.pbCloudToggleSave=async id=>({saved:await toggleCloudRelation('media_saves',id)});
  window.pbCloudToggleLike=async id=>{const liked=await toggleCloudRelation('media_likes',id);const rows=await api('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(id));return {liked,count:rows.length}};
  async function syncCloudMedia(){
-   if(!cloudSession||!user)return;
-   const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size,created_at&owner_id=eq.'+cloudSession.user.id+'&order=created_at.desc');
+   const ownerId=cloudSession?.user?.id;
+   if(!ownerId||!user)return;
+   // Clear the previous account's view before loading this account's private vault.
+   files=[];renderMedia();
+   const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size,created_at&owner_id=eq.'+encodeURIComponent(ownerId)+'&order=created_at.desc');
+   // Defense in depth: only accept rows owned by this account and stored under its user-ID folder.
+   const ownedRows=(rows||[]).filter(x=>x.owner_id===ownerId&&typeof x.object_path==='string'&&x.object_path.startsWith(ownerId+'/'));
    const [savedRows,likedRows]=await Promise.all([
-     api('/rest/v1/media_saves?select=media_id&user_id=eq.'+cloudSession.user.id),
-     api('/rest/v1/media_likes?select=media_id&user_id=eq.'+cloudSession.user.id)
+     api('/rest/v1/media_saves?select=media_id&user_id=eq.'+encodeURIComponent(ownerId)),
+     api('/rest/v1/media_likes?select=media_id&user_id=eq.'+encodeURIComponent(ownerId))
    ]);
    const savedIds=new Set(savedRows.map(x=>x.media_id)),likedIds=new Set(likedRows.map(x=>x.media_id));
-   const cloud=await Promise.all(rows.map(async x=>{
-     const [url,likes]=await Promise.all([signedUrl(x.object_path),api('/rest/v1/media_likes?select=user_id&media_id=eq.'+x.id)]);
+   const cloud=await Promise.all(ownedRows.map(async x=>{
+     const [url,likes]=await Promise.all([signedUrl(x.object_path),api('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(x.id))]);
      return {id:x.id,name:x.file_name,type:x.content_type,url,size:Number(x.byte_size)||0,cloud:true,path:x.object_path,savedCloud:savedIds.has(x.id),likedCloud:likedIds.has(x.id),likesCloud:likes.length};
    }));
+   // Ignore a late response if the account changed while this request was running.
+   if(cloudSession?.user?.id!==ownerId)return;
    files=cloud;renderMedia();
  }
  async function cloudEnter(session){
