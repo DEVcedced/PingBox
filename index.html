@@ -5,13 +5,15 @@
 <meta name="theme-color" content="#101713"><title>PingBox — Your space, kept close.</title>
 <style>
 :root{--bg:#101713;--surface:#18221c;--surface2:#202c24;--line:#2d3b31;--text:#f2f4ed;--muted:#9ca99e;--accent:#c8f169;--accent2:#a8d94b;--danger:#ff8d87;--shadow:0 24px 70px #0005}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.015em}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.hidden{display:none!important}.muted{color:var(--muted)}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:750}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:15px;background:var(--accent);color:#172014;display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 24px #c8f16925}.brand-name{font-size:20px;font-weight:800;letter-spacing:-.06em}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}.btn{border:0;background:var(--accent);color:#182014;font-weight:800;padding:13px 18px;border-radius:13px;transition:.2s;box-shadow:0 7px 22px #c8f16918}.btn:hover{background:#d8ff83;transform:translateY(-1px)}.btn.ghost{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--line)}.btn.full{width:100%}.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:18px}.field{width:100%;background:#111a14;border:1px solid var(--line);color:var(--text);padding:14px 15px;border-radius:13px;outline:none;transition:.2s}.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px #c8f16918}.field::placeholder{color:#718074}.field-label{display:block;font-size:12px;color:#c0cabe;font-weight:650;margin-bottom:8px}.field-wrap{margin-bottom:17px}.link-btn{border:0;background:none;color:var(--accent);font-size:13px;font-weight:700;padding:4px}.splash{position:fixed;inset:0;z-index:100;background:#101713;display:grid;place-items:center;transition:opacity .55s,visibility .55s}.splash.out{opacity:0;visibility:hidden}.splash-inner{text-align:center;animation:rise .8s both}.splash .brand{justify-content:center;transform:scale(1.2)}.splash-tag{color:var(--muted);font-size:12px;margin-top:22px;letter-spacing:.08em}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes pulse{50%{box-shadow:0 0 0 13px #c8f1690b}}.auth{min-height:100svh;display:grid;grid-template-columns:1.05fr .95fr;background:var(--bg)}.auth-story{padding:54px clamp(30px,6vw,100px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:radial-gradient(ellipse at 25% 30%,#30442a 0,transparent 48%),linear-gradient(145deg,#17231a,#101713 70%);border-right:1px solid var(--line)}.auth-story:after{content:"";position:absolute;width:420px;height:420px;border:1px solid #c8f16922;border-radius:50%;right:-180px;bottom:-160px;box-shadow:0 0 0 50px #c8f16908,0 0 0 100px #c8f16905}.story-copy{position:relative;z-index:1;max-width:570px;margin:auto 0}.story-copy h1{font-size:clamp(42px,5vw,68px);line-height:1.02;letter-spacing:-.075em;margin:17px 0}.story-copy h1 em{font-style:normal;color:var(--accent)}.story-copy p{font-size:16px;line-height:1.7;color:#b0bdb1;max-width:430px}.story-points{display:flex;gap:22px;flex-wrap:wrap;margin-top:38px}.story-point{font-size:12px;color:#c5d0c5}.story-point b{display:block;color:var(--accent);font-size:18px;margin-bottom:4px}.auth-side{display:grid;place-items:center;padding:32px}.auth-card{width:min(100%,420px)}.auth-mobile-brand{display:none;margin-bottom:35px}.auth-heading{margin-bottom:28px}.auth-heading h2{font-size:30px;letter-spacing:-.06em;margin:8px 0}.auth-heading p{font-size:13px;color:var(--muted);line-height:1.6}.tabs{display:flex;padding:5px;background:#172019;border:1px solid var(--line);border-radius:14px;margin-bottom:25px}.tab{flex:1;border:0;background:none;color:var(--muted);padding:11px;border-radius:10px;font-weight:750;font-size:13px}.tab.active{background:var(--surface2);color:var(--text);box-shadow:0 3px 12px #0003}.auth-foot{font-size:11px;color:#718074;text-align:center;margin-top:22px;line-height:1.6}.demo-link{width:100%;margin-top:13px;padding:13px;border:1px dashed #4b5d4b;background:transparent;color:#d4e0d1;border-radius:13px;font-size:13px;font-weight:650}.app{min-height:100svh;display:grid;grid-template-columns:258px minmax(0,1fr)}.sidebar{height:100svh;position:sticky;top:0;border-right:1px solid var(--line);background:#141d17;padding:25px 17px;display:flex;flex-direction:column;z-index:20}.sidebar .brand{padding:0 8px 28px}.side-profile{display:flex;align-items:center;gap:11px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:15px;margin-bottom:25px}.avatar{width:38px;height:38px;border-radius:13px;background:#33452d;color:var(--accent);display:grid;place-items:center;font-weight:850;flex-shrink:0}.side-profile b{font-size:12px;display:block}.side-profile small{font-size:11px;color:var(--muted)}.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:#728074;padding:0 12px 9px;font-weight:800}.nav{width:100%;border:0;background:transparent;color:#aab6aa;text-align:left;display:flex;align-items:center;gap:13px;padding:12px;border-radius:12px;margin:2px 0;font-size:13px;font-weight:650;transition:.2s}.nav .nav-icon{width:19px;text-align:center;font-size:17px}.nav:hover{background:var(--surface);color:var(--text)}.nav.active{background:#293722;color:var(--accent)}.nav.active:before{content:"";width:3px;height:20px;background:var(--accent);border-radius:5px;margin-left:-12px;margin-right:6px}.side-bottom{margin-top:auto}.vault-mini{background:linear-gradient(145deg,#263522,#1a271c);border:1px solid #40513a;border-radius:15px;padding:15px;margin:14px 0}.vault-mini b{font-size:12px}.vault-mini p{font-size:10px;color:#a9b7a2;margin:7px 0}.meter{height:5px;background:#43513e;border-radius:8px;overflow:hidden}.meter span{display:block;width:0;height:100%;background:var(--accent)}.logout{color:#d89a94}.main{min-width:0}.topbar{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,55px);position:sticky;top:0;background:#101713ed;backdrop-filter:blur(18px);z-index:10}.top-left{display:flex;align-items:center;gap:13px}.top-title{font-size:17px;font-weight:800;letter-spacing:-.04em}.top-sub{font-size:11px;color:var(--muted);margin-top:3px}.top-actions{display:flex;align-items:center;gap:10px}.search{width:210px;padding:11px 13px;font-size:12px}.content{max-width:1240px;padding:36px clamp(18px,4vw,55px) 100px;margin:0 auto}.view{display:none}.view.active{display:block;animation:rise .3s both}.welcome{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}.welcome h1{font-size:clamp(27px,3vw,37px);letter-spacing:-.065em;margin:8px 0}.welcome p{font-size:13px;color:var(--muted);margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:29px}.stat{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:18px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}.stat-icon{width:30px;height:30px;border-radius:10px;background:#2c3928;color:var(--accent);display:grid;place-items:center}.stat strong{font-size:27px;display:block;margin-top:13px;letter-spacing:-.06em}.stat small{font-size:10px;color:#859386}.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}.section-head h3{font-size:15px;margin:0;letter-spacing:-.03em}.section-head span{font-size:11px;color:var(--muted)}.media-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.media-card,.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px}.media-preview{width:100%;height:135px;border-radius:11px;background:#263329;object-fit:cover;display:grid;place-items:center;color:var(--accent);font-size:30px;overflow:hidden}.media-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:12px}.media-size{font-size:10px;color:var(--muted);margin-top:4px}.empty{border:1px dashed #405043;border-radius:17px;text-align:center;padding:48px 20px;color:var(--muted);font-size:12px}.empty-icon{font-size:28px;color:var(--accent);margin-bottom:10px}.cards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.group-card{padding:20px}.group-symbol{width:42px;height:42px;border-radius:14px;background:#2b3928;color:var(--accent);display:grid;place-items:center;font-size:20px;margin-bottom:16px}.group-card h3{font-size:15px;margin:0 0 5px}.group-card p{font-size:11px;color:var(--muted);margin:0}.chat-layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:14px;max-width:1040px}.chat-people{padding:16px;min-width:0}.people-results,.conversation-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}.person-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:transparent;color:var(--text);padding:9px;border-radius:12px}.person-row:hover,.person-row.selected{background:var(--surface2);border-color:var(--line)}.person-row .avatar{width:34px;height:34px;font-size:11px}.person-row b{display:block;font-size:11px}.person-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.person-empty{font-size:11px;color:var(--muted);padding:12px 5px;line-height:1.5}.chat-shell{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}.chat-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}.chat-head b{font-size:13px}.chat-head small{display:block;font-size:10px;color:var(--muted);margin-top:3px}.messages{height:min(54vh,500px);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}.bubble{max-width:80%;align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:11px 13px}.bubble.mine{align-self:flex-end;background:#34452c;border-color:#4c623c;border-radius:14px 14px 4px 14px}.bubble b{font-size:10px;color:var(--accent)}.bubble p{font-size:12px;line-height:1.5;margin:5px 0}.bubble small{font-size:9px;color:#9eab9d}.chat-compose{display:flex;gap:9px;padding:13px;border-top:1px solid var(--line)}.group-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}.group-actions .btn{padding:9px 11px;font-size:10px}.member-line{font-size:10px;color:var(--muted);margin-top:9px;line-height:1.5}.chat-compose .field{flex:1}.settings-card{max-width:680px;padding:22px}.settings-card h3{font-size:15px;margin:0 0 8px}.settings-card p{font-size:12px;line-height:1.7;color:var(--muted)}.profile-layout{display:grid;grid-template-columns:210px minmax(0,520px);gap:18px}.profile-hero{text-align:center;padding:24px}.profile-hero .avatar{width:72px;height:72px;border-radius:24px;font-size:22px;margin:0 auto 13px}.profile-hero b{font-size:14px}.profile-hero p{font-size:11px;color:var(--muted)}.mobile-nav{display:none}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#d5f58d;color:#192214;padding:12px 17px;border-radius:12px;font-size:12px;font-weight:750;z-index:120;box-shadow:var(--shadow);white-space:nowrap}.overlay{display:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.015em}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.hidden{display:none!important}.muted{color:var(--muted)}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:750}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:15px;background:var(--accent);color:#172014;display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 24px #c8f16925}.brand-name{font-size:20px;font-weight:800;letter-spacing:-.06em}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}.btn{border:0;background:var(--accent);color:#182014;font-weight:800;padding:13px 18px;border-radius:13px;transition:.2s;box-shadow:0 7px 22px #c8f16918}.btn:hover{background:#d8ff83;transform:translateY(-1px)}.btn.ghost{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--line)}.btn.full{width:100%}.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:18px}.field{width:100%;background:#111a14;border:1px solid var(--line);color:var(--text);padding:14px 15px;border-radius:13px;outline:none;transition:.2s}.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px #c8f16918}.field::placeholder{color:#718074}.field-label{display:block;font-size:12px;color:#c0cabe;font-weight:650;margin-bottom:8px}.field-wrap{margin-bottom:17px}.link-btn{border:0;background:none;color:var(--accent);font-size:13px;font-weight:700;padding:4px}.splash{position:fixed;inset:0;z-index:100;background:#101713;display:grid;place-items:center;transition:opacity .55s,visibility .55s}.splash.out{opacity:0;visibility:hidden}.splash-inner{text-align:center;animation:rise .8s both}.splash .brand{justify-content:center;transform:scale(1.2)}.splash-tag{color:var(--muted);font-size:12px;margin-top:22px;letter-spacing:.08em}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes pulse{50%{box-shadow:0 0 0 13px #c8f1690b}}.auth{min-height:100svh;display:grid;grid-template-columns:1.05fr .95fr;background:var(--bg)}.auth-story{padding:54px clamp(30px,6vw,100px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:radial-gradient(ellipse at 25% 30%,#30442a 0,transparent 48%),linear-gradient(145deg,#17231a,#101713 70%);border-right:1px solid var(--line)}.auth-story:after{content:"";position:absolute;width:420px;height:420px;border:1px solid #c8f16922;border-radius:50%;right:-180px;bottom:-160px;box-shadow:0 0 0 50px #c8f16908,0 0 0 100px #c8f16905}.story-copy{position:relative;z-index:1;max-width:570px;margin:auto 0}.story-copy h1{font-size:clamp(42px,5vw,68px);line-height:1.02;letter-spacing:-.075em;margin:17px 0}.story-copy h1 em{font-style:normal;color:var(--accent)}.story-copy p{font-size:16px;line-height:1.7;color:#b0bdb1;max-width:430px}.story-points{display:flex;gap:22px;flex-wrap:wrap;margin-top:38px}.story-point{font-size:12px;color:#c5d0c5}.story-point b{display:block;color:var(--accent);font-size:18px;margin-bottom:4px}.auth-side{display:grid;place-items:center;padding:32px}.auth-card{width:min(100%,420px)}.auth-mobile-brand{display:none;margin-bottom:35px}.auth-heading{margin-bottom:28px}.auth-heading h2{font-size:30px;letter-spacing:-.06em;margin:8px 0}.auth-heading p{font-size:13px;color:var(--muted);line-height:1.6}.tabs{display:flex;padding:5px;background:#172019;border:1px solid var(--line);border-radius:14px;margin-bottom:25px}.tab{flex:1;border:0;background:none;color:var(--muted);padding:11px;border-radius:10px;font-weight:750;font-size:13px}.tab.active{background:var(--surface2);color:var(--text);box-shadow:0 3px 12px #0003}.auth-foot{font-size:11px;color:#718074;text-align:center;margin-top:22px;line-height:1.6}.demo-link{width:100%;margin-top:13px;padding:13px;border:1px dashed #4b5d4b;background:transparent;color:#d4e0d1;border-radius:13px;font-size:13px;font-weight:650}.app{min-height:100svh;display:grid;grid-template-columns:258px minmax(0,1fr)}.sidebar{height:100svh;position:sticky;top:0;border-right:1px solid var(--line);background:#141d17;padding:25px 17px;display:flex;flex-direction:column;z-index:20}.sidebar .brand{padding:0 8px 28px}.side-profile{display:flex;align-items:center;gap:11px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:15px;margin-bottom:25px}.avatar{width:38px;height:38px;border-radius:13px;background:#33452d;color:var(--accent);display:grid;place-items:center;font-weight:850;flex-shrink:0}.side-profile b{font-size:12px;display:block}.side-profile small{font-size:11px;color:var(--muted)}.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:#728074;padding:0 12px 9px;font-weight:800}.nav{width:100%;border:0;background:transparent;color:#aab6aa;text-align:left;display:flex;align-items:center;gap:13px;padding:12px;border-radius:12px;margin:2px 0;font-size:13px;font-weight:650;transition:.2s}.nav .nav-icon{width:19px;text-align:center;font-size:17px}.nav:hover{background:var(--surface);color:var(--text)}.nav.active{background:#293722;color:var(--accent)}.nav.active:before{content:"";width:3px;height:20px;background:var(--accent);border-radius:5px;margin-left:-12px;margin-right:6px}.side-bottom{margin-top:auto}.menu-section-toggle{border:1px solid var(--line);background:#19231c;color:var(--text);justify-content:flex-start;margin-top:8px}.menu-section-toggle[aria-expanded="true"]{background:#293722;color:var(--accent);border-color:#526844}.menu-chevron{margin-left:auto;font-size:16px;transition:transform .18s}.menu-section-toggle[aria-expanded="true"] .menu-chevron{transform:rotate(180deg)}.menu-section-items{padding:4px 0 0 10px;border-left:1px solid var(--line);margin:3px 0 4px 10px}.menu-section-items .nav{font-size:12px;padding:11px 10px}.menu-section-items .nav.active{background:#293722}.vault-mini{background:linear-gradient(145deg,#263522,#1a271c);border:1px solid #40513a;border-radius:15px;padding:15px;margin:14px 0}.vault-mini b{font-size:12px}.vault-mini p{font-size:10px;color:#a9b7a2;margin:7px 0}.meter{height:5px;background:#43513e;border-radius:8px;overflow:hidden}.meter span{display:block;width:0;height:100%;background:var(--accent)}.logout{color:#d89a94}.main{min-width:0}.topbar{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,55px);position:sticky;top:0;background:#101713ed;backdrop-filter:blur(18px);z-index:10}.top-left{display:flex;align-items:center;gap:13px}.top-title{font-size:17px;font-weight:800;letter-spacing:-.04em}.top-sub{font-size:11px;color:var(--muted);margin-top:3px}.top-actions{display:flex;align-items:center;gap:10px}.search{width:210px;padding:11px 13px;font-size:12px}.content{max-width:1240px;padding:36px clamp(18px,4vw,55px) 100px;margin:0 auto}.view{display:none}.view.active{display:block;animation:rise .3s both}.welcome{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}.welcome h1{font-size:clamp(27px,3vw,37px);letter-spacing:-.065em;margin:8px 0}.welcome p{font-size:13px;color:var(--muted);margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:29px}.stat{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:18px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}.stat-icon{width:30px;height:30px;border-radius:10px;background:#2c3928;color:var(--accent);display:grid;place-items:center}.stat strong{font-size:27px;display:block;margin-top:13px;letter-spacing:-.06em}.stat small{font-size:10px;color:#859386}.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}.section-head h3{font-size:15px;margin:0;letter-spacing:-.03em}.section-head span{font-size:11px;color:var(--muted)}.media-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.media-card,.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px}.media-preview{width:100%;height:135px;border-radius:11px;background:#263329;object-fit:cover;display:grid;place-items:center;color:var(--accent);font-size:30px;overflow:hidden}.media-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:12px}.media-size{font-size:10px;color:var(--muted);margin-top:4px}.empty{border:1px dashed #405043;border-radius:17px;text-align:center;padding:48px 20px;color:var(--muted);font-size:12px}.empty-icon{font-size:28px;color:var(--accent);margin-bottom:10px}.cards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.group-card{padding:20px}.group-symbol{width:42px;height:42px;border-radius:14px;background:#2b3928;color:var(--accent);display:grid;place-items:center;font-size:20px;margin-bottom:16px}.group-card h3{font-size:15px;margin:0 0 5px}.group-card p{font-size:11px;color:var(--muted);margin:0}.chat-layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:14px;max-width:1040px}.chat-people{padding:16px;min-width:0}.people-results,.conversation-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}.person-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:transparent;color:var(--text);padding:9px;border-radius:12px}.person-row:hover,.person-row.selected{background:var(--surface2);border-color:var(--line)}.person-row .avatar{width:34px;height:34px;font-size:11px}.person-row b{display:block;font-size:11px}.person-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.person-empty{font-size:11px;color:var(--muted);padding:12px 5px;line-height:1.5}.chat-shell{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}.chat-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}.chat-head b{font-size:13px}.chat-head small{display:block;font-size:10px;color:var(--muted);margin-top:3px}.messages{height:min(54vh,500px);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}.bubble{max-width:80%;align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:11px 13px}.bubble.mine{align-self:flex-end;background:#34452c;border-color:#4c623c;border-radius:14px 14px 4px 14px}.bubble b{font-size:10px;color:var(--accent)}.bubble p{font-size:12px;line-height:1.5;margin:5px 0}.bubble small{font-size:9px;color:#9eab9d}.chat-compose{display:flex;gap:9px;padding:13px;border-top:1px solid var(--line)}.group-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}.group-actions .btn{padding:9px 11px;font-size:10px}.member-line{font-size:10px;color:var(--muted);margin-top:9px;line-height:1.5}.chat-compose .field{flex:1}.settings-card{max-width:680px;padding:22px}.settings-card h3{font-size:15px;margin:0 0 8px}.settings-card p{font-size:12px;line-height:1.7;color:var(--muted)}.profile-layout{display:grid;grid-template-columns:210px minmax(0,520px);gap:18px}.profile-hero{text-align:center;padding:24px}.profile-hero .avatar{width:72px;height:72px;border-radius:24px;font-size:22px;margin:0 auto 13px}.profile-hero b{font-size:14px}.profile-hero p{font-size:11px;color:var(--muted)}.mobile-nav{display:none}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#d5f58d;color:#192214;padding:12px 17px;border-radius:12px;font-size:12px;font-weight:750;z-index:120;box-shadow:var(--shadow);white-space:nowrap}.overlay{display:none}
 @media(max-width:900px){.app{grid-template-columns:220px minmax(0,1fr)}.sidebar{padding:20px 12px}.stats{grid-template-columns:repeat(2,1fr)}.media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search{width:160px}}
-@media(max-width:680px){.chat-layout{grid-template-columns:1fr}.chat-people{padding:13px}.chat-shell{min-height:390px}.auth{display:block}.auth-story{display:none}.auth-side{min-height:100svh;padding:28px 23px;align-items:center}.auth-mobile-brand{display:block}.auth-card{max-width:440px}.auth-heading h2{font-size:28px}.app{display:block}.sidebar{position:fixed;top:0;bottom:0;left:0;height:100dvh;width:min(290px,82vw);transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}.sidebar.open{transform:none}.overlay.show{display:block;position:fixed;inset:0;background:#0009;z-index:15}.topbar{height:67px;padding:0 16px}.top-sub,.search{display:none}.content{padding:25px 16px 105px}.welcome{align-items:start;flex-direction:column}.welcome .btn{width:100%}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:24px}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.media-preview{height:115px}.cards-grid{grid-template-columns:1fr}.profile-layout{grid-template-columns:1fr}.profile-hero{display:flex;align-items:center;text-align:left;gap:14px}.profile-hero .avatar{margin:0}.mobile-nav{position:fixed;z-index:12;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 6px calc(9px + env(safe-area-inset-bottom));background:#141d17f5;border-top:1px solid var(--line);backdrop-filter:blur(18px)}.mobile-nav button{border:0;background:none;color:#879488;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;font-weight:650;padding:5px 0}.mobile-nav button span{font-size:18px}.mobile-nav button.active{color:var(--accent)}.chat-compose{padding:10px}.messages{height:52vh}.toast{bottom:85px}}
+@media(max-width:680px){.chat-layout{grid-template-columns:1fr}.chat-people{padding:13px}.chat-shell{min-height:390px}.auth{display:block}.auth-story{display:none}.auth-side{min-height:100svh;padding:28px 23px;align-items:center}.auth-mobile-brand{display:block}.auth-card{max-width:440px}.auth-heading h2{font-size:28px}.app{display:block}.sidebar{position:fixed;top:0;bottom:0;left:0;height:100dvh;width:min(290px,82vw);transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}.sidebar.open{transform:none}.overlay.show{display:block;position:fixed;inset:0;background:#0009;z-index:15}.topbar{height:67px;padding:0 16px}.top-sub,.search{display:none}.content{padding:25px 16px 105px}.welcome{align-items:start;flex-direction:column}.welcome .btn{width:100%}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:24px}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.media-preview{height:115px}.cards-grid{grid-template-columns:1fr}.profile-layout{grid-template-columns:1fr}.profile-hero{display:flex;align-items:center;text-align:left;gap:14px}.profile-hero .avatar{margin:0}.mobile-nav{position:fixed;z-index:12;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 6px calc(9px + env(safe-area-inset-bottom));background:#141d17f5;border-top:1px solid var(--line);backdrop-filter:blur(18px)}.mobile-nav button{border:0;background:none;color:#879488;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;font-weight:650;padding:5px 0}.mobile-nav button span{font-size:18px}.mobile-nav button.active{color:var(--accent)}.chat-compose{padding:10px}.messages{height:52vh}.toast{bottom:85px}}
 
-.media-card{cursor:pointer;transition:.18s}.media-card:hover{border-color:#718b55;transform:translateY(-2px)}.media-card button{pointer-events:none}
+.clickable-stat{display:block;width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:.18s}.clickable-stat:hover,.clickable-stat:focus-visible{border-color:#718b55;transform:translateY(-2px);background:#202d23}.media-card{cursor:pointer;transition:.18s}.media-card:hover{border-color:#718b55;transform:translateY(-2px)}.media-card button{pointer-events:none}
 .media-modal{position:fixed;inset:0;z-index:150;background:#050906ed;display:none;align-items:center;justify-content:center;padding:18px}.media-modal.open{display:flex}.media-dialog{width:min(900px,100%);max-height:94vh;overflow:auto;background:#17221a;border:1px solid #40513e;border-radius:20px;box-shadow:0 25px 90px #000b}.media-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;border-bottom:1px solid var(--line)}.media-stage{min-height:220px;max-height:65vh;display:grid;place-items:center;background:#080d09;padding:12px}.media-stage img,.media-stage video{max-width:100%;max-height:62vh;object-fit:contain}.media-stage audio{width:min(520px,90%)}.media-toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:14px}.media-action{flex:1;min-width:105px;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:11px;padding:11px 9px;font-size:11px;font-weight:800}.media-action.primary{background:var(--accent);border-color:var(--accent);color:#182014}.media-action.liked{color:#ff9292;border-color:#914c4c} .media-modal-name{font-size:12px;color:var(--muted);padding:0 16px 14px;overflow-wrap:anywhere}.group-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.group-media-item{border:1px solid var(--line);background:#111a14;color:var(--text);padding:7px;border-radius:11px;text-align:left;min-width:0}.group-media-item img,.group-media-item video{width:100%;height:105px;object-fit:cover;border-radius:7px;background:#080d09}.group-media-item b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px}.group-media-item small{font-size:9px;color:var(--muted)}
-</style></head>
+ .share-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#111a14}.share-row b{font-size:11px}.share-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.share-row button{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:9px;padding:8px 10px;font-size:10px;font-weight:750}.share-link{font-size:10px;color:var(--muted);overflow-wrap:anywhere;margin-top:6px}.share-public{position:fixed;inset:0;z-index:300;background:#101713;overflow:auto;display:none}.share-public.show{display:block}.share-public-inner{max-width:1050px;margin:auto;padding:32px 18px 60px}.share-public-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.share-public-item{background:#18221c;border:1px solid #2d3b31;border-radius:16px;padding:12px;min-width:0}.share-public-item img,.share-public-item video{width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:#080d09}.share-public-item audio{width:100%;margin:25px 0}.share-public-item b{font-size:12px;display:block;overflow-wrap:anywhere;margin:10px 0}.share-public-item a{color:var(--accent);font-size:11px;font-weight:750;text-decoration:none}.share-public-empty{border:1px dashed #405043;border-radius:14px;padding:32px;text-align:center;color:var(--muted)}
+.notification-bell{position:relative;flex-shrink:0}.notification-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#d85b51;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}.notification-badge.hidden{display:none}.notification-panel{position:absolute;z-index:80;right:20px;top:76px;width:min(370px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0008}.notification-panel.hidden{display:none}.notification-panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px;border-bottom:1px solid var(--line)}.notification-panel-head button{border:0;background:transparent;color:var(--accent);font-size:11px;font-weight:750}.notification-row{display:flex;gap:11px;padding:13px 15px;border-bottom:1px solid var(--line);cursor:pointer}.notification-row.unread{background:#263329}.notification-dot{width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--accent);margin-top:5px}.notification-row.read .notification-dot{background:transparent;border:1px solid var(--muted)}.notification-row b{display:block;font-size:12px}.notification-row p{font-size:11px;color:var(--muted);margin:4px 0}.notification-row small,.notification-empty{font-size:10px;color:var(--muted)}.notification-empty{padding:22px;text-align:center}@media(max-width:600px){.notification-panel{right:12px;top:68px}}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
 <body>
 <div id="splash" class="splash"><div class="splash-inner"><div class="brand"><div class="brand-mark">P</div><div style="text-align:left"><div class="brand-name">pingbox</div><div class="brand-sub">YOUR SPACE, KEPT CLOSE.</div></div></div><div class="splash-tag">A calmer place for your media and people.</div></div></div>
 <section id="auth" class="auth">
@@ -25,7 +27,7 @@
   <div class="auth-heading"><div class="eyebrow">WELCOME TO PINGBOX</div><h2 id="authTitle">Welcome back.</h2><p id="authDesc">Sign in to pick up right where you left off.</p></div>
   <div class="tabs"><button id="signinTab" class="tab active">Sign in</button><button id="signupTab" class="tab">Create account</button></div>
   <form id="signinForm">
-   <div class="field-wrap"><label class="field-label" for="loginId">Email or username</label><input id="loginId" class="field" placeholder="you@example.com" autocomplete="username" required></div>
+   <div class="field-wrap"><label class="field-label" for="loginId">Email address</label><input id="loginId" class="field" placeholder="you@example.com" autocomplete="username" required></div>
    <div class="field-wrap"><div style="display:flex;justify-content:space-between"><label class="field-label" for="loginPw">Password</label><button type="button" id="forgot" class="link-btn">Forgot password?</button></div><input id="loginPw" class="field" type="password" placeholder="Enter your password" autocomplete="current-password" required></div>
    <label style="display:flex;gap:9px;align-items:center;color:var(--muted);font-size:11px;margin:5px 0 22px"><input type="checkbox" checked style="accent-color:var(--accent)"> Keep me signed in on this device</label>
    <button class="btn full">Continue to PingBox <span style="margin-left:8px">→</span></button>
@@ -37,8 +39,14 @@
    <div class="field-wrap"><label class="field-label" for="newPw">Create password</label><input id="newPw" class="field" type="password" minlength="6" placeholder="At least 6 characters" required></div>
    <button class="btn full">Create your space <span style="margin-left:8px">→</span></button>
   </form>
-  <button id="demo" class="demo-link">Explore with a demo account&nbsp; ↗</button>
-  <p class="auth-foot">By continuing, you agree to use this local demo responsibly.<br>Your demo profile and messages stay on this device.</p>
+  <section id="otpPanel" class="hidden">
+   <div class="field-wrap"><label class="field-label" for="otpCode">6-digit verification code</label><input id="otpCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="letter-spacing:8px;text-align:center;font-size:22px"></div>
+   <div id="otpNewPasswordWrap" class="field-wrap hidden"><label class="field-label" for="otpNewPassword">New password</label><input id="otpNewPassword" class="field" type="password" minlength="6" placeholder="At least 6 characters"></div>
+   <button id="verifyOtpBtn" class="btn full" type="button">Verify code</button>
+   <button id="resendOtpBtn" class="demo-link" type="button">Resend code</button>
+   <button id="backOtpBtn" class="demo-link" type="button">Back to sign in</button>
+  </section>
+  <p class="auth-foot">Your account is protected by PingBox authentication. Your cloud data is available across your signed-in devices.</p>
  </div></div>
 </section>
 <div id="app" class="app hidden">
@@ -52,98 +60,852 @@
    <button class="nav" data-view="chat"><span class="nav-icon">⌁</span> Messages</button>
   </nav>
   <div class="nav-label" style="margin-top:23px">Personal</div>
-  <nav><button class="nav" data-view="privacy"><span class="nav-icon">◇</span> Privacy & security</button><button class="nav" data-view="profile"><span class="nav-icon">◎</span> Your profile</button></nav>
-  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">0 MB used in this session</p><div class="meter"><span id="storageBar"></span></div></div><button id="logout" class="nav logout"><span class="nav-icon">↗</span> Sign out</button></div>
+  <nav><button class="nav" data-view="profile"><span class="nav-icon">◎</span> Your profile</button></nav>
+  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">0 MB used in this session</p><div class="meter"><span id="storageBar"></span></div></div><button id="menuSectionToggle" class="nav menu-section-toggle" type="button" aria-expanded="false" aria-controls="menuSectionItems"><span class="nav-icon">☰</span> Menu <span class="menu-chevron">⌄</span></button><div id="menuSectionItems" class="menu-section-items hidden"><button class="nav" data-view="privacy"><span class="nav-icon">◇</span> Privacy &amp; security</button><button class="nav" data-view="sharevault"><span class="nav-icon">↗</span> Share link</button><button id="logout" class="nav logout"><span class="nav-icon">↗</span> Sign out</button></div></div>
  </aside>
  <div id="overlay" class="overlay"></div>
  <main class="main">
-  <header class="topbar"><div class="top-left"><button id="menu" class="icon-btn" aria-label="Open navigation">☰</button><div><div id="heading" class="top-title">Overview</div><div id="topSub" class="top-sub">A clear view of your space</div></div></div><div class="top-actions"><input id="search" class="field search" placeholder="Search your media…"><button id="uploadBtn" class="btn" style="padding:11px 15px;font-size:12px">＋ Add media</button><input id="fileInput" type="file" accept="image/*,video/*,audio/*" multiple class="hidden"></div></header>
+  <header class="topbar"><div class="top-left"><button id="menu" class="icon-btn" aria-label="Open navigation">☰</button><div><div id="heading" class="top-title">Overview</div><div id="topSub" class="top-sub">A clear view of your space</div></div></div><div class="top-actions"><button id="notificationBell" class="icon-btn notification-bell" type="button" aria-label="Notifications" aria-expanded="false">♢<span id="notificationBadge" class="notification-badge hidden">0</span></button><input id="search" class="field search" placeholder="Search your media…"><button id="uploadBtn" class="btn" style="padding:11px 15px;font-size:12px">＋ Add media</button><input id="fileInput" type="file" accept="image/*,video/*,audio/*" multiple class="hidden"></div></header>
+  <section id="notificationPanel" class="notification-panel hidden" aria-label="Notifications"><div class="notification-panel-head"><b>Notifications</b><button id="markAllNotifications" type="button">Mark all read</button></div><div id="notificationList"><div class="notification-empty">No notifications yet.</div></div></section>
   <div class="content">
    <section id="storage" class="view active">
     <div class="welcome"><div><div class="eyebrow">YOUR PERSONAL SPACE</div><h1 id="welcomeTitle">Good to see you.</h1><p>Your memories and conversations, all in one place.</p></div><button id="uploadBtn2" class="btn">＋ Add to your vault</button></div>
     <div class="stats"><button type="button" class="stat clickable-stat" data-vault-filter="all"><div class="stat-top">All media <span class="stat-icon">▧</span></div><strong id="fileCount">0</strong><small>Items in your vault</small></button><button type="button" class="stat clickable-stat" data-vault-filter="photos"><div class="stat-top">Photos <span class="stat-icon">▣</span></div><strong id="imageCount">0</strong><small>Images and pictures</small></button><button type="button" class="stat clickable-stat" data-vault-filter="videos"><div class="stat-top">Videos <span class="stat-icon">▷</span></div><strong id="videoCount">0</strong><small>Clips and recordings</small></button><button type="button" class="stat clickable-stat" data-vault-filter="uploads"><div class="stat-top">Uploads <span class="stat-icon">▧</span></div><strong id="uploadCount">0</strong><small>All your photos &amp; videos</small></button></div>
-    <div class="section-head"><h3>Recently added</h3><span id="mediaHint">Your media stays on this device</span></div><div id="mediaGrid" class="media-grid"></div><div id="emptyMedia" class="empty"><div class="empty-icon">＋</div><b style="color:var(--text);display:block;margin-bottom:6px">Your vault starts here</b>Add photos, videos or audio to keep your collection together.</div>
+    <div class="section-head"><h3 id="mediaSectionTitle">Recently added</h3><div style="display:flex;align-items:center;gap:10px"><span id="mediaHint">Your private cloud vault</span><button type="button" class="btn ghost" data-vault-filter="saved" style="padding:7px 10px;font-size:10px">★ Saved</button></div></div><div id="mediaGrid" class="media-grid"></div><div id="emptyMedia" class="empty"><div class="empty-icon">＋</div><b style="color:var(--text);display:block;margin-bottom:6px">Your vault starts here</b>Add photos, videos or audio to keep your collection together.</div>
    </section>
    <section id="groups" class="view"><div class="welcome"><div><div class="eyebrow">YOUR CIRCLES</div><h1>Your groups</h1><p>Bring your favorite people and interests together.</p></div><button id="newGroup" class="btn">＋ New group</button></div><div id="groupsList" class="cards-grid"></div><div id="emptyGroups" class="empty"><div class="empty-icon">◉</div><b style="color:var(--text);display:block;margin-bottom:6px">No groups yet</b>Create a group for the people and things you love.</div></section>
-   <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>A simple conversation space for your demo account.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
-   <section id="privacy" class="view"><div class="welcome"><div><div class="eyebrow">YOUR DATA, YOUR CHOICE</div><h1>Privacy & security</h1><p>Know what this demo stores and where it lives.</p></div></div><div class="tile settings-card"><div class="group-symbol">◇</div><h3>Device-local demo</h3><p>Your profile, groups and messages are stored in this browser's local storage. Media previews use temporary in-session object URLs and are not uploaded to a server.</p><p style="color:#e2c58b">This prototype does not provide end-to-end encryption, cloud backup or secure remote storage. Avoid storing confidential information here.</p><button id="clearData" class="btn ghost" style="color:var(--danger)">Clear local demo data</button></div></section>
-   <section id="profile" class="view"><div class="welcome"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Your profile</h1><p>Manage the details shown in your PingBox space.</p></div></div><div class="profile-layout"><div class="tile profile-hero"><div id="profileAvatar" class="avatar">AR</div><div><b id="profileHeroName">Alex Rivera</b><p id="profileHeroHandle">@alex_rivera</p></div></div><div class="tile settings-card"><div class="field-wrap"><label class="field-label" for="profileName">Display name</label><input id="profileName" class="field"></div><div class="field-wrap"><label class="field-label" for="profileHandle">Username</label><input id="profileHandle" class="field"></div><div class="field-wrap"><label class="field-label" for="profileEmail">Email address</label><input id="profileEmail" class="field" type="email"></div><button id="saveProfile" class="btn">Save changes</button></div></div></section>
+   <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>Private conversations with your PingBox contacts.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small><small id="chatLiveStatus" style="display:block;color:var(--muted);font-size:10px">Offline</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
+   <section id="privacy" class="view"><div class="welcome"><div><div class="eyebrow">YOUR DATA, YOUR CHOICE</div><h1>Privacy & security</h1><p>Manage your account and cloud data.</p></div></div><div class="tile settings-card"><div class="group-symbol">◇</div><h3>Cloud account & data</h3><p>Your PingBox account uses Supabase authentication. Uploaded media is stored in your private cloud vault, and conversations and groups sync through your account.</p><p style="color:#e2c58b">Use a strong, unique password. Never share sign-in codes or private links with people you do not trust.</p></div><div class="tile settings-card" style="margin-top:14px"><h3>Device data</h3><p>Clear locally cached group and message data from this device.</p><button id="clearData" class="btn ghost" style="color:var(--danger)">Clear this device session data</button></div></section>
+   <section id="sharevault" class="view"><div class="welcome"><div><div class="eyebrow">SHARE YOUR STORAGE</div><h1>Share link</h1><p>Create a private link for others to view your uploaded media.</p></div></div><div class="tile settings-card" style="margin-top:14px"><div class="group-symbol">↗</div><h3>Share your vault</h3><p>Create a link that lets anyone with the link view the media in your cloud vault. You can turn downloads on or off and revoke the link at any time. Anyone with an active link can view your shared vault.</p><label style="display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin:15px 0"><input id="shareVaultDownloads" type="checkbox" checked style="accent-color:var(--accent)"> Allow viewers to open and download files</label><button id="createVaultShare" class="btn">Create share link ↗</button><div id="vaultShareStatus" class="muted" style="font-size:11px;margin-top:12px"></div><div id="vaultShareList" style="margin-top:12px"></div></div></section>
+   <section id="sharedVault" class="view"><div class="welcome"><div><div class="eyebrow">SHARED WITH YOU</div><h1 id="sharedVaultTitle">Shared storage</h1><p id="sharedVaultOwner" class="muted">Loading shared storage…</p></div></div><div id="sharedVaultGrid" class="media-grid"></div><div id="sharedVaultEmpty" class="empty hidden"><div class="empty-icon">▦</div><b style="color:var(--text);display:block;margin-bottom:6px">No shared media yet</b>The owner has not uploaded anything to this vault.</div><p class="muted" style="font-size:11px;margin-top:18px">Your personal vault remains separate.</p></section><section id="profile" class="view"><div class="welcome"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Your profile</h1><p>Manage the details shown in your PingBox space.</p></div></div><div class="profile-layout"><div class="tile profile-hero"><div id="profileAvatar" class="avatar">AR</div><div><b id="profileHeroName">Alex Rivera</b><p id="profileHeroHandle">@alex_rivera</p></div></div><div class="tile settings-card"><div class="field-wrap"><label class="field-label" for="profileName">Display name</label><input id="profileName" class="field"></div><div class="field-wrap"><label class="field-label" for="profileHandle">Username</label><input id="profileHandle" class="field"></div><div class="field-wrap"><label class="field-label" for="profileEmail">Email address</label><input id="profileEmail" class="field" type="email" readonly title="Your sign-in email is managed by account security."></div><button id="saveProfile" class="btn">Save changes</button></div></div></section>
   </div>
  </main>
- <nav class="mobile-nav"><button class="active" data-view="storage"><span>▦</span>Home</button><button data-view="groups"><span>◉</span>Groups</button><button data-view="chat"><span>⌁</span>Messages</button><button data-view="privacy"><span>◇</span>Privacy</button><button data-view="profile"><span>◎</span>Profile</button></nav>
+ <nav class="mobile-nav"><button class="active" data-view="storage"><span>▦</span>Home</button><button data-view="groups"><span>◉</span>Groups</button><button data-view="chat"><span>⌁</span>Messages</button><button data-view="profile"><span>◎</span>Profile</button></nav>
 </div>
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden"></div><div id="sharedVaultPublic" class="share-public"><div class="share-public-inner"><div class="eyebrow">PINGBOX · SHARED VAULT</div><div class="welcome" style="margin-top:18px"><div><h1>Shared with you.</h1><p>These are the files the owner chose to share.</p></div></div><div id="sharedVaultPublicItems" class="share-public-grid"></div><div id="sharedVaultPublicMessage" class="share-public-empty hidden"></div><p class="muted" style="font-size:11px;margin-top:24px">Private cloud storage · PingBox</p></div></div>
 <div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
-const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],profile:['Your profile','Make your space yours']};
+const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share link','Share your cloud storage'],profile:['Your profile','Make your space yours'],sharedVault:['Shared storage','A vault shared with you']};
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initials(s){return (s||'P').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2300)}
-function load(){try{groups=JSON.parse(localStorage.getItem('pb_groups')||'[]');messages=JSON.parse(localStorage.getItem('pb_messages')||'[]')}catch(e){groups=[];messages=[]}}
+function load(){groups=[];messages=[];localStorage.removeItem('pb_groups');localStorage.removeItem('pb_messages');localStorage.removeItem('pb_users');localStorage.removeItem('pb_threads')}
 function persist(){localStorage.setItem('pb_groups',JSON.stringify(groups));localStorage.setItem('pb_messages',JSON.stringify(messages))}
 function updateUser(){let ini=initials(user.name);$('sideName').textContent=user.name;$('sideHandle').textContent='@'+user.handle;$('sideAvatar').textContent=ini;$('profileAvatar').textContent=ini;$('profileHeroName').textContent=user.name;$('profileHeroHandle').textContent='@'+user.handle;$('profileName').value=user.name;$('profileHandle').value='@'+user.handle;$('profileEmail').value=user.email||'';$('welcomeTitle').textContent='Good to see you, '+user.name.split(' ')[0]+'.'}
 function enter(u){user=u;localStorage.setItem('pb_user',JSON.stringify(u));$('auth').classList.add('hidden');$('app').classList.remove('hidden');load();updateUser();renderGroups();renderMessages();showView('storage')}
-function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('heading').textContent=titles[v][0];$('topSub').textContent=titles[v][1];$('sidebar').classList.remove('open');$('overlay').classList.remove('show');if(v==='storage')renderMedia();if(v==='chat')renderMessages()}
+function showView(v){if(!titles[v]||!$(v))return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('heading').textContent=titles[v][0];$('topSub').textContent=titles[v][1];const ownVault=v==='storage';$('uploadBtn').classList.toggle('hidden',!ownVault);$('uploadBtn2').classList.toggle('hidden',!ownVault);closeNavigation();if(v==='storage')renderMedia();if(v==='chat')renderMessages();window.dispatchEvent(new CustomEvent('pingbox:viewchange',{detail:{view:v}}))}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function authTab(signup){$('signinForm').classList.toggle('hidden',signup);$('signupForm').classList.toggle('hidden',!signup);$('signinTab').classList.toggle('active',!signup);$('signupTab').classList.toggle('active',signup);$('authTitle').textContent=signup?'Create your space.':'Welcome back.';$('authDesc').textContent=signup?'A few details and you’re ready to go.':'Sign in to pick up right where you left off.'}
 $('signinTab').onclick=()=>authTab(false);$('signupTab').onclick=()=>authTab(true);
-$('signinForm').onsubmit=e=>{e.preventDefault();let id=$('loginId').value.trim();let old={};try{old=JSON.parse(localStorage.getItem('pb_user')||'{}')}catch(_){};let handle=id.replace(/^@/,'').split('@')[0];enter({name:old.name||handle.replace(/[._-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),handle,email:id.includes('@')&&!id.startsWith('@')?id:(old.email||'')})};
-$('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}enter({name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()})};
-$('demo').onclick=()=>enter({name:'Alex Rivera',handle:'alex_rivera',email:'alex@example.com'});
-$('forgot').onclick=()=>toast('Password recovery is not connected in this local demo.');
-$('logout').onclick=()=>{user=null;localStorage.removeItem('pb_user');$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
-$('menu').onclick=()=>{$('sidebar').classList.toggle('open');$('overlay').classList.toggle('show')};$('overlay').onclick=()=>$('sidebar').classList.remove('open')||$('overlay').classList.remove('show');
+// Sign-in, sign-up, recovery and sign-out are bound by the Supabase integration below.
+function setMenuExpanded(open){const b=$('menuSectionToggle'),items=$('menuSectionItems');if(!b||!items)return;b.setAttribute('aria-expanded',String(!!open));items.classList.toggle('hidden',!open)}function closeNavigation(){ $('sidebar').classList.remove('open');$('overlay').classList.remove('show');$('menu').setAttribute('aria-expanded','false');$('menu').setAttribute('aria-label','Open menu') }$('menuSectionToggle').onclick=()=>setMenuExpanded($('menuSectionToggle').getAttribute('aria-expanded')!=='true');$('menu').onclick=()=>{if(window.matchMedia('(max-width: 680px)').matches){const open=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',open);$('overlay').classList.toggle('show',open);$('menu').setAttribute('aria-expanded',String(open));$('menu').setAttribute('aria-label',open?'Close menu':'Open menu');setMenuExpanded(open)}else{const open=$('menuSectionToggle').getAttribute('aria-expanded')!=='true';setMenuExpanded(open);$('menu').setAttribute('aria-expanded',String(open));$('menu').setAttribute('aria-label',open?'Close menu section':'Open menu section')}};$('overlay').onclick=closeNavigation;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{Array.from(e.target.files||[]).forEach(f=>files.push({id:'m_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),name:f.name,type:f.type,url:URL.createObjectURL(f),size:f.size}));renderMedia();toast(e.target.files.length+' item(s) added for this session');e.target.value=''};
 function mediaState(){try{return JSON.parse(localStorage.getItem('pb_media_state')||'{}')}catch(e){return {}}}
 function updateMediaState(s){localStorage.setItem('pb_media_state',JSON.stringify(s))}
-let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('storage');renderMedia()}document.querySelectorAll('[data-vault-filter]').forEach(card=>card.addEventListener('click',()=>openVaultFilter(card.dataset.vaultFilter)));function renderMedia(){let q=$('search').value.toLowerCase();let list=files.filter(f=>f.name.toLowerCase().includes(q)&&(vaultFilter==='all'||(vaultFilter==='photos'&&f.type.startsWith('image/'))||(vaultFilter==='videos'&&f.type.startsWith('video/'))||(vaultFilter==='uploads'&&(f.type.startsWith('image/')||f.type.startsWith('video/')))));$('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':'Your media stays on this device';$('mediaGrid').innerHTML=list.map(f=>{let preview=f.type.startsWith('image/')?'<img class="media-preview" src="'+f.url+'" alt="">':f.type.startsWith('video/')?'<video class="media-preview" src="'+f.url+'" muted playsinline></video>':'<div class="media-preview">♫</div>';let st=mediaState()[f.id]||{};return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>'}).join('');document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));$('emptyMedia').classList.toggle('hidden',files.length>0);$('fileCount').textContent=files.length;$('imageCount').textContent=files.filter(f=>f.type.startsWith('image/')).length;$('videoCount').textContent=files.filter(f=>f.type.startsWith('video/')).length;$('uploadCount').textContent=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).length;let mb=files.reduce((a,f)=>a+f.size,0)/1048576;$('storageText').textContent=mb.toFixed(1)+' MB used in this session';$('storageBar').style.width=Math.min(100,mb/1024*100)+'%'}
-function openMedia(id){activeMedia=files.find(f=>f.id===id);if(!activeMedia)return;let f=activeMedia;let stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
-function refreshMediaActions(){if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{saved:false,likes:0};$('saveMedia').textContent=v.saved?'★ SAVED':'☆ SAVE';$('likeMedia').textContent=v.liked?'♥ LIKED ('+(v.likes||1)+')':'♡ LIKE ('+(v.likes||0)+')';$('likeMedia').classList.toggle('liked',!!v.liked)}
+let vaultFilter='all';function openVaultFilter(kind){vaultFilter=kind;showView('storage');renderMedia()}document.querySelectorAll('[data-vault-filter]').forEach(card=>{card.addEventListener('click',()=>openVaultFilter(card.dataset.vaultFilter));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openVaultFilter(card.dataset.vaultFilter)}})});function renderMedia(){
+ let q=$('search').value.toLowerCase();
+ let list=files.filter(f=>{
+   const saved=!!(f.savedCloud||(mediaState()[f.id]||{}).saved);
+   const kind=vaultFilter==='all'||(vaultFilter==='photos'&&f.type.startsWith('image/'))||(vaultFilter==='videos'&&f.type.startsWith('video/'))||(vaultFilter==='uploads'&&(f.type.startsWith('image/')||f.type.startsWith('video/')))||(vaultFilter==='saved'&&saved);
+   return f.name.toLowerCase().includes(q)&&kind;
+ });
+ $('mediaSectionTitle').textContent=vaultFilter==='saved'?'Saved media':'Recently added';
+ $('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':vaultFilter==='saved'?'Saved to your cloud collection':'Your private cloud vault';
+ $('mediaGrid').innerHTML=list.map(f=>{
+   let preview=f.type.startsWith('image/')?'<img class="media-preview" src="'+f.url+'" alt="">':f.type.startsWith('video/')?'<video class="media-preview" src="'+f.url+'" muted playsinline></video>':'<div class="media-preview">♫</div>';
+   let st=mediaState()[f.id]||{};
+   return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(f.savedCloud||st.saved?'★ Saved':'Tap to view')+'</div></article>';
+ }).join('');
+ document.querySelectorAll('[data-media-id]').forEach(el=>el.onclick=()=>openMedia(el.dataset.mediaId));
+ $('emptyMedia').classList.toggle('hidden',list.length>0);
+ if(!list.length){
+   $('emptyMedia').querySelector('b').textContent=vaultFilter==='saved'?'No saved media yet':vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';
+   $('emptyMedia').lastChild.textContent=vaultFilter==='saved'?'Tap Save on any cloud photo or video to keep it here.':vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.';
+ }
+ $('fileCount').textContent=files.filter(f=>f.owner_id===user?.id||!f.cloud).length;
+ $('imageCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&f.type.startsWith('image/')).length;
+ $('videoCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&f.type.startsWith('video/')).length;
+ $('uploadCount').textContent=files.filter(f=>(f.owner_id===user?.id||!f.cloud)&&(f.type.startsWith('image/')||f.type.startsWith('video/'))).length;
+ let mb=files.filter(f=>f.owner_id===user?.id||!f.cloud).reduce((a,f)=>a+f.size,0)/1048576;
+ $('storageText').textContent=mb.toFixed(1)+' MB used in your vault';
+ $('storageBar').style.width=Math.min(100,mb/1024*100)+'%';
+}
+async function openMedia(id){const f=files.find(x=>x.id===id);if(!f)return;activeMedia=f;if(f.cloud&&f.path&&window.pbEnsureSession){try{await window.pbEnsureSession();const freshUrl=await signedUrl(f.path);if(activeMedia!==f)return;f.url=freshUrl}catch(e){toast(e.message||'Could not refresh this media link');return}}if(activeMedia!==f)return;const stage=$('mediaStage');stage.innerHTML=f.type.startsWith('image/')?'<img src="'+f.url+'" alt="'+safe(f.name)+'">':f.type.startsWith('video/')?'<video src="'+f.url+'" controls autoplay playsinline></video>':f.type.startsWith('audio/')?'<audio src="'+f.url+'" controls autoplay></audio>':'<div>Preview unavailable</div>';$('mediaModalName').textContent=f.name;$('mediaModal').classList.add('open');refreshMediaActions()}
+async function refreshMediaActions(){
+ if(!activeMedia)return;
+ const id=activeMedia.id;
+ let s=mediaState(),v=s[id]||{saved:false,likes:0};
+ const paint=state=>{
+   if(!activeMedia||activeMedia.id!==id)return;
+   $('saveMedia').textContent=state.saved?'★ SAVED':'☆ SAVE';
+   $('likeMedia').textContent=state.liked?'♥ LIKED ('+(state.likes||1)+')':'♡ LIKE ('+(state.likes||0)+')';
+   $('likeMedia').classList.toggle('liked',!!state.liked);
+ };
+ paint({saved:!!v.saved,liked:!!v.liked,likes:v.likes||0});
+ if(activeMedia.cloud&&window.pbCloudMediaState){
+   try{const state=await window.pbCloudMediaState(id);paint(state)}catch(e){toast(e.message||'Could not load media reactions')}
+ }
+}
 function closeMedia(){let v=$('mediaStage').querySelector('video,audio');if(v)v.pause();$('mediaModal').classList.remove('open');$('mediaStage').innerHTML='';activeMedia=null}
 $('closeMedia').onclick=closeMedia;$('mediaModal').onclick=e=>{if(e.target===$('mediaModal'))closeMedia()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMedia()});
-$('saveMedia').onclick=()=>{if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{};v.saved=!v.saved;s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();renderMedia();toast(v.saved?'Saved in PingBox':'Removed from saved items')};
-$('likeMedia').onclick=()=>{if(!activeMedia)return;let s=mediaState(),v=s[activeMedia.id]||{likes:0};v.liked=!v.liked;v.likes=Math.max(0,(v.likes||0)+(v.liked?1:-1));s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();toast(v.liked?'You liked this media':'Like removed')};
-$('downloadMedia').onclick=()=>{if(!activeMedia)return;let a=document.createElement('a');a.href=activeMedia.url;a.download=activeMedia.name;document.body.appendChild(a);a.click();a.remove();toast('Download started')};
-$('shareChatMedia').onclick=()=>{if(!activeMedia)return;let people=readPeople().filter(p=>p.handle.toLowerCase()!==currentIdentity());if(!people.length){toast('Create another local account to try sharing');return}let pick=prompt('Enter the username to share with:\n'+people.map(p=>'@'+p.handle).join('\n'));if(!pick)return;let peer=people.find(p=>p.handle.toLowerCase()===pick.trim().replace(/^@/,'').toLowerCase());if(!peer){toast('User not found on this device');return}let k=peerKey(currentIdentity(),peer.handle),t=readThreads();t[k]=t[k]||[];t[k].push({by:currentIdentity(),text:'📎 Shared media: '+activeMedia.name,mediaName:activeMedia.name,mediaUrl:activeMedia.url,mediaType:activeMedia.type,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});writeThreads(t);closeMedia();showView('chat');selectPeer(peer.handle);toast('Shared to @'+peer.handle)};
-$('shareGroupMedia').onclick=()=>{if(!groups.length){toast('Create a group before sharing');return}let pick=prompt('Enter the group name:\n'+groups.map(g=>g.name).join('\n'));if(!pick)return;let g=groups.find(x=>x.name.toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found');return}g.sharedMedia=g.sharedMedia||[];g.sharedMedia.push({id:'gm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:activeMedia.name,type:activeMedia.type,url:activeMedia.url,size:activeMedia.size||0,by:user.name,sharedAt:new Date().toLocaleDateString()});persist();closeMedia();renderGroups();showView('groups');toast('Shared to '+g.name)};
+$('saveMedia').onclick=async()=>{
+ if(!activeMedia)return;
+ if(activeMedia.cloud&&window.pbCloudToggleSave){
+   const id=activeMedia.id;
+   try{const state=await window.pbCloudToggleSave(id);if(activeMedia&&activeMedia.id===id){activeMedia.savedCloud=state.saved;const item=files.find(x=>x.id===id);if(item)item.savedCloud=state.saved;refreshMediaActions();renderMedia()}toast(state.saved?'Saved to your cloud collection':'Removed from saved items')}
+   catch(e){toast(e.message||'Could not save media')}return;
+ }
+ let s=mediaState(),v=s[activeMedia.id]||{};v.saved=!v.saved;s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();renderMedia();toast(v.saved?'Saved in PingBox':'Removed from saved items')
+};
+$('likeMedia').onclick=async()=>{
+ if(!activeMedia)return;
+ if(activeMedia.cloud&&window.pbCloudToggleLike){
+   const id=activeMedia.id;
+   try{const state=await window.pbCloudToggleLike(id);if(activeMedia&&activeMedia.id===id)refreshMediaActions();toast(state.liked?'You liked this media':'Like removed')}
+   catch(e){toast(e.message||'Could not update like')}return;
+ }
+ let s=mediaState(),v=s[activeMedia.id]||{likes:0};v.liked=!v.liked;v.likes=Math.max(0,(v.likes||0)+(v.liked?1:-1));s[activeMedia.id]=v;updateMediaState(s);refreshMediaActions();toast(v.liked?'You liked this media':'Like removed')
+};
+$('downloadMedia').onclick=async()=>{if(!activeMedia)return;const item=activeMedia;const btn=$('downloadMedia');btn.disabled=true;try{let url=item.url;if(item.cloud&&item.path&&window.pbEnsureSession){await window.pbEnsureSession();url=await signedUrl(item.path);if(activeMedia&&activeMedia.id===item.id)item.url=url}const a=document.createElement('a');a.href=url;a.download=item.name||'PingBox-media';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();toast('Download requested')}catch(e){toast(e.message||'Could not download this media')}finally{btn.disabled=false}};
+$('shareChatMedia').onclick=()=>{toast('Cloud chat sharing is loading. Please try again in a moment.')};
+$('shareGroupMedia').onclick=()=>{toast('Cloud group sharing is loading. Please try again in a moment.')};
 $('search').oninput=renderMedia;
 $('newGroup').onclick=()=>{let n=prompt('What would you like to call this group?');if(n&&n.trim()){groups.push({name:n.trim(),created:new Date().toLocaleDateString()});persist();renderGroups();toast('Your group is ready.')}};
-function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>'<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p></article>').join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length;$('groupStat').textContent=groups.length}
-function renderMessages(){$('messages').innerHTML=messages.map(m=>'<div class="bubble '+(m.by===user.name?'mine':'')+'"><b>'+safe(m.by)+'</b><p>'+safe(m.text)+'</p><small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your conversation starts here. Say hello.</div>';$('messages').scrollTop=$('messages').scrollHeight}
+function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>'<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p></article>').join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length}
+function renderMessages(){$('messages').innerHTML=messages.map(m=>'<div class="bubble '+(m.by===user.name?'mine':'')+'"><b>'+safe(m.by)+'</b><p>'+safe(m.text)+'</p><small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Choose a PingBox conversation to start chatting.</div>';$('messages').scrollTop=$('messages').scrollHeight}
 $('chatForm').onsubmit=e=>{e.preventDefault();let t=$('messageInput').value.trim();if(!t)return;messages.push({by:user.name,text:t,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});$('messageInput').value='';persist();renderMessages()};
 $('saveProfile').onclick=()=>{let name=$('profileName').value.trim(),handle=$('profileHandle').value.trim().replace(/^@/,'');if(!name||!handle){toast('Name and username are required');return}user={...user,name,handle,email:$('profileEmail').value.trim()};localStorage.setItem('pb_user',JSON.stringify(user));updateUser();toast('Profile updated.')};
 $('clearData').onclick=()=>{if(confirm('Clear all locally saved groups and messages?')){localStorage.removeItem('pb_groups');localStorage.removeItem('pb_messages');groups=[];messages=[];renderGroups();renderMessages();toast('Local demo data cleared.')}};
-let saved=localStorage.getItem('pb_user');if(saved){try{user=JSON.parse(saved);$('auth').classList.add('hidden');$('app').classList.remove('hidden');load();updateUser();renderGroups();renderMessages();showView('storage')}catch(e){}}
+// Cached profile data is not proof of authentication.
 setTimeout(()=>$('splash').classList.add('out'),1050);
 </script>
 
+</script>
+
+
 <script>
-/* Local prototype people directory and member-aware conversations. */
-let selectedPeer=null;
-function readPeople(){try{return JSON.parse(localStorage.getItem('pb_users')||'[]')}catch(e){return []}}
-function writePeople(a){localStorage.setItem('pb_users',JSON.stringify(a))}
-function publicUser(u){return {name:u.name,handle:u.handle,email:u.email||''}}
-function registerLocal(u){let all=readPeople();let ix=all.findIndex(x=>x.handle.toLowerCase()===u.handle.toLowerCase());if(ix<0)all.push(publicUser(u));else all[ix]=publicUser(u);writePeople(all)}
-function currentIdentity(){return user&&user.handle?user.handle.toLowerCase():''}
-function peerKey(a,b){return [a.toLowerCase(),b.toLowerCase()].sort().join('::')}
-function readThreads(){try{return JSON.parse(localStorage.getItem('pb_threads')||'{}')}catch(e){return {}}}
-function writeThreads(t){localStorage.setItem('pb_threads',JSON.stringify(t))}
-function getThread(peer){let t=readThreads();return t[peerKey(currentIdentity(),peer.handle)]||[]}
-function setThread(peer,items){let t=readThreads();t[peerKey(currentIdentity(),peer.handle)]=items;writeThreads(t)}
-function selectPeer(handle){let p=readPeople().find(x=>x.handle.toLowerCase()===handle.toLowerCase());if(!p||p.handle.toLowerCase()===currentIdentity())return;selectedPeer=p;$('chatPeerName').textContent=p.name;$('chatPeerHandle').textContent='@'+p.handle;$('chatAvatar').textContent=initials(p.name);$('messageInput').disabled=false;$('sendMessage').disabled=false;$('messageInput').placeholder='Message @'+p.handle+'…';renderMessages();renderPeople()}
-function renderPeople(){let q=($('peopleSearch')?.value||'').trim().toLowerCase();let people=readPeople().filter(p=>p.handle.toLowerCase()!==currentIdentity()&&(!q||p.name.toLowerCase().includes(q)||p.handle.toLowerCase().includes(q)||p.email.toLowerCase().includes(q)));$('peopleResults').innerHTML=people.length?people.map(p=>'<button class="person-row '+(selectedPeer&&selectedPeer.handle===p.handle?'selected':'')+'" data-peer="'+safe(p.handle)+'"><span class="avatar">'+safe(initials(p.name))+'</span><span><b>'+safe(p.name)+'</b><small>@'+safe(p.handle)+'</small></span></button>').join(''):'<div class="person-empty">'+(q?'No matching local users. Ask them to create an account on this device first.':'No other local demo users yet. Create another account on this device to try a chat.')+'</div>';document.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>selectPeer(b.dataset.peer));let threads=readThreads(),my=currentIdentity(),handles=[];Object.keys(threads).forEach(k=>{if(k.split('::').includes(my)){let other=k.split('::').find(x=>x!==my);if(other&&!handles.includes(other))handles.push(other)}});let conv=handles.map(h=>readPeople().find(p=>p.handle.toLowerCase()===h)).filter(Boolean);$('conversationCount').textContent=conv.length;$('conversationList').innerHTML=conv.length?conv.map(p=>'<button class="person-row '+(selectedPeer&&selectedPeer.handle===p.handle?'selected':'')+'" data-convo="'+safe(p.handle)+'"><span class="avatar">'+safe(initials(p.name))+'</span><span><b>'+safe(p.name)+'</b><small>@'+safe(p.handle)+'</small></span></button>').join(''):'<div class="person-empty">Your conversations will appear here.</div>';document.querySelectorAll('[data-convo]').forEach(b=>b.onclick=()=>selectPeer(b.dataset.convo))}
-function renderMessages(){if(!user)return;let items=selectedPeer?getThread(selectedPeer):[];$('messages').innerHTML=selectedPeer?(items.map(m=>'<div class="bubble '+(m.by===currentIdentity()?'mine':'')+'"><b>'+safe(m.by===currentIdentity()?'You':selectedPeer.name)+'</b><p>'+safe(m.text)+'</p>'+(m.mediaUrl?(m.mediaType&&m.mediaType.startsWith('video/')?'<video src="'+m.mediaUrl+'" controls style="max-width:100%;max-height:220px;border-radius:9px"></video>':m.mediaType&&m.mediaType.startsWith('image/')?'<img src="'+m.mediaUrl+'" alt="'+safe(m.mediaName||'Shared media')+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':''):'')+'<small>'+safe(m.time)+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">You and '+safe(selectedPeer.name)+' can start a conversation.</div>'):'<div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div>';$('messages').scrollTop=$('messages').scrollHeight}
-$('peopleSearch').oninput=renderPeople;
-$('chatForm').onsubmit=e=>{e.preventDefault();let t=$('messageInput').value.trim();if(!t||!selectedPeer)return;let items=getThread(selectedPeer);items.push({by:currentIdentity(),text:t,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});setThread(selectedPeer,items);$('messageInput').value='';renderMessages();renderPeople()};
-$('signupForm').onsubmit=e=>{e.preventDefault();let h=$('newHandle').value.trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_.]/g,'');if(!h){toast('Please choose a valid username');return}let all=readPeople();if(all.some(p=>p.handle.toLowerCase()===h.toLowerCase())){toast('That username is already registered on this device.');return}let u={name:$('newName').value.trim(),handle:h,email:$('newEmail').value.trim()};registerLocal(u);enter(u);renderPeople()};
-$('signinForm').onsubmit=e=>{e.preventDefault();let id=$('loginId').value.trim().replace(/^@/,'').toLowerCase();let found=readPeople().find(p=>p.handle.toLowerCase()===id||p.email.toLowerCase()===id);if(!found){toast('No local account found. Create an account or use the demo.');return}enter(found);renderPeople()};
-$('demo').onclick=()=>{let u={name:'Alex Rivera',handle:'alex_rivera',email:'alex@example.com'};registerLocal(u);enter(u);renderPeople()};
-$('newGroup').onclick=()=>{let n=prompt('Name your new group');if(!n||!n.trim())return;let raw=prompt('Add members by username, separated by commas. You can leave this blank and add people later.','');let handles=(raw||'').split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);let all=readPeople(),members=[currentIdentity()];for(let h of handles){let p=all.find(x=>x.handle.toLowerCase()===h);if(p&&!members.includes(h))members.push(h);else if(h)toast('Could not find @'+h+' on this device.')}groups.push({name:n.trim(),created:new Date().toLocaleDateString(),members});persist();renderGroups();toast('Group created with '+members.length+' member(s).')};
-function renderGroups(){$('groupsList').innerHTML=groups.map((g,i)=>{let mem=(g.members||[currentIdentity()]).map(h=>readPeople().find(p=>p.handle.toLowerCase()===h)).filter(Boolean);let shared=g.sharedMedia||[];let media=shared.length?'<div class="member-line">Shared media · '+shared.length+'</div><div class="group-media-grid">'+shared.map((m,j)=>'<button class="group-media-item" data-group-media="'+i+'" data-group-media-index="'+j+'">'+(m.type&&m.type.startsWith('image/')?'<img src="'+m.url+'" alt="">':m.type&&m.type.startsWith('video/')?'<video src="'+m.url+'" muted playsinline></video>':'<div style="height:105px;display:grid;place-items:center;font-size:27px">♫</div>')+'<b>'+safe(m.name)+'</b><small>Shared by '+safe(m.by||'A member')+'</small></button>').join('')+'</div>':'<div class="member-line">No media shared yet.</div>';return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+safe(g.name)+'</h3><p>Created '+safe(g.created||'')+'</p><div class="member-line">'+mem.length+' member(s): '+safe(mem.map(p=>'@'+p.handle).join(', '))+'</div>'+media+'<div class="group-actions"><button class="btn ghost" data-addgroup="'+i+'">＋ Add people</button></div></article>'}).join('');$('emptyGroups').classList.toggle('hidden',groups.length>0);$('groupCount').textContent=groups.length;$('groupStat').textContent=groups.length;document.querySelectorAll('[data-group-media]').forEach(b=>b.onclick=()=>{let m=groups[Number(b.dataset.groupMedia)].sharedMedia[Number(b.dataset.groupMediaIndex)];if(!m)return;let existing=files.find(x=>x.id===m.id);if(!existing){files.push({id:m.id||'group_'+Date.now(),name:m.name,type:m.type,url:m.url,size:m.size||0});existing=files[files.length-1]}openMedia(existing.id)});document.querySelectorAll('[data-addgroup]').forEach(b=>b.onclick=()=>{let g=groups[Number(b.dataset.addgroup)];let raw=prompt('Enter usernames to add, separated by commas.','');if(!raw)return;let all=readPeople();g.members=g.members||[currentIdentity()];let added=0;raw.split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean).forEach(h=>{if(all.some(p=>p.handle.toLowerCase()===h)&&!g.members.includes(h)){g.members.push(h);added++}});persist();renderGroups();toast(added+' member(s) added.')})}
-if(user)registerLocal(user);const originalEnter=enter;enter=function(u){registerLocal(u);originalEnter(u);renderPeople()};
-const originalShowView=showView;showView=function(v){originalShowView(v);if(v==='chat')renderPeople()};
+/* PingBox cloud account and private media integration. */
+(function(){
+ const PB_URL='https://eikxuedspthefwjadagd.supabase.co';
+ const PB_KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const BUCKET='pingbox-media';
+ let cloudSession=null, cloudBusy=false;
+ try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
+ const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY),'Content-Type':'application/json'});
+ let refreshInFlight=null;
+ async function refreshSessionIfNeeded(){
+   if(!cloudSession)return;
+   const expiry=Number(cloudSession.expires_at||0);
+   if(cloudSession.access_token&&expiry&&expiry*1000>Date.now()+60000)return;
+   if(!cloudSession.refresh_token)throw new Error('Your session expired. Please sign in again.');
+   if(refreshInFlight)return refreshInFlight;
+   refreshInFlight=(async()=>{
+     const res=await fetch(PB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:PB_KEY,Authorization:'Bearer '+PB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cloudSession.refresh_token})});
+     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+     if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||'Your session expired. Please sign in again.');
+     setSession(data);return data;
+   })();
+   try{return await refreshInFlight}finally{refreshInFlight=null}
+ }
+ // Publish legacy and namespaced globals for every inline feature script.
+ window.refreshSessionIfNeeded=refreshSessionIfNeeded;
+ window.pbRefreshSessionIfNeeded=refreshSessionIfNeeded;
+ async function api(path,opts={}){
+   await window.pbRefreshSessionIfNeeded();
+   const res=await fetch(PB_URL+path,{...opts,headers:{...headers(cloudSession&&cloudSession.access_token),...(opts.headers||{})}});
+   const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+   if(!res.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.error))||('Request failed ('+res.status+')'));
+   return data;
+ }
+ function setSession(s){if(s&&s.expires_in&&!s.expires_at)s.expires_at=Math.floor(Date.now()/1000)+Number(s.expires_in);cloudSession=s;localStorage.setItem('pb_cloud_session',JSON.stringify(s))}
+ function setAuthBusy(v){cloudBusy=v;document.querySelectorAll('#signinForm button[type=submit],#signupForm button[type=submit]').forEach(b=>b.disabled=v)}
+ function cloudError(e){toast(e&&e.message?e.message:'Cloud request failed. Check your connection.')}
+ async function profileFor(u){
+   const rows=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+encodeURIComponent(u.id));
+   if(rows&&rows[0])return rows[0];
+   const meta=u.user_metadata||{},name=meta.display_name||meta.name||((u.email||'PingBox user').split('@')[0]);
+   const handle=(meta.username||((u.email||'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,22)||'user_'+u.id.slice(0,8))).toLowerCase();
+   const created=await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({id:u.id,username:handle,display_name:name})});
+   return created[0];
+ }
+ async function signedUrl(path){
+   const out=await api('/storage/v1/object/sign/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/') ,{method:'POST',body:JSON.stringify({expiresIn:3600})});
+   return out.signedURL?(out.signedURL.startsWith('http')?out.signedURL:PB_URL+out.signedURL):PB_URL+out.signedUrl;
+ }
+ async function syncCloudMedia(){
+   if(!cloudSession||!user)return;
+   const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size,created_at&order=created_at.desc');
+   const own=rows.filter(x=>x.owner_id===cloudSession.user.id);
+   const cloud=await Promise.all(own.map(async x=>({id:x.id,owner_id:x.owner_id,name:x.file_name,type:x.content_type,url:await signedUrl(x.object_path),size:Number(x.byte_size)||0,cloud:true,path:x.object_path})));
+   const local=files.filter(x=>!x.cloud);
+   files=[...cloud,...local];renderMedia();
+ }
+
+ async function syncSavedMedia(){
+   if(!cloudSession||!user)return;
+   const rows=await api('/rest/v1/media_saves?select=media_id,media_items(id,owner_id,object_path,file_name,content_type,byte_size,created_at)&user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&order=created_at.desc');
+   for(const row of rows||[]){
+     const m=row.media_items;if(!m)continue;
+     const url=await signedUrl(m.object_path);
+     const existing=files.find(x=>x.id===m.id);
+     if(existing){existing.savedCloud=true;existing.url=url}
+     else files.push({id:m.id,owner_id:m.owner_id,name:m.file_name,type:m.content_type,url,size:Number(m.byte_size)||0,cloud:true,path:m.object_path,savedCloud:true});
+   }
+   renderMedia();
+ }
+
+ async function cloudEnter(session){
+   setSession(session);
+   const meta=session.user.user_metadata||{};
+   let p={display_name:meta.display_name||meta.name||'',username:meta.username||((session.user.email||'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,22)||'user_'+session.user.id.slice(0,8))};
+   try{p=await profileFor(session.user)}catch(err){console.warn('PingBox profile sync deferred:',err)}
+   user={id:session.user.id,name:p.display_name||session.user.email||'PingBox user',handle:p.username,email:session.user.email||''};
+   localStorage.setItem('pb_user',JSON.stringify(user));
+   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+   load();updateUser();renderGroups();renderMessages();showView('storage');
+   // A transient data/API failure must never invalidate a verified login.
+   const syncTasks=[
+     ['media',()=>syncCloudMedia()],
+     ['saved media',()=>syncSavedMedia()],
+     ['conversations',()=>refreshConversationList()]
+   ];
+   for(const [label,run] of syncTasks){
+     try{await run()}catch(err){console.warn('PingBox '+label+' sync deferred:',err);cloudError(new Error('Signed in, but '+label+' could not refresh. Check your connection and try again.'))}
+   }
+   const pendingShare=localStorage.getItem('pb_pending_share_token');
+   if(pendingShare&&window.__pbOpenSharedVault){await window.__pbOpenSharedVault(pendingShare)}else{toast('Signed in to PingBox cloud.');}
+ }
+ let otpFlow=null,otpEmail='',otpSignupSession=null,otpRecoverySession=null;
+ function showOtp(flow,email){
+   otpFlow=flow;otpEmail=email;$('signinForm').classList.add('hidden');$('signupForm').classList.add('hidden');$('otpPanel').classList.remove('hidden');
+   $('otpCode').value='';$('otpNewPasswordWrap').classList.toggle('hidden',flow!=='recovery-verified');
+   $('verifyOtpBtn').textContent=flow==='recovery-verified'?'Save new password':'Verify 6-digit code';
+   $('authTitle').textContent=flow==='signup'?'Verify your email':'Reset your password';
+   $('authDesc').textContent='Enter the 6-digit code sent to '+email+'.';
+ }
+ function hideOtp(){otpFlow=null;$('otpPanel').classList.add('hidden');authTab(false)}
+ $('signinForm').onsubmit=async e=>{
+   e.preventDefault();if(cloudBusy)return;
+   const email=$('loginId').value.trim(),password=$('loginPw').value;
+   if(!email.includes('@')){toast('Sign in with your account email address.');return}
+   setAuthBusy(true);
+   try{const s=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password})});await cloudEnter(s)}
+   catch(err){cloudError(err)}finally{setAuthBusy(false)}
+ };
+ $('signupForm').onsubmit=async e=>{
+   e.preventDefault();if(cloudBusy)return;
+   const name=$('newName').value.trim(),handle=$('newHandle').value.trim().replace(/^@/,'').toLowerCase(),email=$('newEmail').value.trim(),password=$('newPw').value;
+   if(!/^[a-z0-9_.]{3,30}$/.test(handle)){toast('Username must be 3–30 characters: letters, numbers, . or _.');return}
+   setAuthBusy(true);
+   try{
+     const s=await api('/auth/v1/signup',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password,data:{username:handle,display_name:name}})});
+     if(s.access_token&&s.user){await cloudEnter(s)}
+     else{showOtp('signup',email);toast('Enter the 6-digit code sent to your email.')}
+   }catch(err){cloudError(err)}finally{setAuthBusy(false)}
+ };
+ $('forgot').onclick=async()=>{
+   const email=$('loginId').value.trim();if(!email.includes('@')){toast('Enter your account email first.');return}
+   try{await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email})});showOtp('recovery',email);toast('A password reset code has been sent.')}
+   catch(err){cloudError(err)}
+ };
+ $('verifyOtpBtn').onclick=async()=>{
+   const token=$('otpCode').value.trim();
+   if(otpFlow==='recovery-verified'){
+     const password=$('otpNewPassword').value;if(password.length<6){toast('Choose a password with at least 6 characters.');return}
+     try{await api('/auth/v1/user',{method:'PUT',headers:{Authorization:'Bearer '+otpRecoverySession.access_token},body:JSON.stringify({password})});toast('Password updated. Sign in with your new password.');hideOtp()}
+     catch(err){cloudError(err)}return;
+   }
+   if(!/^\d{6}$/.test(token)){toast('Enter the 6-digit code from your email.');return}
+   try{
+     const v=await api('/auth/v1/verify',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({type:otpFlow==='signup'?'signup':'recovery',email:otpEmail,token})});
+     if(otpFlow==='signup'){if(v.access_token&&v.user)await cloudEnter(v);else toast('Email verified. You can now sign in.')}
+     else{otpRecoverySession=v;showOtp('recovery-verified',otpEmail);toast('Code verified. Choose a new password.')}
+   }catch(err){cloudError(err)}
+ };
+ $('resendOtpBtn').onclick=async()=>{
+   try{
+     if(otpFlow==='signup')await api('/auth/v1/resend',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({type:'signup',email:otpEmail})});
+     else if(otpFlow==='recovery')await api('/auth/v1/recover',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email:otpEmail})});
+     else{toast('Verify the current reset code first.');return}
+     toast('A new code has been requested. Check your email.');
+   }catch(err){cloudError(err)}
+ };
+ $('backOtpBtn').onclick=hideOtp;
+ $('saveProfile').onclick=async()=>{
+   if(!cloudSession||!cloudSession.user){toast('Sign in to update your profile.');return}
+   const name=$('profileName').value.trim(),handle=$('profileHandle').value.trim().replace(/^@/,'').toLowerCase();
+   if(!name||! /^[a-z0-9_.]{3,30}$/.test(handle)){toast('Enter a display name and a valid 3–30 character username.');return}
+   const button=$('saveProfile');button.disabled=true;
+   try{
+     const rows=await api('/rest/v1/profiles?id=eq.'+encodeURIComponent(cloudSession.user.id),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({display_name:name,username:handle})});
+     if(!rows||!rows.length)throw new Error('Profile was not updated. Check that the username is available.');
+     user={...user,name,handle};localStorage.setItem('pb_user',JSON.stringify(user));updateUser();toast('Profile updated in PingBox cloud.');
+   }catch(e){cloudError(e)}finally{button.disabled=false}
+ };
+
+ $('logout').onclick=async()=>{
+   try{if(cloudSession)await api('/auth/v1/logout',{method:'POST'})}catch(_){}
+   localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');cloudSession=null;user=null;files=[];$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false);
+ };
+ $('fileInput').onchange=async e=>{
+   const picked=Array.from(e.target.files||[]);e.target.value='';
+   if(!picked.length)return;
+   if(!document.getElementById('storage').classList.contains('active')){toast('Uploads are only available in your own storage.');return}
+   if(!cloudSession||!cloudSession.user||!cloudSession.user.id){toast('Sign in to your cloud account before uploading.');return}
+   let count=0;
+   const allowedTypes=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','audio/mpeg','audio/mp4','audio/wav'];
+   for(const f of picked){
+     if(!allowedTypes.includes(String(f.type||'').toLowerCase())){toast(f.name+': this file format is not supported by PingBox cloud.');continue}
+     if(f.size>524288000){toast(f.name+': maximum upload size is 500 MB.');continue}
+     try{
+       await window.refreshSessionIfNeeded();
+       const ext=(f.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'').slice(0,10);
+       const path=cloudSession.user.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
+       const res=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+       if(!res.ok){const t=await res.text();throw new Error(t||'Upload failed ('+res.status+')')}
+       try{
+          await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:cloudSession.user.id,object_path:path,file_name:f.name,content_type:f.type,byte_size:f.size})});
+        }catch(metadataError){
+          try{await api('/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(_){}
+          throw metadataError;
+        }
+        count++;
+     }catch(err){cloudError(err)}
+   }
+   await syncCloudMedia();if(count)toast(count+' item(s) uploaded securely to PingBox cloud.');
+ };
+ if(cloudSession&&cloudSession.refresh_token){
+   $('auth').classList.add('hidden');$('app').classList.add('hidden');
+   (async()=>{try{
+     await window.pbRefreshSessionIfNeeded();
+     if(!cloudSession||!cloudSession.access_token)throw new Error('No active PingBox session. Please sign in again.');
+     const fresh=await api('/auth/v1/user',{headers:{Authorization:'Bearer '+cloudSession.access_token}});
+     cloudSession.user=fresh;setSession(cloudSession);await cloudEnter(cloudSession);
+   }catch(error){
+     const message=String(error&&error.message||'');
+     const definitelyInvalid=/\b(401|403)\b|invalid_grant|refresh token.*(invalid|expired)|session expired/i.test(message);
+     if(definitelyInvalid){
+       localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
+       cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+       toast('Session ended. Please sign in again.');
+     }else{
+       // Keep the saved session during offline/5xx failures; never log users out for a temporary outage.
+       const savedUser=cloudSession&&cloudSession.user||{};
+       const meta=savedUser.user_metadata||{};
+       const email=savedUser.email||'';
+       user={id:savedUser.id,name:meta.display_name||meta.name||email||'PingBox user',handle:meta.username||email.split('@')[0]||'user',email};
+       localStorage.setItem('pb_user',JSON.stringify(user));
+       $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+       load();updateUser();renderGroups();renderMessages();showView('storage');
+       cloudError(new Error('Connection issue. Your PingBox login is saved; reconnect to refresh your cloud data.'));
+     }
+   }})();
+ }else{
+   localStorage.removeItem('pb_cloud_session');localStorage.removeItem('pb_user');
+   cloudSession=null;user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');
+ }
+
+ // Cloud conversations: direct messages are stored in Supabase and visible to conversation members only.
+ let cloudConversationId=null, cloudPeer=null, cloudPoll=null, cloudPeople=[];
+ let realtimeClient=null,chatChannel=null,typingTimeout=null,typingLastSent=0,typingPeer=false;
+ function connectChatRealtime(conversationId){
+   if(chatChannel&&realtimeClient){realtimeClient.removeChannel(chatChannel).catch(()=>{});chatChannel=null}
+   if(!window.supabase||!window.supabase.createClient){$('chatLiveStatus').textContent='Live updates unavailable';return}
+   if(!realtimeClient)realtimeClient=window.supabase.createClient(PB_URL,PB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   realtimeClient.realtime.setAuth(cloudSession.access_token);
+   const channel=realtimeClient.channel('pingbox-chat-'+conversationId,{config:{presence:{key:cloudSession.user.id},broadcast:{self:false}}});
+   channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+     cloudRenderMessages().catch(()=>{});
+     if(payload.new&&payload.new.sender_id!==cloudSession.user.id)markMessagesRead([payload.new.id]).catch(()=>{});
+   }).on('presence',{event:'sync'},()=>{
+     const state=channel.presenceState();const online=Object.keys(state).some(k=>k!==cloudSession.user.id&&state[k]&&state[k].length);
+     $('chatLiveStatus').textContent=typingPeer?'Typing…':(online?'Online':'Offline');
+   }).on('broadcast',{event:'typing'},payload=>{
+     if(payload.payload&&payload.payload.user_id!==cloudSession.user.id){
+       typingPeer=!!payload.payload.typing;$('chatLiveStatus').textContent=typingPeer?'Typing…':'Online';
+       clearTimeout(typingTimeout);if(typingPeer)typingTimeout=setTimeout(()=>{typingPeer=false;$('chatLiveStatus').textContent='Online'},2200);
+     }
+   }).subscribe(async status=>{
+     if(status==='SUBSCRIBED'){
+       try{await channel.track({user_id:cloudSession.user.id,online_at:new Date().toISOString()});$('chatLiveStatus').textContent='Online'}catch(_){}
+     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')$('chatLiveStatus').textContent='Reconnecting…';
+   });
+   chatChannel=channel;
+ }
+ async function markMessagesRead(ids){
+   if(!ids||!ids.length||!cloudSession||!cloudSession.user)return;
+   const inList=ids.join(',');
+   await api('/rest/v1/chat_message_receipts?message_id=in.('+inList+')&user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({delivered_at:new Date().toISOString(),read_at:new Date().toISOString()})});
+ }
+ const cloudEscape=s=>String(s||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ async function cloudFindPeople(q){
+   if(!cloudSession||!q)return [];
+   const term=encodeURIComponent(q.replace(/^@/,''));
+   return await api('/rest/v1/profiles?select=id,username,display_name&or=(username.ilike.*'+term+'*,display_name.ilike.*'+term+'*)&id=neq.'+cloudSession.user.id+'&order=username.asc&limit=20');
+ }
+ async function cloudOpenPeer(p){
+   cloudPeer=p;
+   const own=await api('/rest/v1/conversation_members?select=conversation_id&user_id=eq.'+cloudSession.user.id);
+   let found=null;
+   for(const row of own){
+     const convs=await api('/rest/v1/conversations?select=id,kind&id=eq.'+row.conversation_id+'&kind=eq.direct');
+     if(!convs.length)continue;
+     const members=await api('/rest/v1/conversation_members?select=user_id&conversation_id=eq.'+row.conversation_id);
+     if(members.some(x=>x.user_id===p.id)){found=convs[0];break}
+   }
+   if(!found){
+     const created=await api('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'direct',created_by:cloudSession.user.id})});
+     found=created[0];
+     await api('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{conversation_id:found.id,user_id:cloudSession.user.id},{conversation_id:found.id,user_id:p.id}])});
+   }
+   cloudConversationId=found.id;
+   connectChatRealtime(cloudConversationId);
+   $('chatPeerName').textContent=p.display_name||p.username;
+   $('chatPeerHandle').textContent='@'+p.username+' · Cloud conversation';
+   $('chatAvatar').textContent=initials(p.display_name||p.username);
+   $('messageInput').disabled=false;$('sendMessage').disabled=false;
+   $('messageInput').placeholder='Message @'+p.username+'…';
+   await cloudRenderMessages();
+    await refreshConversationList();
+   if(cloudPoll)clearInterval(cloudPoll);
+   const pollingConversation=cloudConversationId;
+   cloudPoll=setInterval(()=>{
+     if(cloudConversationId===pollingConversation&&cloudSession&&$('chat').classList.contains('active'))cloudRenderMessages().catch(()=>{});
+   },8000);
+ }
+ async function cloudRenderMessages(){
+   if(!cloudConversationId)return;
+   const rows=await api('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=300');
+   const incoming=rows.filter(m=>m.sender_id!==cloudSession.user.id).map(m=>m.id);
+   if(incoming.length)await markMessagesRead(incoming).catch(()=>{});
+   const outgoing=rows.filter(m=>m.sender_id===cloudSession.user.id).map(m=>m.id);
+   let receiptMap={};
+   if(outgoing.length){
+     const receipts=await api('/rest/v1/chat_message_receipts?select=message_id,delivered_at,read_at&message_id=in.('+outgoing.join(',')+')&user_id=neq.'+encodeURIComponent(cloudSession.user.id));
+     for(const receipt of receipts||[]){const prev=receiptMap[receipt.message_id]||{delivered:false,read:false};prev.delivered=prev.delivered||!!receipt.delivered_at;prev.read=prev.read||!!receipt.read_at;receiptMap[receipt.message_id]=prev}
+   }
+   $('messages').innerHTML=rows.map(m=>{const status=receiptMap[m.id];const receipt=m.sender_id===cloudSession.user.id?'<small style="display:block;text-align:right;color:var(--muted)">'+(status&&status.read?'Seen':status&&status.delivered?'Delivered':'Sent')+'</small>':'';return '<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudEscape(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small>'+receipt+'</div>'}).join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
+   $('messages').scrollTop=$('messages').scrollHeight;
+ }
+  async function refreshConversationList(){
+    if(!cloudSession||!cloudSession.user)return;
+    const memberships=await api('/rest/v1/conversation_members?select=conversation_id,joined_at&user_id=eq.'+cloudSession.user.id+'&order=joined_at.desc&limit=50');
+    const conversations=[];
+    for(const row of memberships||[]){
+      const found=await api('/rest/v1/conversations?select=id,kind&id=eq.'+row.conversation_id+'&kind=eq.direct');
+      if(!found.length)continue;
+      const members=await api('/rest/v1/conversation_members?select=user_id&conversation_id=eq.'+row.conversation_id);
+      const peerId=(members||[]).map(x=>x.user_id).find(id=>id!==cloudSession.user.id);
+      if(!peerId)continue;
+      const people=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+peerId);
+      if(people[0])conversations.push({conversationId:row.conversation_id,peer:people[0]});
+    }
+    $('conversationCount').textContent=conversations.length;
+    $('conversationList').innerHTML=conversations.map((item,i)=>'<button class="person-row '+(cloudConversationId===item.conversationId?'selected':'')+'" data-cloud-conversation="'+i+'"><span class="avatar">'+cloudEscape(initials(item.peer.display_name||item.peer.username))+'</span><span><b>'+cloudEscape(item.peer.display_name||item.peer.username)+'</b><small>@'+cloudEscape(item.peer.username)+'</small></span></button>').join('')||'<div class="person-empty">Your conversations will appear here.</div>';
+    $('conversationList').querySelectorAll('[data-cloud-conversation]').forEach(b=>b.onclick=()=>cloudOpenPeer(conversations[Number(b.dataset.cloudConversation)].peer).catch(cloudError));
+  }
+  const baseCloudRenderMessages=cloudRenderMessages;
+  cloudRenderMessages=async()=>{
+    await baseCloudRenderMessages();
+    if(!cloudConversationId)return;
+    const shared=await api('/rest/v1/group_media?select=id,created_at,shared_by,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=200');
+    const items=await Promise.all((shared||[]).filter(x=>x.media_items).map(async x=>{
+      const m=x.media_items,url=await signedUrl(m.object_path),type=String(m.content_type||'');
+      const preview=type.startsWith('image/')?'<img src="'+cloudEscape(url)+'" alt="'+cloudEscape(m.file_name)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':type.startsWith('video/')?'<video src="'+cloudEscape(url)+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:9px"></video>':type.startsWith('audio/')?'<audio src="'+cloudEscape(url)+'" controls style="width:100%"></audio>':'<span>File attachment</span>';
+      const mediaId=cloudEscape(m.id);
+      return '<div class="bubble '+(x.shared_by===cloudSession.user.id?'mine':'')+'"><b>'+(x.shared_by===cloudSession.user.id?'You':'Shared media')+'</b><p>📎 '+cloudEscape(m.file_name)+'</p><button type="button" class="chat-media-open" data-chat-media-id="'+mediaId+'" style="display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer">'+preview+'</button><small>'+new Date(x.created_at).toLocaleString()+'</small></div>';
+    }));
+    if(items.length)$('messages').insertAdjacentHTML('beforeend',items.join(''));
+    $('messages').querySelectorAll('[data-chat-media-id]').forEach(btn=>btn.onclick=async()=>{
+      const id=btn.dataset.chatMediaId;
+      try{
+        const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size&id=eq.'+encodeURIComponent(id));
+        const m=rows&&rows[0];if(!m)throw new Error('This shared file is no longer available to your account.');
+        const url=await signedUrl(m.object_path);
+        let item=files.find(f=>f.id===m.id);
+        if(!item){item={id:m.id,owner_id:m.owner_id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}
+        else item.url=url;
+        openMedia(item.id);
+      }catch(err){cloudError(err)}
+    });
+    $('messages').scrollTop=$('messages').scrollHeight;
+  };
+  $('shareChatMedia').onclick=async()=>{
+    if(!activeMedia||!cloudConversationId){toast('Open a cloud conversation before sharing media.');return}
+    try{
+      const current=window.pbEnsureSession?await window.pbEnsureSession():null;
+      if(!current||!current.user||!current.user.id){toast('Sign in to your PingBox cloud account first.');return}
+      if(!activeMedia.cloud||activeMedia.owner_id!==current.user.id){toast('Only media from your own vault can be shared.');return}
+      const item=activeMedia;
+      await api('/rest/v1/group_media?on_conflict=conversation_id,media_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,media_id:item.id,shared_by:current.user.id})});
+      closeMedia();await cloudRenderMessages();toast('Shared '+item.name+' to this conversation.');
+    }catch(e){cloudError(e)}
+  };
+
+ const oldPeopleInput=$('peopleSearch').oninput;
+ $('peopleSearch').oninput=async()=>{
+   const q=$('peopleSearch').value.trim();
+   if(!q){$('peopleResults').innerHTML='<div class="person-empty">Search PingBox usernames to find people across devices.</div>';return}
+   try{
+     const rows=await cloudFindPeople(q);
+     cloudPeople=rows;
+     $('peopleResults').innerHTML=rows.length?rows.map((p,i)=>'<button class="person-row" data-cloud-person="'+i+'"><span class="avatar">'+cloudEscape(initials(p.display_name||p.username))+'</span><span><b>'+cloudEscape(p.display_name||p.username)+'</b><small>@'+cloudEscape(p.username)+'</small></span></button>').join(''):'<div class="person-empty">No PingBox users found.</div>';
+     document.querySelectorAll('[data-cloud-person]').forEach(b=>b.onclick=()=>cloudOpenPeer(cloudPeople[Number(b.dataset.cloudPerson)]).catch(cloudError));
+   }catch(e){cloudError(e)}
+ };
+ let cloudSendingMessage=false;
+ $('messageInput').addEventListener('input',()=>{
+   if(!chatChannel||!realtimeClient||!cloudSession)return;
+   const now=Date.now();if(now-typingLastSent<700)return;typingLastSent=now;
+   chatChannel.send({type:'broadcast',event:'typing',payload:{user_id:cloudSession.user.id,typing:true}});
+   clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>{if(chatChannel)chatChannel.send({type:'broadcast',event:'typing',payload:{user_id:cloudSession.user.id,typing:false}})},1400);
+ });
+ $('chatForm').onsubmit=async e=>{
+   e.preventDefault();
+   const input=$('messageInput'),button=$('sendMessage'),body=input.value.trim();
+   if(!body||!cloudConversationId||!cloudSession||cloudSendingMessage)return;
+   if(body.length>10000){cloudError(new Error('Messages can contain up to 10,000 characters.'));return}
+   cloudSendingMessage=true;button.disabled=true;input.disabled=true;
+   try{
+     await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,sender_id:cloudSession.user.id,body})});
+     input.value='';await cloudRenderMessages();
+   }catch(err){cloudError(err)}finally{cloudSendingMessage=false;button.disabled=false;input.disabled=false;input.focus()}
+ };
+
+ // Android may throttle WebView timers while PingBox is backgrounded.
+ // Revalidate the session and restore the active conversation on foreground return.
+ let resumeRecovery=null;
+ async function recoverCloudAfterResume(){
+   if(!cloudSession||!cloudSession.refresh_token)return;
+   if(resumeRecovery)return resumeRecovery;
+   resumeRecovery=(async()=>{
+     await window.pbRefreshSessionIfNeeded();
+     if(!cloudSession||!cloudSession.access_token)throw new Error('Your PingBox session has expired. Please sign in again.');
+     if(realtimeClient&&realtimeClient.realtime)realtimeClient.realtime.setAuth(cloudSession.access_token);
+     await refreshConversationList();
+     if(cloudConversationId&&$('chat').classList.contains('active'))await cloudRenderMessages();
+   })();
+   try{await resumeRecovery}
+   catch(err){cloudError(err)}
+   finally{resumeRecovery=null}
+ }
+ window.addEventListener('focus',recoverCloudAfterResume);
+ window.addEventListener('pageshow',recoverCloudAfterResume);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverCloudAfterResume()});
+
+
+})();
+</script>
+
+
+<style>
+.group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 14px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}.group-cloud-member-list{display:grid;gap:7px;margin:10px 0 18px}.group-cloud-member{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.group-cloud-member .member-meta{flex:1;min-width:0}.group-cloud-member small{display:block;color:var(--muted);font-size:10px}.group-cloud-member-actions{display:flex;gap:5px;flex-wrap:wrap}.group-cloud-member-actions .btn{padding:6px 8px;font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
+</style>
+<div id="groupCloudInvites" class="group-invites"></div>
+<div id="groupCloudWorkspace" class="tile group-cloud-workspace">
+ <div class="group-cloud-head"><div><div class="eyebrow">GROUP SPACE</div><h3 id="groupCloudTitle">Group</h3></div><div class="group-actions" style="margin:0"><button id="groupCloudInvite" class="btn ghost">＋ Invite</button><button id="groupCloudRename" class="btn ghost">Rename</button><button id="groupCloudDelete" class="btn ghost">Delete group</button><button id="groupCloudClose" class="btn ghost">Close</button></div></div>
+ <div id="groupCloudMembers" class="group-cloud-members"></div>
+ <div id="groupCloudMemberList" class="group-cloud-member-list"></div>
+ <div class="section-head"><h3>Group conversation</h3><span>Synced across devices</span></div>
+ <div id="groupCloudMessages" class="group-cloud-messages"></div>
+ <form id="groupCloudForm" class="group-cloud-compose"><input id="groupCloudInput" class="field" placeholder="Message your group…" autocomplete="off" required><button class="btn">Send ↗</button></form>
+ <div class="section-head" style="margin-top:20px"><h3>Shared group media</h3><span id="groupCloudMediaCount">0 items</span></div>
+ <div id="groupCloudMedia" class="group-cloud-media"></div>
+ <div id="groupCloudMediaEmpty" class="empty" style="padding:20px">No media shared to this group yet. Share an item from your vault.</div>
+</div>
+<script>
+/* Cloud groups, invitations, group chat and group media. */
+(function(){
+ const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const BUCKET='pingbox-media';
+ let session=null, active=null, poll=null, groupRows=[];
+ try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const current=()=>session&&session.user&&session.access_token;
+ async function req(path,opts={}){
+  if(window.pbEnsureSession)session=await window.pbEnsureSession();else{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}}
+  if(!current())throw new Error('Sign in to your PingBox cloud account first.');
+  const r=await fetch(URL_BASE+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
+  const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch(_){d=t}
+  if(!r.ok)throw new Error(d&&(d.message||d.msg||d.details||d.error_description)||('Cloud request failed ('+r.status+')'));
+  return d;
+ }
+ function notify(e){toast(e&&e.message?e.message:'Group cloud request failed.')}
+ async function getGroups(){
+  if(!current())return [];
+  const rows=await req('/rest/v1/conversations?select=id,title,created_at,created_by,conversation_members(user_id,role)&kind=eq.group&order=created_at.desc');
+  return rows||[];
+ }
+ async function getProfiles(ids){
+  if(!ids.length)return [];
+  return req('/rest/v1/profiles?select=id,username,display_name&id=in.('+ids.join(',')+')');
+ }
+ async function inviteRows(){
+  const rows=await req('/rest/v1/group_invites?select=id,conversation_id,group_name,created_at,inviter_id&invitee_id=eq.'+session.user.id+'&status=eq.pending&order=created_at.desc');
+  return rows||[];
+ }
+ async function refreshGroups(){
+  if(!current())return;
+  groupRows=await getGroups();
+  const invites=await inviteRows();
+  const inviteBox=$('groupCloudInvites');
+  inviteBox.innerHTML=invites.length?'<div class="section-head"><h3>Group invitations</h3><span>'+invites.length+' pending</span></div>'+invites.map((v,i)=>'<div class="group-invite-row"><div><b>'+esc(v.group_name)+'</b><small>Invitation to join a PingBox group</small></div><div class="group-actions" style="margin:0"><button class="btn" data-accept-invite="'+i+'">Accept</button><button class="btn ghost" data-decline-invite="'+i+'">Decline</button></div></div>').join(''):'';
+  inviteBox.querySelectorAll('[data-accept-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.acceptInvite)];b.disabled=true;try{await req('/rest/v1/rpc/respond_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_invite_id:v.id,p_accept:true})});toast('You joined '+v.group_name);await refreshGroups()}catch(e){b.disabled=false;notify(e)}});
+  inviteBox.querySelectorAll('[data-decline-invite]').forEach(b=>b.onclick=async()=>{const v=invites[Number(b.dataset.declineInvite)];b.disabled=true;try{await req('/rest/v1/rpc/respond_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_invite_id:v.id,p_accept:false})});toast('Invitation declined.');await refreshGroups()}catch(e){b.disabled=false;notify(e)}});
+  const cards=await Promise.all(groupRows.map(async g=>{
+   const ids=(g.conversation_members||[]).map(m=>m.user_id);
+   const people=await getProfiles(ids);
+   const names=people.map(p=>'@'+p.username);
+   return '<article class="tile group-card"><div class="group-symbol">◉</div><h3>'+esc(g.title||'Untitled group')+'</h3><p>Created '+new Date(g.created_at).toLocaleDateString()+'</p><div class="member-line">'+ids.length+' member(s) · '+esc((g.conversation_members||[]).map(m=>m.role||'member').filter((v,i,a)=>a.indexOf(v)===i).join(' / '))+' · '+esc(names.join(', '))+'</div><div class="group-actions"><button class="btn" data-open-cloud-group="'+esc(g.id)+'">Open group</button><button class="btn ghost" data-invite-cloud-group="'+esc(g.id)+'">＋ Invite</button></div></article>';
+  }));
+  $('groupsList').innerHTML=cards.join('');
+  $('emptyGroups').classList.toggle('hidden',groupRows.length>0);
+  $('groupCount').textContent=groupRows.length;
+  $('groupsList').querySelectorAll('[data-open-cloud-group]').forEach(b=>b.onclick=()=>openGroup(b.dataset.openCloudGroup).catch(notify));
+  $('groupsList').querySelectorAll('[data-invite-cloud-group]').forEach(b=>b.onclick=()=>inviteTo(b.dataset.inviteCloudGroup).catch(notify));
+ }
+ async function createGroup(){
+  const title=prompt('Name your new group');if(!title||!title.trim())return;
+  try{
+   const made=await req('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'group',title:title.trim(),created_by:session.user.id})});
+   const g=made[0];
+   await req('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,user_id:session.user.id,role:'owner'})});
+   toast('Cloud group created. Invite people to join from their own devices.');
+   await refreshGroups();await openGroup(g.id);
+  }catch(e){notify(e)}
+ }
+ async function inviteTo(id){
+  const q=prompt('Enter the PingBox username to invite (without or with @).');if(!q||!q.trim())return;
+  try{
+   const term=encodeURIComponent(q.trim().replace(/^@/,''));
+   const found=await req('/rest/v1/profiles?select=id,username,display_name&username=ilike.'+term+'&limit=1');
+   if(!found.length){toast('No PingBox account found with that username.');return}
+   const p=found[0];if(p.id===session.user.id){toast('You are already in this group.');return}
+   const g=groupRows.find(x=>x.id===id);if(!g)return;
+   if((g.conversation_members||[]).some(m=>m.user_id===p.id)){toast('That user is already a member.');return}
+   await req('/rest/v1/rpc/send_group_invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_conversation_id:id,p_invitee_id:p.id,p_group_name:g.title||'PingBox group'})});
+   toast('Invitation sent to @'+p.username+'. They will see it on their device.');
+  }catch(e){notify(e)}
+ }
+ async function renderGroupMembers(g){
+  if(!g||!g.id)return;
+  const id=g.id;
+  const members=g.conversation_members||[];
+  const people=await getProfiles(members.map(m=>m.user_id));
+  const byId={};people.forEach(p=>byId[p.id]=p);
+  const mine=members.find(m=>m.user_id===session.user.id);
+  const canManage=!!mine&&['owner','admin'].includes(mine.role);
+  const isOwner=!!mine&&mine.role==='owner';
+  $('groupCloudMemberList').innerHTML='<div class="section-head"><h3>Members</h3><span>'+members.length+' people</span></div>'+members.map(m=>{
+   const p=byId[m.user_id]||{},label=p.display_name||p.username||'PingBox member';
+   let actions='';
+   if(m.user_id===session.user.id&&m.role!=='owner')actions='<button class="btn ghost" data-group-leave="1">Leave</button>';
+   else if(canManage&&m.role!=='owner'){
+     if(isOwner)actions+='<button class="btn ghost" data-group-role="'+esc(m.user_id)+'" data-next-role="'+(m.role==='admin'?'member':'admin')+'">'+(m.role==='admin'?'Make member':'Make admin')+'</button>';
+     if(isOwner)actions+='<button class="btn ghost" data-group-transfer="'+esc(m.user_id)+'">Make owner</button>';
+     if(isOwner||m.role==='member')actions+='<button class="btn ghost" data-group-remove="'+esc(m.user_id)+'">Remove</button>';
+   }
+   return '<div class="group-cloud-member"><span class="avatar">'+esc((label.trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'P').toUpperCase())+'</span><span class="member-meta"><b>'+esc(label)+'</b><small>@'+esc(p.username||'member')+' · '+esc(m.role)+'</small></span><span class="group-cloud-member-actions">'+actions+'</span></div>';
+  }).join('');
+  $('groupCloudMemberList').querySelectorAll('[data-group-role]').forEach(btn=>btn.onclick=async()=>{
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(btn.dataset.groupRole),{method:'PATCH',body:JSON.stringify({role:btn.dataset.nextRole})});await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);toast('Member role updated.')}catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-transfer]').forEach(btn=>btn.onclick=async()=>{
+   const target=byId[btn.dataset.groupTransfer];
+   const label=target?.display_name||target?.username||'this member';
+   if(!confirm('Transfer group ownership to '+label+'? You will become an admin and cannot undo this unless the new owner transfers it back.'))return;
+   try{
+    await req('/rest/v1/rpc/transfer_group_ownership',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_conversation_id:id,p_new_owner:btn.dataset.groupTransfer})});
+    await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);
+    $('groupCloudMembers').textContent=(active.conversation_members||[]).length+' members · admin · cloud synced';
+    $('groupCloudDelete').style.display='none';
+    toast('Group ownership transferred.');
+   }catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-remove]').forEach(btn=>btn.onclick=async()=>{
+   if(!confirm('Remove this member from the group?'))return;
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(btn.dataset.groupRemove),{method:'DELETE'});await refreshGroups();active=groupRows.find(x=>x.id===id);await renderGroupMembers(active);toast('Member removed.')}catch(e){notify(e)}
+  });
+  $('groupCloudMemberList').querySelectorAll('[data-group-leave]').forEach(btn=>btn.onclick=async()=>{
+   if(!confirm('Leave this group?'))return;
+   try{await req('/rest/v1/conversation_members?conversation_id=eq.'+id+'&user_id=eq.'+encodeURIComponent(session.user.id),{method:'DELETE'});$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll);await refreshGroups();toast('You left the group.')}catch(e){notify(e)}
+  });
+ }
+ async function openGroup(id){
+  const g=groupRows.find(x=>x.id===id);if(!g)return;
+  active=g;
+  $('groupCloudWorkspace').classList.add('open');
+  $('groupCloudTitle').textContent=g.title||'Group';
+  const myMember=(g.conversation_members||[]).find(m=>m.user_id===session.user.id);
+  $('groupCloudMembers').textContent=(g.conversation_members||[]).length+' members · '+(myMember?.role||'member')+' · cloud synced';
+  await renderGroupMembers(g);
+  $('groupCloudInvite').style.display=myMember&&['owner','admin'].includes(myMember.role)?'':'none';
+  $('groupCloudRename').style.display=myMember&&['owner','admin'].includes(myMember.role)?'':'none';
+  $('groupCloudDelete').style.display=myMember&&myMember.role==='owner'?'':'none';
+  $('groupCloudRename').onclick=async()=>{
+   const title=prompt('Enter a new group name.',g.title||'');if(!title||!title.trim())return;
+   try{await req('/rest/v1/conversations?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({title:title.trim()})});await refreshGroups();active=groupRows.find(x=>x.id===id);$('groupCloudTitle').textContent=title.trim();toast('Group name updated.')}catch(e){notify(e)}
+  };
+  $('groupCloudDelete').onclick=async()=>{
+   if(!confirm('Permanently delete this group, its messages, invitations and shared-media links?'))return;
+   try{await req('/rest/v1/conversations?id=eq.'+id,{method:'DELETE'});$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll);await refreshGroups();toast('Group deleted.')}catch(e){notify(e)}
+  };
+  $('groupCloudInvite').onclick=()=>inviteTo(id).catch(notify);
+  await refreshGroupChat();
+  if(poll)clearInterval(poll);
+  poll=setInterval(()=>{if(active&&current())refreshGroupChat().catch(()=>{})},3500);
+  $('groupCloudWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ async function refreshGroupChat(){
+  if(!active)return;
+  const rows=await req('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+active.id+'&order=created_at.asc&limit=300');
+  const people=await getProfiles([...new Set(rows.map(x=>x.sender_id))]);
+  const map={};people.forEach(p=>map[p.id]=p.display_name||p.username);
+  $('groupCloudMessages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===session.user.id?'mine':'')+'"><b>'+esc(m.sender_id===session.user.id?'You':map[m.sender_id]||'Member')+'</b><p>'+esc(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="person-empty">Start the group conversation.</div>';
+  $('groupCloudMessages').scrollTop=$('groupCloudMessages').scrollHeight;
+  const media=await req('/rest/v1/group_media?select=id,created_at,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+active.id+'&order=created_at.desc');
+  const valid=media.filter(x=>x.media_items);
+  $('groupCloudMediaCount').textContent=valid.length+' items';
+  $('groupCloudMediaEmpty').classList.toggle('hidden',valid.length>0);
+  $('groupCloudMedia').innerHTML=await Promise.all(valid.map(async x=>{
+   const m=x.media_items;const sign=await req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})});
+   const url=sign.signedURL?(sign.signedURL.startsWith('http')?sign.signedURL:URL_BASE+sign.signedURL):URL_BASE+sign.signedUrl;
+   const preview=m.content_type.startsWith('image/')?'<img src="'+esc(url)+'" alt="">':m.content_type.startsWith('video/')?'<video src="'+esc(url)+'" muted playsinline></video>':'<div class="media-preview">♫</div>';
+   return '<button class="group-media-item" data-open-shared-media="'+esc(m.id)+'">'+preview+'<b>'+esc(m.file_name)+'</b><small>Shared group media</small></button>';
+  })).then(a=>a.join(''));
+  $('groupCloudMedia').querySelectorAll('[data-open-shared-media]').forEach(b=>b.onclick=()=>{const m=valid.find(x=>x.media_items.id===b.dataset.openSharedMedia)?.media_items;if(!m)return;req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})}).then(s=>{const url=s.signedURL?(s.signedURL.startsWith('http')?s.signedURL:URL_BASE+s.signedURL):URL_BASE+s.signedUrl;let item=files.find(f=>f.id===m.id);if(!item){item={id:m.id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}else item.url=url;openMedia(item.id)}).catch(notify)});
+ }
+ $('newGroup').onclick=()=>{if(!current()){toast('Sign in to create cloud groups.');return}createGroup()};
+ $('groupCloudClose').onclick=()=>{$('groupCloudWorkspace').classList.remove('open');active=null;if(poll)clearInterval(poll)};
+ let groupSendingMessage=false;
+ $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active||groupSendingMessage)return;const input=$('groupCloudInput'),body=input.value.trim();if(!body)return;if(body.length>10000){notify(new Error('Messages can contain up to 10,000 characters.'));return}const btn=$('groupCloudForm').querySelector('button');groupSendingMessage=true;btn.disabled=true;input.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body})});input.value='';await refreshGroupChat()}catch(err){notify(err)}finally{groupSendingMessage=false;btn.disabled=false;input.disabled=false;input.focus()}};
+ $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id||activeMedia.owner_id!==session.user.id){toast('Only media in your own cloud vault can be shared. Upload it first if needed.');return}await req('/rest/v1/group_media?on_conflict=conversation_id,media_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});const name=activeMedia.name;closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared '+name+' to '+g.title)}catch(e){notify(e)}};
+ const oldEnter=window.__pbCloudGroupEnter;
+ // The session is read from the same secure local session store used by the cloud login flow.
+ const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}return session};
+ const oldShow=showView;
+ showView=function(v){oldShow(v);if(v==='groups'){waitForSession();if(current())refreshGroups().catch(notify)}};
+
+ async function cloudMediaState(mediaId){
+   if(!session||!session.user)throw new Error('Sign in to use cloud likes and saves.');
+   const [likes,mine,saved]=await Promise.all([
+     req('/rest/v1/media_likes?select=user_id&media_id=eq.'+encodeURIComponent(mediaId)),
+     req('/rest/v1/media_likes?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(session.user.id)),
+     req('/rest/v1/media_saves?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(session.user.id))
+   ]);
+   return {likes:(likes||[]).length,liked:!!(mine&&mine.length),saved:!!(saved&&saved.length)};
+ }
+ async function toggleCloudRelation(table,mediaId){
+   if(!session||!session.user)throw new Error('Sign in to use cloud likes and saves.');
+   const userId=session.user.id;
+   const existing=await req('/rest/v1/'+table+'?select=media_id&media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(userId));
+   if(existing&&existing.length){
+     await req('/rest/v1/'+table+'?media_id=eq.'+encodeURIComponent(mediaId)+'&user_id=eq.'+encodeURIComponent(userId),{method:'DELETE'});
+   }else{
+     await req('/rest/v1/'+table,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({media_id:mediaId,user_id:userId})});
+   }
+   return cloudMediaState(mediaId);
+ }
+ window.pbCloudMediaState=cloudMediaState;
+ window.pbCloudToggleLike=id=>toggleCloudRelation('media_likes',id);
+ window.pbCloudToggleSave=id=>toggleCloudRelation('media_saves',id);
+ window.pbEnsureSession=async()=>{await window.refreshSessionIfNeeded();waitForSession();return session};
+ const notificationBell=$('notificationBell'),notificationPanel=$('notificationPanel');
+ let notificationBusy=false,notificationTimer=null;
+ function paintNotifications(rows){
+   const unread=(rows||[]).filter(x=>!x.read_at).length;
+   $('notificationBadge').textContent=unread>99?'99+':String(unread);
+   $('notificationBadge').classList.toggle('hidden',unread===0);
+   $('notificationList').innerHTML=rows&&rows.length?rows.map(n=>'<button type="button" class="notification-row '+(n.read_at?'read':'unread')+'" data-notification-id="'+n.id+'" data-notification-kind="'+n.kind+'" data-notification-conversation="'+(n.conversation_id||'')+'" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><span class="notification-dot"></span><span style="min-width:0;flex:1"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></span></button>').join(''):'<div class="notification-empty">You’re all caught up. New messages and group activity will appear here.</div>';
+   $('notificationList').querySelectorAll('[data-notification-id]').forEach(b=>b.onclick=async()=>{
+     const id=b.dataset.notificationId,kind=b.dataset.notificationKind;
+     try{await req('/rest/v1/notifications?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(session.user.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});await refreshNotifications()}
+     catch(e){notify(e)}
+     notificationPanel.classList.add('hidden');notificationBell.setAttribute('aria-expanded','false');
+     if(kind==='message')showView('chat');else showView('groups');
+   });
+ }
+ async function refreshNotifications(){
+   if(notificationBusy||!session||!session.user||!session.access_token)return;
+   notificationBusy=true;
+   try{const rows=await req('/rest/v1/notifications?select=id,kind,title,body,conversation_id,created_at,read_at&user_id=eq.'+encodeURIComponent(session.user.id)+'&order=created_at.desc&limit=40');paintNotifications(rows||[])}
+   catch(e){if(!notificationPanel.classList.contains('hidden'))$('notificationList').innerHTML='<div class="notification-empty">'+esc(e.message)+'</div>'}
+   finally{notificationBusy=false}
+ }
+ if(notificationBell)notificationBell.onclick=()=>{const open=notificationPanel.classList.contains('hidden');notificationPanel.classList.toggle('hidden',!open);notificationBell.setAttribute('aria-expanded',String(open));if(open)refreshNotifications()};
+ $('markAllNotifications').onclick=async()=>{if(!session||!session.user)return;try{await req('/rest/v1/notifications?user_id=eq.'+encodeURIComponent(session.user.id)+'&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});await refreshNotifications()}catch(e){notify(e)}};
+ document.addEventListener('click',e=>{if(notificationPanel&&!notificationPanel.classList.contains('hidden')&&!notificationPanel.contains(e.target)&&!notificationBell.contains(e.target)){notificationPanel.classList.add('hidden');notificationBell.setAttribute('aria-expanded','false')}});
+ if(session&&session.access_token)refreshNotifications();notificationTimer=setInterval(refreshNotifications,15000)
+ window.addEventListener('focus',refreshNotifications);
+ window.addEventListener('pingbox:viewchange',refreshNotifications);
+
+ const originalCloudLogout=$('logout').onclick;
+ $('logout').addEventListener('click',()=>{if(chatChannel&&realtimeClient)realtimeClient.removeChannel(chatChannel);chatChannel=null;if(realtimeClient)realtimeClient.removeAllChannels()});
+ $('logout').addEventListener('click',()=>{if(poll)clearInterval(poll);active=null;session=null});
+ if(current()){waitForSession();refreshGroups().catch(notify)}
+ window.addEventListener('focus',()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})});
+ setInterval(()=>{if(current()&&$('groups').classList.contains('active'))refreshGroups().catch(()=>{})},7000);
+})();
+</script>
+
+
+<script>
+/* PingBox public vault sharing: owners create/revoke links; visitors receive signed previews. */
+(function(){
+ const BASE='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const session=()=>{try{return JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){return null}};
+ async function shareRequest(path,opts={}){
+  let s=session();if(window.pbEnsureSession)s=await window.pbEnsureSession();if(!s||!s.access_token)throw new Error('Sign in to your cloud account to manage share links.');
+  const r=await fetch(BASE+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
+  const raw=await r.text();let d;try{d=raw?JSON.parse(raw):null}catch(_){d=raw}
+  if(!r.ok)throw new Error(d&&(d.message||d.details||d.hint)||('Share request failed ('+r.status+')'));
+  return d;
+ }
+ const shareUrl=token=>BASE+'/functions/v1/pingbox-public-share?token='+encodeURIComponent(token);
+ async function openSharedVault(token){
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token||''))throw new Error('This shared-vault link is invalid.');
+  const activeSession=window.pbEnsureSession?await window.pbEnsureSession():session();
+  if(!activeSession||!activeSession.access_token)throw new Error('Sign in to PingBox to open this shared vault.');
+  const r=await fetch(shareUrl(token)+'&format=json',{headers:{apikey:KEY,Authorization:'Bearer '+activeSession.access_token}});const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||data.message||'This shared vault is unavailable or has been revoked.');
+  const items=data.items||[];$('sharedVaultTitle').textContent='Shared storage';$('sharedVaultOwner').textContent='Vault shared with you';
+  $('sharedVaultGrid').innerHTML=items.map(item=>{const type=String(item.content_type||'');const preview=type.startsWith('image/')?'<img class="media-preview" src="'+esc(item.url)+'" alt="">':type.startsWith('video/')?'<video class="media-preview" src="'+esc(item.url)+'" controls playsinline></video>':type.startsWith('audio/')?'<audio src="'+esc(item.url)+'" controls style="width:100%;margin:35px 0"></audio>':'<div class="media-preview">FILE</div>';const action=data.can_download?'<a href="'+esc(item.url)+'" target="_blank" rel="noopener" style="display:inline-block;color:var(--accent);font-size:10px;margin-top:8px">Open / download</a>':'<small class="muted">View only</small>';return '<article class="media-card">'+preview+'<div class="media-name">'+esc(item.name)+'</div><div class="media-size">'+(Number(item.byte_size||0)/1048576).toFixed(1)+' MB</div>'+action+'</article>'}).join('');
+  $('sharedVaultEmpty').classList.toggle('hidden',items.length>0);localStorage.removeItem('pb_pending_share_token');showView('sharedVault');toast('Opened the shared vault.');
+ }
+ window.__pbOpenSharedVault=async token=>{try{await openSharedVault(token)}catch(e){showView('storage');toast(e.message)}};
+ window.addEventListener('pingbox:pending-share',event=>{const token=event.detail&&event.detail.token;if(!token)return;localStorage.setItem('pb_pending_share_token',token);const s=session();if(s&&s.access_token)window.__pbOpenSharedVault(token)});
+ if(localStorage.getItem('pb_pending_share_token')&&session()&&session().access_token)setTimeout(()=>window.__pbOpenSharedVault(localStorage.getItem('pb_pending_share_token')),500);
+ async function refreshShareList(){
+  const box=document.getElementById('vaultShareList');if(!box)return;
+  const s=session();if(!s||!s.access_token){box.innerHTML='<p class="muted" style="font-size:11px">Sign in to create and manage your share links.</p>';return}
+  try{
+   const rows=await shareRequest('/rest/v1/storage_shares?select=id,share_token,created_at,can_download,revoked_at,public_link&public_link=eq.true&order=created_at.desc');
+   const active=(rows||[]).filter(x=>!x.revoked_at);
+   box.innerHTML=active.length?'<div class="section-head"><h3>Active share links</h3><span>'+active.length+' active</span></div>'+active.map((x,i)=>'<div class="share-row"><div style="min-width:0;flex:1"><b>Vault link · '+new Date(x.created_at).toLocaleDateString()+'</b><small>'+(x.can_download?'Viewing and downloads enabled':'Viewing only')+'</small><div class="share-link">'+esc(shareUrl(x.share_token))+'</div></div><div style="display:flex;flex-direction:column;gap:6px"><button data-copy-vault="'+i+'">Copy</button><button data-revoke-vault="'+i+'">Revoke</button></div></div>').join(''):'<p class="muted" style="font-size:11px">No active share links yet.</p>';
+   box.querySelectorAll('[data-copy-vault]').forEach(b=>b.onclick=async()=>{const x=active[Number(b.dataset.copyVault)];try{await navigator.clipboard.writeText(shareUrl(x.share_token));toast('Share link copied.')}catch(_){prompt('Copy your share link:',shareUrl(x.share_token))}});
+   box.querySelectorAll('[data-revoke-vault]').forEach(b=>b.onclick=async()=>{const x=active[Number(b.dataset.revokeVault)];if(!confirm('Revoke this share link? Anyone using it will lose access after any already-issued preview links expire.'))return;try{await shareRequest('/rest/v1/storage_shares?id=eq.'+encodeURIComponent(x.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({revoked_at:new Date().toISOString()})});toast('Share link revoked.');await refreshShareList()}catch(e){toast(e.message)}});
+  }catch(e){box.innerHTML='<p class="muted" style="font-size:11px">'+esc(e.message)+'</p>'}
+ }
+ const create=document.getElementById('createVaultShare');
+ if(create)create.onclick=async()=>{
+  const s=session();if(!s||!s.access_token){toast('Sign in to your cloud account first.');return}
+  create.disabled=true;const status=document.getElementById('vaultShareStatus');status.textContent='Creating secure link…';
+  try{
+   const rows=await shareRequest('/rest/v1/storage_shares?select=id,share_token,created_at,can_download',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({owner_id:s.user.id,recipient_id:null,public_link:true,can_download:!!document.getElementById('shareVaultDownloads').checked})});
+   if(!rows||!rows[0]||!rows[0].share_token)throw new Error('The share link was not returned by the cloud service.');
+   const link=shareUrl(rows[0].share_token);status.innerHTML='Your vault link is ready. <a class="share-copy" href="'+esc(link)+'" target="_blank" rel="noopener">Open shared vault ↗</a>';
+   try{await navigator.clipboard.writeText(link);toast('Share link created and copied.')}catch(_){prompt('Copy your new share link:',link)}
+   await refreshShareList();
+  }catch(e){status.textContent=e.message;toast(e.message)}finally{create.disabled=false}
+ };
+ window.addEventListener('pingbox:viewchange',event=>{if(event.detail&&event.detail.view==='sharevault')refreshShareList()});
+ if(session()&&document.getElementById('sharevault')?.classList.contains('active'))refreshShareList();
+})();
 </script>
 
 </body></html>
