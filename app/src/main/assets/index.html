@@ -464,10 +464,23 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
     const shared=await api('/rest/v1/group_media?select=id,created_at,shared_by,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=200');
     const items=await Promise.all((shared||[]).filter(x=>x.media_items).map(async x=>{
       const m=x.media_items,url=await signedUrl(m.object_path),type=String(m.content_type||'');
-      const preview=type.startsWith('image/')?'<img src="'+cloudEscape(url)+'" alt="'+cloudEscape(m.file_name)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':type.startsWith('video/')?'<video src="'+cloudEscape(url)+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:9px"></video>':type.startsWith('audio/')?'<audio src="'+cloudEscape(url)+'" controls style="width:100%"></audio>':'<a href="'+cloudEscape(url)+'" target="_blank" rel="noopener">Open file</a>';
-      return '<div class="bubble '+(x.shared_by===cloudSession.user.id?'mine':'')+'"><b>'+(x.shared_by===cloudSession.user.id?'You':'Shared media')+'</b><p>📎 '+cloudEscape(m.file_name)+'</p>'+preview+'<small>'+new Date(x.created_at).toLocaleString()+'</small></div>';
+      const preview=type.startsWith('image/')?'<img src="'+cloudEscape(url)+'" alt="'+cloudEscape(m.file_name)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:9px">':type.startsWith('video/')?'<video src="'+cloudEscape(url)+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:9px"></video>':type.startsWith('audio/')?'<audio src="'+cloudEscape(url)+'" controls style="width:100%"></audio>':'<span>File attachment</span>';
+      const mediaId=cloudEscape(m.id);
+      return '<div class="bubble '+(x.shared_by===cloudSession.user.id?'mine':'')+'"><b>'+(x.shared_by===cloudSession.user.id?'You':'Shared media')+'</b><p>📎 '+cloudEscape(m.file_name)+'</p><button type="button" class="chat-media-open" data-chat-media-id="'+mediaId+'" style="display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer">'+preview+'</button><small>'+new Date(x.created_at).toLocaleString()+'</small></div>';
     }));
     if(items.length)$('messages').insertAdjacentHTML('beforeend',items.join(''));
+    $('messages').querySelectorAll('[data-chat-media-id]').forEach(btn=>btn.onclick=async()=>{
+      const id=btn.dataset.chatMediaId;
+      try{
+        const rows=await api('/rest/v1/media_items?select=id,owner_id,object_path,file_name,content_type,byte_size&id=eq.'+encodeURIComponent(id));
+        const m=rows&&rows[0];if(!m)throw new Error('This shared file is no longer available to your account.');
+        const url=await signedUrl(m.object_path);
+        let item=files.find(f=>f.id===m.id);
+        if(!item){item={id:m.id,owner_id:m.owner_id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}
+        else item.url=url;
+        openMedia(item.id);
+      }catch(err){cloudError(err)}
+    });
     $('messages').scrollTop=$('messages').scrollHeight;
   };
   $('shareChatMedia').onclick=async()=>{
