@@ -237,7 +237,8 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
    })();
    try{return await refreshInFlight}finally{refreshInFlight=null}
  }
- // Expose one stable session-refresh entry point for every embedded feature script.
+ // Publish legacy and namespaced globals for every inline feature script.
+ window.refreshSessionIfNeeded=refreshSessionIfNeeded;
  window.pbRefreshSessionIfNeeded=refreshSessionIfNeeded;
  async function api(path,opts={}){
    await window.pbRefreshSessionIfNeeded();
@@ -380,7 +381,7 @@ const originalShowView=showView;showView=function(v){originalShowView(v);if(v===
      if(!allowedTypes.includes(String(f.type||'').toLowerCase())){toast(f.name+': this file format is not supported by PingBox cloud.');continue}
      if(f.size>524288000){toast(f.name+': maximum upload size is 500 MB.');continue}
      try{
-       await refreshSessionIfNeeded();
+       await window.refreshSessionIfNeeded();
        const ext=(f.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'').slice(0,10);
        const path=cloudSession.user.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)+(ext?'.'+ext:'');
        const res=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'apikey':PB_KEY,'Authorization':'Bearer '+cloudSession.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
