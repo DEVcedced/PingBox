@@ -1,7 +1,6 @@
 package io.pingbox.app;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
 import android.net.Uri;
@@ -38,8 +37,8 @@ public class MainActivity extends Activity {
                 .build();
 
         web = new WebView(this);
-        // Keep the first native/WebView frame on-brand; never flash the default white WebView canvas.
-        web.setBackgroundColor(Color.rgb(16, 23, 19));
+        // Match the original light Android launch surface while the branded app view loads.
+        web.setBackgroundColor(Color.rgb(250, 250, 247));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
