@@ -12,10 +12,18 @@ android {
         versionName '1.0.1-debug'
     }
 
+    signingConfigs {
+        stableDebug {
+            storeFile rootProject.file('.github/debug-signing/pingbox-debug.keystore')
+            storePassword 'pingbox-debug-only'
+            keyAlias 'pingbox-debug'
+            keyPassword 'pingbox-debug-only'
+        }
+    }
+
     buildTypes {
         debug {
-            // Use Gradle's standard debug keystore; do not depend on a missing
-            // repository-specific keystore that causes install/signature failures.
+            signingConfig signingConfigs.stableDebug
         }
     }
 }
