@@ -47,9 +47,10 @@ create trigger guard_group_chat_message before insert or update on public.chat_m
 create or replace function private.notify_chat_message() returns trigger language plpgsql security definer set search_path='' as $$
 declare v_sender text; v_group text; v_kind text; v_preview text;
 begin
+ if new.attachment_group_media_id is not null then return new; end if;
  select coalesce(p.display_name,p.username,'Someone') into v_sender from public.profiles p where p.id=new.sender_id;
  select c.title,c.kind into v_group,v_kind from public.conversations c where c.id=new.conversation_id;
- v_preview:=case when new.attachment_group_media_id is not null then 'Shared an attachment' when new.reply_to_id is not null then 'Replied: '||left(new.body,150) else left(new.body,180) end;
+ v_preview:=case when new.reply_to_id is not null then 'Replied: '||left(new.body,150) else left(new.body,180) end;
  insert into public.notifications(user_id,actor_id,kind,title,body,conversation_id,entity_id)
  select cm.user_id,new.sender_id,'message',case when v_kind='group' then coalesce(v_sender,'Someone')||' · '||coalesce(v_group,'Group') else coalesce(v_sender,'Someone')||' sent you a message' end,v_preview,new.conversation_id,new.id
  from public.conversation_members cm where cm.conversation_id=new.conversation_id and cm.user_id<>new.sender_id;
