@@ -1,3 +1,4 @@
 <resources>
-    <color name="pingbox_icon_background">#12A39C</color>
+    <color name="pingbox_icon_background">#C8F169</color>
+    <color name="pingbox_window_background">#101713</color>
 </resources>
