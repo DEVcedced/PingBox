@@ -130,15 +130,14 @@ $$;
 revoke all on function public.pingbox_consume_share_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.pingbox_consume_share_rate_limit(text, integer, integer) to service_role;
 
-revoke all privileges on table public.media_items from public, anon, authenticated;
+revoke all privileges on table public.media_items from anon, authenticated;
 grant select, insert, delete on table public.media_items to authenticated;
 
-revoke all privileges on table public.storage_shares from public, anon, authenticated;
+revoke all privileges on table public.storage_shares from anon, authenticated;
 grant select, insert, update, delete on table public.storage_shares to authenticated;
 
-revoke all privileges on table storage.objects from public, anon, authenticated;
+revoke all privileges on table storage.objects from anon, authenticated;
 grant select, insert, delete on table storage.objects to authenticated;
 
-notify pgrst, 'reload schema';
 
 commit;
