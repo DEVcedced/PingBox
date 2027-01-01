@@ -177,8 +177,11 @@ jobs:
           name: PingBox Android Release APK ${{ github.run_number }}
           body_path: release-notes.md
           target_commitish: ${{ github.sha }}
+          # Never publish the debug APK as an official public release asset.
+          # Keep only the stable alias and versioned non-debuggable release APK.
           files: |
-            dist/*.apk
+            dist/app-release.apk
+            dist/PingBox-*-release.apk
           make_latest: true
           prerelease: false
           fail_on_unmatched_files: true
