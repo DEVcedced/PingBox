@@ -153,11 +153,10 @@ public class MainActivity extends ComponentActivity {
                     Toast.makeText(MainActivity.this, "This download source is not trusted", Toast.LENGTH_LONG).show(); return;
                 }
                 String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
-                fileName = fileName.replaceAll("[\\\\/\\\\\\\\\\p{Cntrl}]", "_");
+                fileName = fileName.replace('/', '_').replace('\\\\', '_').replaceAll("\\\\p{Cntrl}", "_");
                 if (fileName.isEmpty() || ".".equals(fileName) || "..".equals(fileName)) fileName = "PingBox-download";
                 DownloadManager.Request request = new DownloadManager.Request(downloadUri);
                 request.setMimeType(mimeType);
-                if (userAgent != null) request.addRequestHeader("User-Agent", userAgent);
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 request.setTitle(fileName);
                 request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
@@ -173,7 +172,8 @@ public class MainActivity extends ComponentActivity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
-                Log.d("PingBox-WebView", message.message() + " (" + message.sourceId() + ":" + message.lineNumber() + ")");
+                // Console text and source URLs can contain user content or sensitive query data.
+                Log.d("PingBox-WebView", "Console message (" + message.messageLevel() + ") at line " + message.lineNumber());
                 return true;
             }
             @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
