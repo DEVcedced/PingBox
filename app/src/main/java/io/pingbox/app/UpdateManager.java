@@ -77,11 +77,22 @@ public final class UpdateManager {
                 int remoteCode=parseInt(body,"versionCode=",0);
                 String remoteName=parseString(body,"versionName=",release.optString("tag_name",""));
                 String apkUrl=null;
+                String apkDigest=null;
+                long apkSize=-1L;
                 org.json.JSONArray assets=release.optJSONArray("assets");
                 if(assets!=null) for(int i=0;i<assets.length();i++){
                     JSONObject a=assets.optJSONObject(i);
-                    if(a!=null && "app-debug.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}
+                    String assetName=a==null?"":a.optString("name","");
+                    if(a!=null && assetName.startsWith("PingBox-") && assetName.endsWith("-release.apk")){
+                        apkUrl=a.optString("browser_download_url","");
+                        apkDigest=a.optString("digest","");
+                        apkSize=a.optLong("size",-1L);
+                        break;
+                    }
                 }
+                if(apkUrl==null || apkUrl.isEmpty() || apkDigest==null || !apkDigest.matches("sha256:[0-9a-fA-F]{64}")
+                    || apkSize<=0 || apkSize>300L*1024L*1024L)
+                    throw new java.io.IOException("The latest release is missing valid APK integrity metadata");
                 PackageInfo p=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
                 int local=Build.VERSION.SDK_INT>=28?p.getLongVersionCode()>(long)Integer.MAX_VALUE?Integer.MAX_VALUE:(int)p.getLongVersionCode():p.versionCode;
                 if(apkUrl!=null){
@@ -90,7 +101,7 @@ public final class UpdateManager {
                 String finalUrl=apkUrl;
                 main.post(()->{
                     checking=false;
-                    if(remoteCode>local && finalUrl!=null && !finalUrl.isEmpty()) showAvailable(remoteName,remoteCode,finalUrl);
+                    if(remoteCode>local && finalUrl!=null && !finalUrl.isEmpty()) showAvailable(remoteName,remoteCode,finalUrl,apkDigest,apkSize);
                     else if(userInitiated) new AlertDialog.Builder(activity).setTitle("PingBox is up to date").setMessage("You already have the latest version installed.").setPositiveButton("OK",null).show();
                 });
             }catch(Exception e){
@@ -170,14 +181,14 @@ public final class UpdateManager {
         return value.isEmpty()?fallback:value;
     }
 
-    private void showAvailable(String version,int code,String url){
+    private void showAvailable(String version,int code,String url,String expectedDigest,long expectedSize){
         if(activity.isFinishing())return;
         new AlertDialog.Builder(activity).setTitle("Update available")
             .setMessage("PingBox "+version+" is ready. Download and install the update without manually finding another APK.")
-            .setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(url,version,code)).show();
+            .setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(url,version,code,expectedDigest,expectedSize)).show();
     }
 
-    private void download(String url,String version,int expectedVersionCode){
+    private void download(String url,String version,int expectedVersionCode,String expectedDigest,long expectedSize){
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(activity).setTitle("Allow PingBox to install updates")
                 .setMessage("Android needs permission to install an update downloaded by PingBox. Enable Allow from this source, then return to PingBox and tap Update now again.")
@@ -206,8 +217,11 @@ public final class UpdateManager {
                 int downloadStatus=c.getResponseCode();
                 if(downloadStatus!=200)throw new java.io.IOException("APK download returned HTTP "+downloadStatus);
                 UriCheck.requireTrustedReleaseAsset(c.getURL().toString());
-                int length=c.getContentLength();
-                if(length==0 || length>300*1024*1024)throw new java.io.IOException("APK size is invalid or exceeds the 300 MB safety limit");
+                long length=c.getContentLengthLong();
+                if(length==0 || length>300L*1024L*1024L || expectedSize<=0 || expectedSize>300L*1024L*1024L)
+                    throw new java.io.IOException("APK size is invalid or exceeds the 300 MB safety limit");
+                if(length>0 && length!=expectedSize)throw new java.io.IOException("Downloaded APK size does not match release metadata");
+                MessageDigest fileDigest=MessageDigest.getInstance("SHA-256");
                 temp=File.createTempFile("pingbox-update-",".apk",activity.getCacheDir());
                 long total=0;
                 try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(temp)){
@@ -215,13 +229,19 @@ public final class UpdateManager {
                     while((n=in.read(buffer))!=-1){
                         total+=n;
                         if(total>300L*1024L*1024L)throw new java.io.IOException("APK exceeds the 300 MB safety limit");
+                        fileDigest.update(buffer,0,n);
                         out.write(buffer,0,n);
-                        final int pct=length>0?(int)Math.min(99,total*100/length):-1;
+                        final int pct=expectedSize>0?(int)Math.min(99,total*100/expectedSize):-1;
                         main.post(()->{if(progress!=null && status!=null){if(pct>=0){progress.setIndeterminate(false);progress.setProgress(pct);status.setText("Downloading update… "+pct+"%");}else{progress.setIndeterminate(true);status.setText("Downloading update…");}}});
                     }
                     out.getFD().sync();
                 }
-                if(total<=0 || (length>0 && total!=length))throw new java.io.IOException("The downloaded APK is incomplete");
+                if(total<=0 || total!=expectedSize || (length>0 && total!=length))
+                    throw new java.io.IOException("The downloaded APK is incomplete or its size does not match release metadata");
+                StringBuilder actualDigest=new StringBuilder("sha256:");
+                for(byte b:fileDigest.digest())actualDigest.append(String.format(java.util.Locale.US,"%02x",b&0xff));
+                if(!actualDigest.toString().equalsIgnoreCase(expectedDigest))
+                    throw new java.io.IOException("Downloaded APK SHA-256 does not match GitHub release metadata");
                 if(c!=null){c.disconnect();c=null;}
                 main.post(()->{if(status!=null)status.setText("Verifying PingBox package and signing identity…");});
                 verifyDownloadedApk(temp,expectedVersionCode,version);
