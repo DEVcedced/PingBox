@@ -153,7 +153,7 @@ public class MainActivity extends ComponentActivity {
                     Toast.makeText(MainActivity.this, "This download source is not trusted", Toast.LENGTH_LONG).show(); return;
                 }
                 String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
-                fileName = fileName.replace('/', '_').replace('\\\\', '_').replaceAll("\\\\p{Cntrl}", "_");
+                fileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_");
                 if (fileName.isEmpty() || ".".equals(fileName) || "..".equals(fileName)) fileName = "PingBox-download";
                 DownloadManager.Request request = new DownloadManager.Request(downloadUri);
                 request.setMimeType(mimeType);
