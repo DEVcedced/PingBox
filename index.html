@@ -738,9 +738,10 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      if(members.some(x=>x.user_id===p.id)){found=convs[0];break}
    }
    if(!found){
-     const created=await api('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({kind:'direct',created_by:cloudSession.user.id})});
-     found=created[0];
-     await api('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{conversation_id:found.id,user_id:cloudSession.user.id},{conversation_id:found.id,user_id:p.id}])});
+     const created=await api('/rest/v1/rpc/open_pingbox_direct_conversation',{method:'POST',body:JSON.stringify({p_peer_id:p.id})});
+     const conversationId=typeof created==='string'?created:(created?.open_pingbox_direct_conversation||created?.id);
+     if(!conversationId)throw new Error('The direct conversation could not be created.');
+     found={id:conversationId,kind:'direct'};
    }
    cloudConversationId=found.id;
    $('chatPeerName').textContent=p.display_name||p.username;
@@ -758,7 +759,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    $('messages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudMessageBody(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
    $('messages').scrollTop=$('messages').scrollHeight;
  }
- window.pbShareMediaToChat=async item=>{if(!cloudSession||!cloudSession.access_token)throw new Error('Sign in first.');if(!item.cloud||!item.id)throw new Error('Upload this media to your PingBox vault before sharing.');const q=prompt('Enter the PingBox username to share this media with:');if(!q)return;const term=q.trim().replace(/^@/,'').toLowerCase();const people=await cloudFindPeople(term);const peer=people.find(p=>p.username.toLowerCase()===term)||(people.length===1?people[0]:null);if(!peer)throw new Error('No exact username match. Check the username and try again.');await cloudOpenPeer(peer);const shares=await api('/rest/v1/storage_shares?select=id,share_token',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({owner_id:cloudSession.user.id,recipient_id:peer.id,public_link:false,media_id:item.id,can_download:true})});if(!shares?.[0]?.share_token)throw new Error('Could not create the private media share.');const link='https://eikxuedspthefwjadagd.supabase.co/functions/v1/pingbox-public-share?token='+encodeURIComponent(shares[0].share_token);await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,sender_id:cloudSession.user.id,body:'Shared a PingBox media item: '+item.name+'\\n'+link})});await cloudRenderMessages();closeMedia();showView('chat');toast('Private media link sent to @'+peer.username)};
+ window.pbShareMediaToChat=async item=>{if(!cloudSession||!cloudSession.access_token)throw new Error('Sign in first.');if(!item.cloud||!item.id)throw new Error('Upload this media to your PingBox vault before sharing.');const q=prompt('Enter the PingBox username to share this media with:');if(!q)return;const term=q.trim().replace(/^@/,'').toLowerCase();const people=await cloudFindPeople(term);const peer=people.find(p=>p.username.toLowerCase()===term)||(people.length===1?people[0]:null);if(!peer)throw new Error('No exact username match. Check the username and try again.');await cloudOpenPeer(peer);const shares=await api('/rest/v1/storage_shares?select=id,share_token',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({owner_id:cloudSession.user.id,recipient_id:peer.id,public_link:false,media_id:item.id,can_download:true})});if(!shares?.[0]?.share_token)throw new Error('Could not create the private media share.');const link='https://eikxuedspthefwjadagd.supabase.co/functions/v1/pingbox-public-share?token='+encodeURIComponent(shares[0].share_token);await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,body:'Shared a PingBox media item: '+item.name+'\\n'+link})});await cloudRenderMessages();closeMedia();showView('chat');toast('Private media link sent to @'+peer.username)};
  const oldPeopleInput=$('peopleSearch').oninput;
  $('peopleSearch').oninput=async()=>{
    const q=$('peopleSearch').value.trim();
@@ -776,7 +777,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(!body||!cloudConversationId||!cloudSession)return;
    $('sendMessage').disabled=true;
    try{
-     await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,sender_id:cloudSession.user.id,body})});
+     await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,body})});
      $('messageInput').value='';await cloudRenderMessages();
    }catch(err){cloudError(err)}finally{$('sendMessage').disabled=false}
  };
@@ -1019,7 +1020,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(!link){const made=await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({conversation_id:active.id,media_id:mediaId,shared_by:session.user.id})});link=made[0]}
    const selected=$('groupCloudAttachSelect').selectedOptions[0]?.textContent||'Attachment';
    const caption=$('groupCloudInput').value.trim();
-   await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body:caption||('Shared '+selected.toLowerCase()),attachment_group_media_id:link.id,reply_to_id:replyingTo?.id||null})});
+   await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,body:caption||('Shared '+selected.toLowerCase()),attachment_group_media_id:link.id,reply_to_id:replyingTo?.id||null})});
    $('groupCloudInput').value='';$('groupCloudAttachSelect').value='';clearGroupReply();await refreshGroupChat();toast('Attachment sent to the group.');
   }catch(e){notify(e)}finally{btn.disabled=false}
  }
@@ -1074,7 +1075,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  $('groupCloudClose').onclick=async()=>{$('groupCloudWorkspace').classList.remove('open');active=null;await closeRealtime()};
  $('groupCloudInput').addEventListener('input',sendGroupTyping);
  $('groupCloudAttachBtn').onclick=attachGroupMedia;
- $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;if(body.length>10000){toast('Messages can contain up to 10,000 characters.');return}const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,sender_id:session.user.id,body,reply_to_id:replyingTo?.id||null})});$('groupCloudInput').value='';clearGroupReply();if(realtimeChannel)realtimeChannel.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:false}}).catch(()=>{});await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
+ $('groupCloudForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const body=$('groupCloudInput').value.trim();if(!body)return;if(body.length>10000){toast('Messages can contain up to 10,000 characters.');return}const btn=$('groupCloudForm').querySelector('button');btn.disabled=true;try{await req('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:active.id,body,reply_to_id:replyingTo?.id||null})});$('groupCloudInput').value='';clearGroupReply();if(realtimeChannel)realtimeChannel.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:false}}).catch(()=>{});await refreshGroupChat()}catch(err){notify(err)}finally{btn.disabled=false}};
  $('shareGroupMedia').onclick=async()=>{if(!activeMedia){return}try{await refreshGroups();if(!groupRows.length){toast('Create a group first.');return}const pick=prompt('Enter a group name to share this media with:\n'+groupRows.map(g=>g.title).join('\n'));if(!pick)return;const g=groupRows.find(x=>(x.title||'').toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found.');return}if(!activeMedia.cloud||!activeMedia.id){toast('This media is not uploaded to PingBox cloud yet. Upload it first, then share.');return}await req('/rest/v1/group_media',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:g.id,media_id:activeMedia.id,shared_by:session.user.id})});closeMedia();await refreshGroups();await openGroup(g.id);toast('Shared to '+g.title)}catch(e){notify(e)}};
  const oldEnter=window.__pbCloudGroupEnter;
  // The session is read from the same secure local session store used by the cloud login flow.
