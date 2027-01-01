@@ -73,10 +73,23 @@ public final class UpdateManager {
         });
     }
 
-    private static int parseInt(String source,String key,int fallback){try{int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('
-',start);return Integer.parseInt(source.substring(start,end<0?source.length():end).trim());}catch(Exception e){return fallback;}}
-    private static String parseString(String source,String key,String fallback){int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('
-',start);String value=source.substring(start,end<0?source.length():end).trim();return value.isEmpty()?fallback:value;}
+    private static int parseInt(String source,String key,int fallback){
+        try{
+            int start=source.indexOf(key);
+            if(start<0)return fallback;
+            start+=key.length();
+            int end=source.indexOf('\n',start);
+            return Integer.parseInt(source.substring(start,end<0?source.length():end).trim());
+        }catch(Exception e){return fallback;}
+    }
+    private static String parseString(String source,String key,String fallback){
+        int start=source.indexOf(key);
+        if(start<0)return fallback;
+        start+=key.length();
+        int end=source.indexOf('\n',start);
+        String value=source.substring(start,end<0?source.length():end).trim();
+        return value.isEmpty()?fallback:value;
+    }
 
     private void showAvailable(String version,int code,String url){
         if(activity.isFinishing())return;
