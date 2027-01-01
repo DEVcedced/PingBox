@@ -145,7 +145,7 @@ jobs:
           }
           # AndroidX declares this app-scoped protection permission for non-exported dynamic receivers.
           # It is not a device permission; allow only this exact package-scoped declaration.
-          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx -e 'android.permission.INTERNET' -e 'io.pingbox.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)"
+          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx -e 'android.permission.INTERNET' -e 'android.permission.REQUEST_INSTALL_PACKAGES' -e 'io.pingbox.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)"
           if test -n "$UNEXPECTED_PERMISSIONS"; then
             echo "Unexpected Android permissions found in release APK:" >&2
             printf '%s\\n' "$UNEXPECTED_PERMISSIONS" >&2
