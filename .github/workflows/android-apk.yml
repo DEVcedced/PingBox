@@ -86,21 +86,27 @@ jobs:
           versionName=1.0.${GITHUB_RUN_NUMBER}-release
           Built from the Android release variant (non-debuggable). Direct sideload distribution; not Google Play certified.
           EOF
-      - name: Build non-debuggable release APK with preserved signing key
+      - name: Build separate debug and official release APKs
         env:
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
           PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
           PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon clean assembleRelease
-      - name: Stage official release APK and legacy updater alias
+          gradle --no-daemon clean assembleDebug assembleRelease
+      - name: Stage genuinely separate debug and release APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
           cp app/build/outputs/apk/release/app-release.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"
-          cp app/build/outputs/apk/release/app-release.apk dist/app-debug.apk
+          if cmp -s dist/app-debug.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"; then
+            echo "Debug and release APKs must be different build outputs." >&2
+            exit 1
+          fi
       - name: Verify APK signature, package, version and alignment
         shell: bash
         run: |
@@ -122,7 +128,23 @@ jobs:
           if grep -q "application-debuggable" apk-package-report.txt; then echo "Release APK must not be debuggable" >&2; exit 1; fi
           grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
-          sha256sum "$APK" | tee apk-sha256.txt
+
+          DEBUG_APK="dist/app-debug.apk"
+          test -s "$DEBUG_APK"
+          "$APKSIGNER" verify --verbose --print-certs "$DEBUG_APK" | tee debug-apk-signing-report.txt
+          "$AAPT" dump badging "$DEBUG_APK" | tee debug-apk-package-report.txt
+          grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" debug-apk-package-report.txt
+          grep -q "application-debuggable" debug-apk-package-report.txt || {
+            echo "Debug APK must be debuggable." >&2
+            exit 1
+          }
+          DEBUG_SIGNER_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' debug-apk-signing-report.txt | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$DEBUG_SIGNER_SHA256"
+          test "$DEBUG_SIGNER_SHA256" != "$ACTUAL_SIGNER_SHA256" || {
+            echo "Debug and release APKs must use different signing certificates." >&2
+            exit 1
+          }
+          sha256sum "$APK" "$DEBUG_APK" | tee apk-sha256.txt
       - name: Publish latest APK for direct website download
         uses: softprops/action-gh-release@v2
         with:
@@ -144,6 +166,8 @@ jobs:
             apk-signing-report.txt
             apk-package-report.txt
             apk-alignment-report.txt
+            debug-apk-signing-report.txt
+            debug-apk-package-report.txt
             apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
