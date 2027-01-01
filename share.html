@@ -116,7 +116,7 @@
             preview.alt=String(item.name||"Shared image");preview.loading="lazy";
           }else if(type.startsWith("video/")){
             preview=document.createElement("video");preview.src=item.url;
-            preview.controls=true;preview.playsInline=true;preview.preload="metadata";
+            preview.controls=false;preview.playsInline=true;preview.preload="metadata";
           }else if(type.startsWith("audio/")){
             preview=document.createElement("audio");preview.src=item.url;
             preview.controls=true;preview.preload="metadata";
