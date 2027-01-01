@@ -215,11 +215,11 @@ revoke all on function public.pingbox_consume_share_rate_limit(text, integer, in
 grant execute on function public.pingbox_consume_share_rate_limit(text, integer, integer) to service_role;
 
 -- Limit client permissions to operations the PingBox client actually uses.
-revoke all privileges on table public.media_items from anon, authenticated;
+revoke all privileges on table public.media_items from public, anon, authenticated;
 grant select, insert, delete on table public.media_items to authenticated;
 
-revoke all privileges on table public.storage_shares from anon, authenticated;
+revoke all privileges on table public.storage_shares from public, anon, authenticated;
 grant select, insert, update, delete on table public.storage_shares to authenticated;
 
-revoke all privileges on table storage.objects from anon, authenticated;
+revoke all privileges on table storage.objects from public, anon, authenticated;
 grant select, insert, delete on table storage.objects to authenticated;
