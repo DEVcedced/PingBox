@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           echo "PINGBOX_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-debug" >> "$GITHUB_ENV"
+          echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-release" >> "$GITHUB_ENV"
       - name: Build non-debuggable release APK
         run: gradle --no-daemon clean assembleRelease
       - name: Stage release APK under stable download filename
@@ -61,11 +61,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pingbox-build-${{ github.run_number }}
-          name: PingBox Android Debug Build ${{ github.run_number }}
+          name: PingBox Android Release APK ${{ github.run_number }}
           body: |
             versionCode=${{ env.PINGBOX_VERSION_CODE }}
             versionName=${{ env.PINGBOX_VERSION_NAME }}
-            In-app update compatible debug APK.
+            Non-debuggable release-variant APK for direct sideload installation. Signed with the established PingBox signing identity for update compatibility. Not distributed through Google Play.
           target_commitish: ${{ github.sha }}
           files: dist/app-debug.apk
           make_latest: true
@@ -74,7 +74,7 @@ jobs:
       - name: Upload APK and verification reports
         uses: actions/upload-artifact@v4
         with:
-          name: PingBox-debug-apk-verified
+          name: PingBox-release-apk-verified
           path: |
             dist/app-debug.apk
             apk-signing-report.txt
