@@ -55,9 +55,10 @@
       const app=document.getElementById("open-in-pingbox");
       const downloadApp=document.getElementById("download-pingbox");
       let releaseApkUrl="https://github.com/DEVcedced/PingBox/releases/latest";
-      (async()=>{try{const r=await fetch("https://api.github.com/repos/DEVcedced/PingBox/releases/latest",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("release lookup failed");const release=await r.json();const asset=(release.assets||[]).find(x=>/^PingBox-.+-release\.apk$/i.test(x.name||""));if(!asset||!asset.browser_download_url)throw new Error("release APK missing");releaseApkUrl=asset.browser_download_url;document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.setAttribute("download",asset.name);});}catch(e){document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.removeAttribute("download");});console.warn("PingBox release APK link",e);}})();
+      function updateOpenLink(){app.href="intent://"+location.host+location.pathname+location.search+location.hash+"#Intent;scheme=https;package=io.pingbox.app;S.browser_fallback_url="+encodeURIComponent(releaseApkUrl)+";end";}
+      (async()=>{try{const r=await fetch("https://api.github.com/repos/DEVcedced/PingBox/releases/latest",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("release lookup failed");const release=await r.json();const asset=(release.assets||[]).find(x=>/^PingBox-.+-release\.apk$/i.test(x.name||""));if(!asset||!asset.browser_download_url)throw new Error("release APK missing");releaseApkUrl=asset.browser_download_url;updateOpenLink();document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.setAttribute("download",asset.name);});}catch(e){document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.removeAttribute("download");});console.warn("PingBox release APK link",e);}})();
       const foot=document.getElementById("foot");
-      app.href="intent://"+location.host+location.pathname+location.search+location.hash+"#Intent;scheme=https;package=io.pingbox.app;S.browser_fallback_url="+encodeURIComponent(releaseApkUrl)+";end";
+      updateOpenLink();
       app.addEventListener("click",()=>{status.textContent="Opening this shared vault in PingBox. If PingBox is not installed, download the official APK below.";});
       function showState(message){
         grid.replaceChildren();
