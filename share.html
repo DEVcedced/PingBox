@@ -38,7 +38,7 @@
       <div class="eyebrow">PINGBOX · SHARED STORAGE</div>
       <h1>Someone shared their vault with you.</h1>
       <p class="muted" id="status">Loading shared files securely…</p>
-      <a class="btn" id="app" href="#">Open in PingBox ↗</a><a class="btn secondary" href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-debug.apk" download>Download PingBox APK ↓</a>
+      <a class="btn" id="app" href="#">Open in PingBox ↗</a><a class="btn secondary" href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-release.apk" download>Download PingBox APK ↓</a>
     </header>
     <section class="grid" id="grid"><div class="state">Connecting to PingBox…</div></section>
     <footer class="foot" id="foot">Your own PingBox storage stays private.</footer>
@@ -53,6 +53,8 @@
       const app=document.getElementById("app");
       const foot=document.getElementById("foot");
       app.href="pingbox://share?token="+encodeURIComponent(token);
+      // Remove the bearer token from the visible address and browser history after capturing it.
+      try { history.replaceState(null, document.title, location.pathname); } catch (_) {}
       function showState(message){
         grid.replaceChildren();
         const box=document.createElement("div");
@@ -79,7 +81,9 @@
           return;
         }
         const items=Array.isArray(data.items)?data.items:[];
-        status.textContent="View the shared files below. Your own PingBox storage stays private.";
+        status.textContent=data.can_download
+          ?"View the shared files below. Your own PingBox storage stays private."
+          :"Preview access only. Content shown in the viewer can still be captured; downloads are not offered.";
         grid.replaceChildren();
         if(!items.length)showState("This shared vault has no available files right now.");
         for(const item of items){
