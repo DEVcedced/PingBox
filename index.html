@@ -333,7 +333,7 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
  <div id="uploadProgressTrack" class="upload-progress-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="uploadProgressBar" class="upload-progress-fill"></span></div>
  <div id="uploadProgressDetail" class="upload-progress-detail">Getting your files ready…</div>
 </div><div id="sharedVaultPublic" class="share-public"><div class="share-public-inner"><div class="eyebrow">PINGBOX · SHARED VAULT</div><div class="welcome" style="margin-top:18px"><div><h1>Shared with you.</h1><p>These are the files the owner chose to share.</p></div></div><div id="sharedVaultPublicItems" class="share-public-grid"></div><div id="sharedVaultPublicMessage" class="share-public-empty hidden"></div><p class="muted" style="font-size:11px;margin-top:24px">Private cloud storage · PingBox</p></div></div>
-<div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
+<div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
 const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours']};
@@ -483,7 +483,6 @@ $('saveMedia').onclick=async()=>{if(!activeMedia)return;try{if(!activeMedia.clou
 $('likeMedia').onclick=async()=>{if(!activeMedia)return;try{if(!activeMedia.cloud||!window.pbCloudToggleLike)throw new Error('Only uploaded cloud media can be liked.');const state=await window.pbCloudToggleLike(activeMedia.id);activeMedia.likedCloud=state.liked;activeMedia.likesCloud=state.count;refreshMediaActions();toast(state.liked?'You liked this media':'Like removed')}catch(e){toast(e.message||'Could not update like')}};
 $('deleteMedia').onclick=async()=>{if(!activeMedia)return;if(!activeMedia.cloud){toast('Only your cloud uploads can be deleted here.');return}await deleteUploadedMedia(activeMedia.id)};
 $('downloadMedia').onclick=async()=>{if(!activeMedia)return;try{const url=activeMedia.cloud&&window.pbGetSignedUrl?await window.pbGetSignedUrl(activeMedia.path):activeMedia.url;const a=document.createElement('a');a.href=url;a.download=activeMedia.name||'PingBox-media';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();toast('Download requested')}catch(e){toast(e.message||'Download failed')}};
-$('shareChatMedia').onclick=async()=>{if(!activeMedia)return;try{if(!window.pbShareMediaToChat)throw new Error('Cloud chat is not ready.');await window.pbShareMediaToChat(activeMedia)}catch(e){toast(e.message||'Could not share this media')}};
 $('shareGroupMedia').onclick=()=>{if(!groups.length){toast('Create a group before sharing');return}let pick=prompt('Enter the group name:\n'+groups.map(g=>g.name).join('\n'));if(!pick)return;let g=groups.find(x=>x.name.toLowerCase()===pick.trim().toLowerCase());if(!g){toast('Group not found');return}g.sharedMedia=g.sharedMedia||[];g.sharedMedia.push({id:'gm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:activeMedia.name,type:activeMedia.type,url:activeMedia.url,size:activeMedia.size||0,by:user.name,sharedAt:new Date().toLocaleDateString()});persist();closeMedia();renderGroups();showView('groups');toast('Shared to '+g.name)};
 $('search').oninput=renderMedia;
 $('newGroup').onclick=()=>{let n=prompt('What would you like to call this group?');if(n&&n.trim()){groups.push({name:n.trim(),created:new Date().toLocaleDateString()});persist();renderGroups();toast('Your group is ready.')}};
@@ -1369,7 +1368,17 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  // The session is read from the same secure local session store used by the cloud login flow.
  const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}if(current()){refreshGroups().catch(notify)}};
  const oldShow=showView;
- showView=function(v){oldShow(v);if(v==='groups')waitForSession()};
+ showView=function(v){
+  if(v!=='groups'){
+   const workspace=$('groupCloudWorkspace');
+   if(workspace)workspace.classList.remove('open');
+   active=null;
+   closeRealtime().catch(()=>{});
+  }
+  const changed=oldShow(v);
+  if(changed&&v==='groups')waitForSession();
+  return changed;
+ };
  const originalCloudLogout=$('logout').onclick;
  $('logout').addEventListener('click',()=>{closeRealtime();active=null;session=null});
  if(current())waitForSession();
