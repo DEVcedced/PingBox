@@ -365,13 +365,14 @@ public final class UpdateManager {
         try {
             URI uri = new URI(value);
             String host = uri.getHost();
-            return "https".equalsIgnoreCase(uri.getScheme())
-                && uri.getUserInfo() == null && uri.getPort() == -1
-                && uri.getQuery() == null && uri.getFragment() == null
-                && host != null
-                && ("github.com".equalsIgnoreCase(host)
-                    || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
-                    || "objects.githubusercontent.com".equalsIgnoreCase(host));
+            if (!"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getUserInfo() != null || uri.getPort() != -1
+                    || uri.getFragment() != null || host == null) return false;
+            // GitHub signs its CDN redirects with a query string. Permit that only
+            // on the two exact GitHub-owned asset CDN hosts, never on github.com.
+            if ("github.com".equalsIgnoreCase(host)) return uri.getQuery() == null;
+            return "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+                || "objects.githubusercontent.com".equalsIgnoreCase(host);
         } catch (Exception error) { return false; }
     }
 
