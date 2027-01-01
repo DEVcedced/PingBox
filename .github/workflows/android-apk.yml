@@ -71,7 +71,9 @@ jobs:
             Built from the Android release variant (non-debuggable). Signed with the established PingBox signing identity to preserve update compatibility. Direct sideload distribution; not Google Play certified.
 
           target_commitish: ${{ github.sha }}
-          files: |\n            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk\n            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk\n            dist/app-debug.apk
+          files: |
+            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk
+            dist/app-debug.apk
           make_latest: true
           prerelease: false
           fail_on_unmatched_files: true
@@ -80,6 +82,7 @@ jobs:
         with:
           name: PingBox-release-apk-verified
           path: |
+            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk
             dist/app-debug.apk
             apk-signing-report.txt
             apk-package-report.txt
