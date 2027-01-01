@@ -1,0 +1,118 @@
+package io.pingbox.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInstaller;
+import android.content.pm.PackageInfo;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.view.ViewGroup;
+import android.util.Log;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class UpdateManager {
+    private static final String TAG="PingBox-Updater";
+    private static final String RELEASE_API="https://api.github.com/repos/DEVcedced/PingBox/releases/latest";
+    private final Activity activity;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private AlertDialog dialog;
+    private ProgressBar progress;
+    private TextView status;
+    private boolean checking=false;
+
+    public UpdateManager(Activity activity){this.activity=activity;}
+
+    public void check(boolean userInitiated){
+        if(checking || activity.isFinishing()) return;
+        checking=true;
+        worker.execute(()->{
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL(RELEASE_API).openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(15000);
+                c.setRequestProperty("Accept","application/vnd.github+json");
+                c.setRequestProperty("User-Agent","PingBox-Android-Updater");
+                JSONObject release=new JSONObject(new String(c.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                c.disconnect();
+                String body=release.optString("body","");
+                int remoteCode=parseInt(body,"versionCode=",0);
+                String remoteName=parseString(body,"versionName=",release.optString("tag_name",""));
+                String apkUrl=null;
+                org.json.JSONArray assets=release.optJSONArray("assets");
+                if(assets!=null) for(int i=0;i<assets.length();i++){
+                    JSONObject a=assets.optJSONObject(i);
+                    if(a!=null && "app-debug.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}
+                }
+                PackageInfo p=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
+                int local=Build.VERSION.SDK_INT>=28?p.getLongVersionCode()>(long)Integer.MAX_VALUE?Integer.MAX_VALUE:(int)p.getLongVersionCode():p.versionCode;
+                String finalUrl=apkUrl;
+                main.post(()->{
+                    checking=false;
+                    if(remoteCode>local && finalUrl!=null && !finalUrl.isEmpty()) showAvailable(remoteName,remoteCode,finalUrl);
+                    else if(userInitiated) new AlertDialog.Builder(activity).setTitle("PingBox is up to date").setMessage("You already have the latest version installed.").setPositiveButton("OK",null).show();
+                });
+            }catch(Exception e){
+                Log.w(TAG,"Update check failed",e);
+                main.post(()->{checking=false;if(userInitiated)new AlertDialog.Builder(activity).setTitle("Can't check for updates").setMessage("Please check your internet connection and try again.").setPositiveButton("OK",null).show();});
+            }
+        });
+    }
+
+    private void showAvailable(String version,int code,String url){
+        if(activity.isFinishing())return;
+        new AlertDialog.Builder(activity).setTitle("Update available")
+            .setMessage("PingBox "+version+" is ready. Download and install the update without manually finding another APK.")
+            .setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(url,version)).show();
+    }
+
+    private void download(String url,String version){
+        LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(48,28,48,20);
+        status=new TextView(activity);status.setText("Preparing secure download…");
+        progress=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
+        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);pp.topMargin=22;
+        box.addView(status);box.addView(progress,pp);
+        dialog=new AlertDialog.Builder(activity).setTitle("Updating PingBox").setView(box).setCancelable(false).create();dialog.show();
+        worker.execute(()->{
+            int sessionId=-1;
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+                c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent","PingBox-Android-Updater");
+                int length=c.getContentLength();
+                PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(activity.getPackageName());
+                sessionId=installer.createSession(params);
+                try(PackageInstaller.Session session=installer.openSession(sessionId);InputStream in=c.getInputStream();OutputStream out=session.openWrite("pingbox-update.apk",0,length>0?length:-1)){
+                    byte[] buffer=new byte[64*1024];long total=0;int n;
+                    while((n=in.read(buffer))!=-1){out.write(buffer,0,n);total+=n;final int pct=length>0?(int)Math.min(99,total*100/length):-1;main.post(()->{if(progress!=null){if(pct>=0){progress.setIndeterminate(false);progress.setProgress(pct);status.setText("Downloading update… "+pct+"%");}else{progress.setIndeterminate(true);status.setText("Downloading update…");}}});}
+                    session.fsync(out);
+                    main.post(()->{if(status!=null)status.setText("Verifying package and opening Android installer…");if(progress!=null)progress.setProgress(100);});
+                    Intent callback=new Intent(activity,InstallStatusReceiver.class).setAction(InstallStatusReceiver.ACTION_INSTALL_STATUS);
+                    int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_MUTABLE:0);
+                    PendingIntent pending=PendingIntent.getBroadcast(activity,sessionId,callback,flags);
+                    session.commit(pending.getIntentSender());
+                }
+                c.disconnect();
+                main.post(()->{if(status!=null)status.setText("Waiting for Android to confirm installation…");});
+            }catch(Exception e){
+                Log.e(TAG,"Update download/install failed",e);
+                if(sessionId>=0)try{activity.getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}
+                main.post(()->{if(dialog!=null&&dialog.isShowing())dialog.dismiss();new AlertDialog.Builder(activity).setTitle("Update failed").setMessage("PingBox couldn't complete the update. Your current installation has not been replaced.").setPositiveButton("OK",null).show();});
+            }
+        });
+    }
+}
