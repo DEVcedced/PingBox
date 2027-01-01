@@ -98,11 +98,6 @@ Deno.serve(async (req: Request) => {
       return plain("This private share is invalid. Ask the owner to create a new link.", 404);
     }
 
-    const shareBucket = await sha256Hex("pingbox-share-id:" + share.id);
-    if (!await consumeRateLimit(admin, shareBucket, 300, 3600)) {
-      return plain("This share link has reached its request limit. Please retry later.", 429, { "Retry-After": "3600" });
-    }
-
     const isJson = url.searchParams.get("format") === "json";
     if (!isJson) {
       const destination = new URL(SHARE_PAGE_URL);
@@ -128,18 +123,24 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Do not let unauthenticated requests exhaust a private recipient's share quota.
+    const shareBucket = await sha256Hex("pingbox-share-id:" + share.id);
+    if (!await consumeRateLimit(admin, shareBucket, 300, 3600)) {
+      return plain("This share link has reached its request limit. Please retry later.", 429, { "Retry-After": "3600" });
+    }
+
     let mediaQuery = admin.from("media_items")
       .select("id,file_name,content_type,byte_size,object_path,created_at")
       .eq("owner_id", share.owner_id);
     if (share.media_id) mediaQuery = mediaQuery.eq("id", share.media_id);
     const { data: media, error: mediaError } = await mediaQuery.order("created_at", { ascending: false });
 
-    if (share.media_id && (!media || media.length !== 1)) {
-      return json({ error: "The shared media is no longer available." }, 404);
-    }
     if (mediaError) {
       console.error("PingBox shared media lookup failed", mediaError);
       return json({ error: "The shared files could not be loaded right now." }, 503);
+    }
+    if (share.media_id && (!media || media.length !== 1)) {
+      return json({ error: "The shared media is no longer available." }, 404);
     }
 
     // Sign every object in one Storage request instead of one request per file.
