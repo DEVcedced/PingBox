@@ -45,7 +45,7 @@ public final class UpdateManager {
                 c.setConnectTimeout(10000); c.setReadTimeout(15000);
                 c.setRequestProperty("Accept","application/vnd.github+json");
                 c.setRequestProperty("User-Agent","PingBox-Android-Updater");
-                JSONObject release=new JSONObject(new String(c.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                java.io.ByteArrayOutputStream jsonBytes=new java.io.ByteArrayOutputStream();\n                try(InputStream jsonIn=c.getInputStream()){byte[] jsonBuffer=new byte[8192];int jsonRead;while((jsonRead=jsonIn.read(jsonBuffer))!=-1)jsonBytes.write(jsonBuffer,0,jsonRead);}\n                JSONObject release=new JSONObject(jsonBytes.toString("UTF-8"));
                 c.disconnect();
                 String body=release.optString("body","");
                 int remoteCode=parseInt(body,"versionCode=",0);
