@@ -31,6 +31,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
@@ -344,7 +345,7 @@ public final class UpdateManager {
             }
 
             ResumeState resume = readResumeState(partial, resumeMetadata, asset);
-            long offset = resume == null ? 0L : partial.length();
+            long offset = resume == null ? 0L : resume.durableLength;
             if (resume == null) {
                 discardPartial(partial, resumeMetadata);
             }
@@ -429,7 +430,7 @@ public final class UpdateManager {
                     append = false;
                     String etag = getStrongEtag(connection);
                     if (etag != null) {
-                        saveResumeState(resumeMetadata, asset, etag);
+                        saveResumeState(resumeMetadata, asset, etag, 0L);
                     } else {
                         resumeMetadata.delete();
                     }
@@ -502,11 +503,19 @@ public final class UpdateManager {
                     if (downloaded - lastSynced >= 1024L * 1024L) {
                         output.getFD().sync();
                         lastSynced = downloaded;
+                        saveResumeState(resumeMetadata, asset,
+                                getStrongEtag(connection), lastSynced);
                     }
 
                     publishDownloadProgress(downloaded, asset.size);
                 }
                 output.getFD().sync();
+                String finalEtag = getStrongEtag(connection);
+                if (finalEtag != null) {
+                    saveResumeState(resumeMetadata, asset, finalEtag, downloaded);
+                } else {
+                    resumeMetadata.delete();
+                }
             }
 
             if (cancelDownload) throw new DownloadCancelledException();
@@ -650,6 +659,7 @@ public final class UpdateManager {
             String savedUrl = properties.getProperty("url", "");
             String savedDigest = properties.getProperty("sha256", "");
             String savedSize = properties.getProperty("size", "");
+            String savedOffset = properties.getProperty("durableLength", "");
             String etag = properties.getProperty("etag", "");
             if (!asset.url.equals(savedUrl)
                     || !asset.sha256.equals(savedDigest)
@@ -657,17 +667,31 @@ public final class UpdateManager {
                     || !isStrongEtag(etag)) {
                 return null;
             }
-            return new ResumeState(etag);
+            long durableLength = Long.parseLong(savedOffset);
+            if (durableLength < 0L || durableLength > asset.size
+                    || partial.length() < durableLength) {
+                return null;
+            }
+            if (partial.length() > durableLength) {
+                try (RandomAccessFile file = new RandomAccessFile(partial, "rw")) {
+                    file.setLength(durableLength);
+                    file.getFD().sync();
+                }
+            }
+            return new ResumeState(etag, durableLength);
         } catch (Exception error) {
             return null;
         }
     }
 
     private static void saveResumeState(
-            File metadata, ReleaseAsset asset, String etag) throws IOException {
+            File metadata, ReleaseAsset asset, String etag, long durableLength) throws IOException {
         if (!isStrongEtag(etag)) {
             metadata.delete();
             return;
+        }
+        if (durableLength < 0L || durableLength > asset.size) {
+            throw new IOException("Invalid durable download offset");
         }
 
         Properties properties = new Properties();
@@ -675,6 +699,7 @@ public final class UpdateManager {
         properties.setProperty("sha256", asset.sha256);
         properties.setProperty("size", Long.toString(asset.size));
         properties.setProperty("etag", etag);
+        properties.setProperty("durableLength", Long.toString(durableLength));
 
         File temporary = new File(metadata.getAbsolutePath() + ".tmp");
         if (temporary.exists() && !temporary.delete()) {
@@ -1059,9 +1084,11 @@ public final class UpdateManager {
 
     private static final class ResumeState {
         final String etag;
+        final long durableLength;
 
-        ResumeState(String etag) {
+        ResumeState(String etag, long durableLength) {
             this.etag = etag;
+            this.durableLength = durableLength;
         }
     }
 
