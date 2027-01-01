@@ -548,14 +548,6 @@ localStorage.removeItem('pb_user');
  const PB_URL='https://eikxuedspthefwjadagd.supabase.co';
  const PB_KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
  const BUCKET='pingbox-media';
- function checkedStorageSignedUrl(value){
-  const raw=String(value||'').trim();
-  if(!raw)throw new Error('Storage did not return a signed media URL.');
-  let parsed;
-  try{parsed=new URL(raw,URL_BASE)}catch(_){throw new Error('Storage returned an invalid media URL.')}
-  if(parsed.protocol!=='https:'||parsed.origin!==new URL(URL_BASE).origin||!(/^\\/storage\\/v1\\/object\\//.test(parsed.pathname)||/^\\/object\\//.test(parsed.pathname)))throw new Error('Storage returned an untrusted media URL.');
-  return parsed.href;
- }
  let cloudSession=null, cloudBusy=false, refreshPromise=null, sessionResumePromise=null, sessionEpoch=0;
  try{cloudSession=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const headers=(token)=>({'apikey':PB_KEY,'Authorization':'Bearer '+(token||PB_KEY)});
@@ -1109,6 +1101,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
  const BUCKET='pingbox-media';
+ function checkedStorageSignedUrl(value){
+  const raw=String(value||'').trim();
+  if(!raw)throw new Error('Storage did not return a signed media URL.');
+  let parsed;
+  try{parsed=new URL(raw,URL_BASE)}catch(_){throw new Error('Storage returned an invalid media URL.')}
+  const path=parsed.pathname;
+  if(parsed.protocol!=='https:'||parsed.origin!==new URL(URL_BASE).origin||!(path.startsWith('/storage/v1/object/')||path.startsWith('/object/')))throw new Error('Storage returned an untrusted media URL.');
+  return parsed.href;
+ }
  let session=null, active=null, realtimeChannel=null, groupRows=[], groupProfiles=[], typingStopTimer=null, lastTypingSent=0, replyingTo=null;
  try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
