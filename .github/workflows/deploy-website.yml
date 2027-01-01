@@ -29,6 +29,8 @@ jobs:
           cp website/index.html dist/index.html
           cp website/share.html dist/share.html
           cp pingbox-mark.svg dist/pingbox-mark.svg
+          mkdir -p dist/.well-known
+          cp website/.well-known/assetlinks.json dist/.well-known/assetlinks.json
           touch dist/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
