@@ -900,7 +900,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid account email address.');$('loginId').focus();return}
    if(!password){toast('Enter your password.');$('loginPw').focus();return}
    setAuthBusy(true);
-   try{const session=await signInWithPassword(email,password);await cloudEnter(session);requestPingBoxAd();localStorage.removeItem('pb_login_email_draft');$('loginPw').value='';if(status){status.classList.remove('show');status.textContent=''}}
+   try{const session=await signInWithPassword(email,password);await cloudEnter(session);localStorage.removeItem('pb_login_email_draft');$('loginPw').value='';if(status){status.classList.remove('show');status.textContent=''}}
    catch(err){cloudError(err)}finally{setAuthBusy(false)}
  };
  $('signupForm').onsubmit=async e=>{
@@ -910,7 +910,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    setAuthBusy(true);
    try{
      const s=await api('/auth/v1/signup',{method:'POST',headers:{Authorization:'Bearer '+PB_KEY},body:JSON.stringify({email,password,data:{username:handle,display_name:name}})});
-     if(s.access_token&&s.user){await cloudEnter(s);requestPingBoxAd()}
+     if(s.access_token&&s.user){await cloudEnter(s)}
      else{showOtp('signup',email);toast('Enter the 6-digit code sent to your email.')}
    }catch(err){cloudError(err)}finally{setAuthBusy(false)}
  };
