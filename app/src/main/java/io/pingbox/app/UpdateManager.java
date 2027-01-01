@@ -55,7 +55,7 @@ public final class UpdateManager {
     private final Activity activity;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final AtomicBoolean cancelDownload = new AtomicBoolean(false);
+    private volatile AtomicBoolean activeDownloadCancellation;
 
     private volatile boolean checking;
     private volatile boolean pendingUserInitiated;
@@ -75,7 +75,8 @@ public final class UpdateManager {
 
     public void close() {
         closed = true;
-        cancelDownload.set(true);
+        AtomicBoolean cancellation = activeDownloadCancellation;
+        if (cancellation != null) cancellation.set(true);
         HttpURLConnection connection = activeDownloadConnection;
         if (connection != null) connection.disconnect();
         worker.shutdownNow();
@@ -198,12 +199,14 @@ public final class UpdateManager {
 
     private void startDownload(String version, long versionCode, ReleaseAsset asset) {
         if (unavailable() || downloadInProgress) return;
-        cancelDownload.set(false);
+        final AtomicBoolean cancellation = new AtomicBoolean(false);
+        activeDownloadCancellation = cancellation;
         downloadInProgress = true;
         showDownloadProgress(version);
         try {
-            worker.execute(() -> performDownload(version, versionCode, asset));
+            worker.execute(() -> performDownload(version, versionCode, asset, cancellation));
         } catch (RuntimeException error) {
+            if (activeDownloadCancellation == cancellation) activeDownloadCancellation = null;
             downloadInProgress = false;
             dismissDownloadDialog();
             showDownloadError("PingBox could not start the update download. Please try again.");
@@ -270,7 +273,7 @@ public final class UpdateManager {
         return String.format(Locale.US, "%.2f MB", value / (1024.0 * 1024.0));
     }
 
-    private void performDownload(String version, long versionCode, ReleaseAsset asset) {
+    private void performDownload(String version, long versionCode, ReleaseAsset asset, AtomicBoolean cancellation) {
         File partial = null;
         try {
             File directory = new File(activity.getFilesDir(), "updates");
@@ -291,7 +294,7 @@ public final class UpdateManager {
                 byte[] buffer = new byte[16 * 1024];
                 int count;
                 while ((count = in.read(buffer)) != -1) {
-                    if (cancelDownload.get() || closed) throw new IOException("Download cancelled");
+                    if (cancellation.get() || closed) throw new IOException("Download cancelled");
                     downloaded += count;
                     if (downloaded > asset.size || downloaded > MAX_APK_BYTES) throw new IOException("Downloaded APK exceeded the expected size");
                     out.write(buffer, 0, count);
@@ -308,7 +311,7 @@ public final class UpdateManager {
                 activeDownloadConnection = null;
             }
 
-            if (cancelDownload.get() || closed) throw new IOException("Download cancelled");
+            if (cancellation.get() || closed) throw new IOException("Download cancelled");
             if (downloaded != asset.size) throw new IOException("Downloaded APK size did not match the official release");
             String actualHash = toHex(digest.digest());
             if (!actualHash.equals(asset.sha256)) throw new IOException("Downloaded APK SHA-256 did not match the official release");
@@ -323,14 +326,17 @@ public final class UpdateManager {
         } catch (Exception error) {
             if (partial != null && partial.exists()) partial.delete();
             Log.w(TAG, "Official APK download or verification failed", error);
-            if (!cancelDownload.get() && !closed) {
+            if (!cancellation.get() && !closed) {
                 main.post(() -> showDownloadError("PingBox could not verify the downloaded update. No installer was opened. Please retry from the official update check."));
             }
         } finally {
             HttpURLConnection connection = activeDownloadConnection;
             if (connection != null) connection.disconnect();
             activeDownloadConnection = null;
-            downloadInProgress = false;
+            if (activeDownloadCancellation == cancellation) {
+                activeDownloadCancellation = null;
+                downloadInProgress = false;
+            }
         }
     }
 
@@ -488,10 +494,10 @@ public final class UpdateManager {
     }
 
     private void cancelActiveDownload() {
-        cancelDownload.set(true);
+        AtomicBoolean cancellation = activeDownloadCancellation;
+        if (cancellation != null) cancellation.set(true);
         HttpURLConnection connection = activeDownloadConnection;
         if (connection != null) connection.disconnect();
-        downloadInProgress = false;
         downloadDialog = null;
         downloadProgress = null;
         downloadStatus = null;
