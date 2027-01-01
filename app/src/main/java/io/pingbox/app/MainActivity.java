@@ -238,8 +238,8 @@ public class MainActivity extends ComponentActivity {
             @Override public void onAdLoaded(InterstitialAd ad) {
                 interstitialAd = ad;
                 ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-                    @Override public void onAdDismissedFullScreenContent() { interstitialAd = null; loadDemoInterstitial(); }
-                    @Override public void onAdFailedToShowFullScreenContent(AdError error) { interstitialAd = null; loadDemoInterstitial(); }
+                    @Override public void onAdDismissedFullScreenContent() { interstitialAd = null; loadInterstitial(); }
+                    @Override public void onAdFailedToShowFullScreenContent(AdError error) { interstitialAd = null; loadInterstitial(); }
                 });
             }
             @Override public void onAdFailedToLoad(LoadAdError error) {
