@@ -1285,7 +1285,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    const att=byAttachment[m.attachment_group_media_id];
    let attachment='';
    if(att){
-    const signed=await req('/storage/v1/object/sign/'+BUCKET+'/'+att.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})});
+    const signed=await req('/storage/v1/object/sign/'+BUCKET+'/'+att.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:300})});
     const url=checkedStorageSignedUrl(signed.signedURL||signed.signedUrl);
     attachment=att.content_type.startsWith('image/')?'<img class="group-chat-attachment" src="'+esc(url)+'" alt="'+esc(att.file_name)+'">':att.content_type.startsWith('video/')?'<video class="group-chat-attachment" src="'+esc(url)+'" controls playsinline></video>':'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(att.file_name)+'</a>';
    }
@@ -1329,12 +1329,12 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const media=await req('/rest/v1/group_media?select=id,created_at,media_items(id,owner_id,object_path,file_name,content_type,byte_size)&conversation_id=eq.'+active.id+'&order=created_at.desc');
   const valid=media.filter(x=>x.media_items);$('groupCloudMediaCount').textContent=valid.length+' items';$('groupCloudMediaEmpty').classList.toggle('hidden',valid.length>0);
   $('groupCloudMedia').innerHTML=(await Promise.all(valid.map(async x=>{
-   const m=x.media_items,sign=await req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})});
+   const m=x.media_items,sign=await req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:300})});
    const url=checkedStorageSignedUrl(sign.signedURL||sign.signedUrl);
    const preview=m.content_type.startsWith('image/')?'<img src="'+esc(url)+'" alt="">':m.content_type.startsWith('video/')?'<video src="'+esc(url)+'" muted playsinline></video>':'<div class="media-preview">♫</div>';
    return '<button class="group-media-item" data-open-shared-media="'+esc(m.id)+'">'+preview+'<b>'+esc(m.file_name)+'</b><small>Shared group media</small></button>';
   }))).join('');
-  $('groupCloudMedia').querySelectorAll('[data-open-shared-media]').forEach(btn=>btn.onclick=()=>{const m=valid.find(x=>x.media_items.id===btn.dataset.openSharedMedia)?.media_items;if(!m)return;req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:3600})}).then(s=>{const url=checkedStorageSignedUrl(s.signedURL||s.signedUrl);let item=files.find(f=>f.id===m.id);if(!item){item={id:m.id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}else item.url=url;openMedia(item.id)}).catch(notify)});
+  $('groupCloudMedia').querySelectorAll('[data-open-shared-media]').forEach(btn=>btn.onclick=()=>{const m=valid.find(x=>x.media_items.id===btn.dataset.openSharedMedia)?.media_items;if(!m)return;req('/storage/v1/object/sign/'+BUCKET+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:JSON.stringify({expiresIn:300})}).then(s=>{const url=checkedStorageSignedUrl(s.signedURL||s.signedUrl);let item=files.find(f=>f.id===m.id);if(!item){item={id:m.id,name:m.file_name,type:m.content_type,size:Number(m.byte_size)||0,url,cloud:true,path:m.object_path};files.push(item)}else item.url=url;openMedia(item.id)}).catch(notify)});
  }
  async function closeRealtime(){
   if(typingStopTimer)clearTimeout(typingStopTimer);typingStopTimer=null;
