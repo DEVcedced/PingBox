@@ -40,7 +40,7 @@
       <div class="eyebrow">PINGBOX · SHARED STORAGE</div>
       <h1>Someone shared their vault with you.</h1>
       <p class="muted" id="status">Loading shared files securely…</p>
-      <a class="btn" id="app" data-pingbox-apk href="https://github.com/DEVcedced/PingBox/releases/latest">Download PingBox APK to open ↧</a><a class="btn secondary" data-pingbox-apk href="https://github.com/DEVcedced/PingBox/releases/latest">Download PingBox APK ↓</a>
+      <a class="btn" id="open-in-pingbox" href="https://github.com/DEVcedced/PingBox/releases/latest">Open in PingBox ↗</a><a class="btn secondary" id="download-pingbox" data-pingbox-apk href="https://github.com/DEVcedced/PingBox/releases/latest">Download official APK ↓</a>
     </header>
     <section class="grid" id="grid"><div class="state">Connecting to PingBox…</div></section>
     <footer class="foot" id="foot">Your own PingBox storage stays private.</footer>
@@ -52,14 +52,13 @@
       const token=fragment.get("token")||new URLSearchParams(location.search).get("token")||"";
       const status=document.getElementById("status");
       const grid=document.getElementById("grid");
-      const app=document.getElementById("app");
+      const app=document.getElementById("open-in-pingbox");
+      const downloadApp=document.getElementById("download-pingbox");
       let releaseApkUrl="https://github.com/DEVcedced/PingBox/releases/latest";
       (async()=>{try{const r=await fetch("https://api.github.com/repos/DEVcedced/PingBox/releases/latest",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("release lookup failed");const release=await r.json();const asset=(release.assets||[]).find(x=>/^PingBox-.+-release\.apk$/i.test(x.name||""));if(!asset||!asset.browser_download_url)throw new Error("release APK missing");releaseApkUrl=asset.browser_download_url;document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.setAttribute("download",asset.name);});}catch(e){document.querySelectorAll("[data-pingbox-apk]").forEach(a=>{a.href=releaseApkUrl;a.removeAttribute("download");});console.warn("PingBox release APK link",e);}})();
       const foot=document.getElementById("foot");
-      app.href=releaseApkUrl;
-      app.addEventListener("click",()=>{
-        status.textContent="Download and install PingBox, then reopen this share link in the app.";
-      });
+      app.href="intent://"+location.host+location.pathname+location.search+location.hash+"#Intent;scheme=https;package=io.pingbox.app;S.browser_fallback_url="+encodeURIComponent(releaseApkUrl)+";end";
+      app.addEventListener("click",()=>{status.textContent="Opening this shared vault in PingBox. If PingBox is not installed, download the official APK below.";});
       function showState(message){
         grid.replaceChildren();
         const box=document.createElement("div");
@@ -107,7 +106,7 @@
             preview.title="Pictures and videos can only be opened in the PingBox app";
             preview.addEventListener("click",()=>{
               status.textContent="Downloading PingBox. Install the APK, then open this share link again in PingBox.";
-              location.href=releaseApkUrl;
+              downloadApp.click();
             });
           }else if(type.startsWith("audio/")){
             preview=document.createElement("audio");preview.src=item.url;
