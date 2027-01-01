@@ -135,13 +135,18 @@ public final class UpdateManager {
         return result;
     }
 
-    private void verifyDownloadedApk(File apk)throws Exception{
+    private void verifyDownloadedApk(File apk,int expectedVersionCode,String expectedVersionName)throws Exception{
         int flags=Build.VERSION.SDK_INT>=28
             ? PackageManager.GET_SIGNING_CERTIFICATES
             : PackageManager.GET_SIGNATURES;
         PackageInfo downloaded=activity.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),flags);
         if(downloaded==null || !activity.getPackageName().equals(downloaded.packageName))
             throw new java.io.IOException("Downloaded APK is not a PingBox package");
+        long downloadedCode=Build.VERSION.SDK_INT>=28?downloaded.getLongVersionCode():downloaded.versionCode;
+        if(expectedVersionCode<=0 || downloadedCode!=expectedVersionCode)
+            throw new java.io.IOException("Downloaded APK version does not match the published release metadata");
+        if(expectedVersionName==null || expectedVersionName.isEmpty() || !expectedVersionName.equals(downloaded.versionName))
+            throw new java.io.IOException("Downloaded APK version name does not match the published release metadata");
         PackageInfo installed=activity.getPackageManager().getPackageInfo(activity.getPackageName(),flags);
         if(!signerDigests(installed).equals(signerDigests(downloaded)))
             throw new java.io.IOException("Downloaded APK signing identity does not match this installation");
@@ -169,10 +174,10 @@ public final class UpdateManager {
         if(activity.isFinishing())return;
         new AlertDialog.Builder(activity).setTitle("Update available")
             .setMessage("PingBox "+version+" is ready. Download and install the update without manually finding another APK.")
-            .setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(url,version)).show();
+            .setNegativeButton("Later",null).setPositiveButton("Update now",(d,w)->download(url,version,code)).show();
     }
 
-    private void download(String url,String version){
+    private void download(String url,String version,int expectedVersionCode){
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(activity).setTitle("Allow PingBox to install updates")
                 .setMessage("Android needs permission to install an update downloaded by PingBox. Enable Allow from this source, then return to PingBox and tap Update now again.")
@@ -219,7 +224,7 @@ public final class UpdateManager {
                 if(total<=0 || (length>0 && total!=length))throw new java.io.IOException("The downloaded APK is incomplete");
                 if(c!=null){c.disconnect();c=null;}
                 main.post(()->{if(status!=null)status.setText("Verifying PingBox package and signing identity…");});
-                verifyDownloadedApk(temp);
+                verifyDownloadedApk(temp,expectedVersionCode,version);
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S)params.setAppPackageName(activity.getPackageName());
