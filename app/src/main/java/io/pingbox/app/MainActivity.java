@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Environment;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebResourceError;
@@ -30,6 +32,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends ComponentActivity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
     private static final String SHARE_HOST = "pingbox-official-website.onrender.com";
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
@@ -37,6 +40,7 @@ public class MainActivity extends ComponentActivity {
     private String pendingShareToken;
     private boolean pageReady = false;
     private boolean forceFreshLoad = false;
+    private UpdateManager updateManager;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -49,6 +53,7 @@ public class MainActivity extends ComponentActivity {
             }
         });
         captureShareIntent(getIntent());
+        updateManager = new UpdateManager(this);
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -158,6 +163,7 @@ public class MainActivity extends ComponentActivity {
         setContentView(web);
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
+        mainHandler.postDelayed(() -> { if (updateManager != null && !isFinishing()) updateManager.check(false); }, 1800);
     }
 
     private void captureShareIntent(Intent intent) {
