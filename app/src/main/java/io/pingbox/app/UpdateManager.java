@@ -101,7 +101,7 @@ public final class UpdateManager {
                 int length=c.getContentLength();
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                params.setAppPackageName(activity.getPackageName());
+                if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S) params.setAppPackageName(activity.getPackageName());
                 sessionId=installer.createSession(params);
                 try(PackageInstaller.Session session=installer.openSession(sessionId);InputStream in=c.getInputStream();OutputStream out=session.openWrite("pingbox-update.apk",0,length>0?length:-1)){
                     byte[] buffer=new byte[64*1024];long total=0;int n;
