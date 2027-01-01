@@ -35,17 +35,19 @@ jobs:
           echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-release" >> "$GITHUB_ENV"
       - name: Build non-debuggable release APK
         run: gradle --no-daemon clean assembleRelease
-      - name: Stage release APK under stable download filename
+      - name: Stage official release APK and legacy updater alias
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"
+          # Keep the old URL available for existing website/share-link updaters.
           cp app/build/outputs/apk/release/app-release.apk dist/app-debug.apk
       - name: Verify APK signature, package, version and alignment
         shell: bash
         run: |
           set -euo pipefail
-          APK="dist/app-debug.apk"
+          APK="dist/PingBox-${PINGBOX_VERSION_NAME}.apk"
           test -s "$APK"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
@@ -63,11 +65,13 @@ jobs:
           tag_name: pingbox-build-${{ github.run_number }}
           name: PingBox Android Release APK ${{ github.run_number }}
           body: |
+            First official PingBox Android release APK.
             versionCode=${{ env.PINGBOX_VERSION_CODE }}
             versionName=${{ env.PINGBOX_VERSION_NAME }}
-            Non-debuggable release-variant APK for direct sideload installation. Signed with the established PingBox signing identity for update compatibility. Not distributed through Google Play.
+            Built from the Android release variant (non-debuggable). Signed with the established PingBox signing identity to preserve update compatibility. Direct sideload distribution; not Google Play certified.
+
           target_commitish: ${{ github.sha }}
-          files: dist/app-debug.apk
+          files: |\n            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk\n            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk\n            dist/app-debug.apk
           make_latest: true
           prerelease: false
           fail_on_unmatched_files: true
