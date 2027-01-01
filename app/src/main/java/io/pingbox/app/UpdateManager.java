@@ -32,14 +32,7 @@ public final class UpdateManager {
     private final Activity activity;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private volatile boolean checking;
-    private volatile boolean closed;
-
-    public UpdateManager(Activity activity) { this.activity = activity; }
-
-    public void close() { closed = true; worker.shutdownNow(); }
-
-    private static final long AUTO_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private static final long AUTO_CHECK_INTERVAL_MS = 10L * 60L * 1000L;
     private volatile boolean checking;
     private volatile boolean pendingUserInitiated;
     private volatile long lastSuccessfulCheckAt;
