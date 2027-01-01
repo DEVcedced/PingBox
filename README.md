@@ -2,8 +2,8 @@
 
 PingBox is a cloud-backed media vault, messaging, and group-sharing Android app powered by Supabase.
 
-## Android debug build
-GitHub Actions builds `app-debug.apk` on every push to `main`. Download the latest successful `PingBox-debug-apk` artifact from the Actions tab. Debug APKs are for testing and are not Play Store release builds.
+## Android APK
+GitHub Actions publishes a non-debuggable Android release-variant APK on every push to `main` at the latest GitHub Release. The APK retains PingBox's established signing identity so existing installations can update in place. It is still sideloaded and is not Play Store-distributed; Android may show its unknown-source or Play Protect warning.
 
 ## Backend
 - Supabase Auth handles account creation, email verification, sign-in, and password recovery.
