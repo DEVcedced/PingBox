@@ -1574,7 +1574,6 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   finally{button.disabled=false;button.innerHTML='Send report <span aria-hidden="true">→</span>'}
  });
  $('refreshSupportReports')?.addEventListener('click',loadHistory);
- document.querySelectorAll('#sidebar [data-view="reports"]').forEach(el=>el.addEventListener('click',()=>loadHistory()));
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view==='reports')loadHistory()});
 })();
 </script>
