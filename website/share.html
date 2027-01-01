@@ -75,21 +75,14 @@
       }
       function sizeText(n){return (Number(n||0)/1048576).toFixed(1)+" MB";}
       function openMediaViewer(item,type){
-        const overlay=document.createElement("div");overlay.className="media-viewer open";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Shared media");
-        const inner=document.createElement("div");inner.className="media-viewer-inner";
-        const media=document.createElement(type.startsWith("video/")?"video":"img");media.src=item.url;
-        if(media.tagName==="VIDEO"){media.controls=true;media.playsInline=true;media.autoplay=true;media.preload="metadata";}
-        else{media.alt=String(item.name||"Shared image");}
-        inner.appendChild(media);
-        if(item.can_download){
-          const download=document.createElement("a");download.className="download";download.href=item.url;download.download=String(item.name||"");download.rel="noopener noreferrer";download.textContent="↓ DOWNLOAD";inner.appendChild(download);
-        }else{
-          const disabled=document.createElement("span");disabled.className="download-disabled";disabled.textContent="Downloads are disabled by the owner.";inner.appendChild(disabled);
+        status.textContent="Opening this photo or video in PingBox…";
+        // Media taps are user gestures: hand the share token to Android's app link.
+        const appIntent=app.href;
+        if(appIntent&&appIntent.startsWith("intent://")){
+          window.location.href=appIntent;
+          return;
         }
-        overlay.appendChild(inner);document.body.appendChild(overlay);
-        const close=()=>{media.pause?.();overlay.remove();document.removeEventListener("keydown",onKey);};
-        const onKey=e=>{if(e.key==="Escape")close();};
-        overlay.addEventListener("click",e=>{if(e.target===overlay)close();});document.addEventListener("keydown",onKey);
+        showState("Open this shared photo or video in the PingBox app.");
       }
 
       if(!token){status.textContent="This share link is missing its token.";showState("This share link is invalid.");return;}
