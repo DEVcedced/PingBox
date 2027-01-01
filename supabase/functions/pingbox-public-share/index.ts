@@ -147,9 +147,6 @@ Deno.serve(async (req: Request) => {
       console.error("PingBox shared media lookup failed", mediaError);
       return json({ error: "The shared files could not be loaded right now." }, 503);
     }
-    if (share.media_id && (!media || media.length !== 1)) {
-      return json({ error: "The shared media is no longer available." }, 404);
-    }
 
     // Sign every object in one Storage request instead of one request per file.
     // This avoids N sequential/parallel network round-trips for large shared galleries.
