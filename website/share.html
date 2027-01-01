@@ -30,6 +30,12 @@
     .download{display:inline-block;color:#c8f169;font-size:11px;font-weight:850;text-decoration:none;margin-top:12px}
     .viewonly{display:inline-block;color:#9ca99e;font-size:11px;margin-top:12px}
     .state{border:1px dashed #405043;border-radius:15px;padding:35px;text-align:center;color:#aab6aa;line-height:1.7}
+
+    .media-viewer{position:fixed;inset:0;z-index:9999;background:#050806f2;display:none;align-items:center;justify-content:center;padding:18px}
+    .media-viewer.open{display:flex}.media-viewer-inner{width:min(100%,900px);display:flex;flex-direction:column;align-items:center;gap:16px}
+    .media-viewer img,.media-viewer video{display:block;max-width:100%;max-height:calc(100vh - 130px);object-fit:contain;border-radius:12px;background:#000}
+    .media-viewer .download{display:inline-flex;align-items:center;justify-content:center;min-width:170px;padding:14px 24px;border-radius:12px;background:#c8f169;color:#172014;font-size:13px;font-weight:900;text-decoration:none;margin:0}
+    .media-viewer .download-disabled{color:#c2ccc2;font-size:12px;text-align:center}
     .foot{text-align:center;color:#829083;font-size:11px;line-height:1.7;margin:28px 0}
   </style>
 </head>
@@ -68,6 +74,24 @@
         grid.appendChild(box);
       }
       function sizeText(n){return (Number(n||0)/1048576).toFixed(1)+" MB";}
+      function openMediaViewer(item,type){
+        const overlay=document.createElement("div");overlay.className="media-viewer open";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Shared media");
+        const inner=document.createElement("div");inner.className="media-viewer-inner";
+        const media=document.createElement(type.startsWith("video/")?"video":"img");media.src=item.url;
+        if(media.tagName==="VIDEO"){media.controls=true;media.playsInline=true;media.autoplay=true;media.preload="metadata";}
+        else{media.alt=String(item.name||"Shared image");}
+        inner.appendChild(media);
+        if(item.can_download){
+          const download=document.createElement("a");download.className="download";download.href=item.url;download.download=String(item.name||"");download.rel="noopener noreferrer";download.textContent="↓ DOWNLOAD";inner.appendChild(download);
+        }else{
+          const disabled=document.createElement("span");disabled.className="download-disabled";disabled.textContent="Downloads are disabled by the owner.";inner.appendChild(disabled);
+        }
+        overlay.appendChild(inner);document.body.appendChild(overlay);
+        const close=()=>{media.pause?.();overlay.remove();document.removeEventListener("keydown",onKey);};
+        const onKey=e=>{if(e.key==="Escape")close();};
+        overlay.addEventListener("click",e=>{if(e.target===overlay)close();});document.addEventListener("keydown",onKey);
+      }
+
       if(!token){status.textContent="This share link is missing its token.";showState("This share link is invalid.");return;}
       const controller=new AbortController();
       const requestTimer=setTimeout(()=>controller.abort(),15000);
@@ -98,29 +122,23 @@
           const type=String(item.content_type||"").toLowerCase();
           let preview;
           const isPhotoOrVideo=type.startsWith("image/")||type.startsWith("video/");
-          if(isPhotoOrVideo){
-            preview=document.createElement("button");
-            preview.type="button";
-            preview.className="file";
-            preview.style.cssText="width:100%;min-height:150px;border:1px solid #34443a;border-radius:14px;background:#18231c;color:#fff;font:600 15px system-ui;cursor:pointer;padding:20px";
-            preview.textContent="🔒  Download PingBox APK to view this "+(type.startsWith("image/")?"picture":"video");
-            preview.title="Pictures and videos can only be opened in the PingBox app";
-            preview.addEventListener("click",()=>{
-              status.textContent="Downloading PingBox. Install the APK, then open this share link again in PingBox.";
-              downloadApp.click();
-            });
+          if(type.startsWith("image/")){
+            preview=document.createElement("img");preview.src=item.url;preview.alt=String(item.name||"Shared image");preview.loading="lazy";preview.tabIndex=0;preview.style.cursor="pointer";
+          }else if(type.startsWith("video/")){
+            preview=document.createElement("video");preview.src=item.url;preview.playsInline=true;preview.preload="metadata";preview.controls=false;preview.style.cursor="pointer";
           }else if(type.startsWith("audio/")){
             preview=document.createElement("audio");preview.src=item.url;
             preview.controls=true;preview.preload="metadata";
           }else{
             preview=document.createElement("div");preview.className="file";preview.textContent="FILE";
           }
+          if(isPhotoOrVideo){preview.addEventListener("click",()=>openMediaViewer(item,type));preview.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openMediaViewer(item,type);}});}
           card.appendChild(preview);
           const name=document.createElement("b");name.textContent=String(item.name||"Untitled file");card.appendChild(name);
           const size=document.createElement("small");size.textContent=sizeText(item.byte_size);card.appendChild(size);
           if(isPhotoOrVideo){
             const label=document.createElement("span");label.className="viewonly";
-            label.textContent="Open in PingBox after installing";card.appendChild(label);
+            label.textContent=item.can_download?"Tap to view · download available":"Tap to view";card.appendChild(label);
           }else if(item.can_download){
             const link=document.createElement("a");link.className="download";link.href=item.url;
             link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open / download";card.appendChild(link);
