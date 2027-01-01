@@ -346,7 +346,7 @@ public final class UpdateManager {
                 throw new IOException("The official download redirected to an untrusted host");
             }
 
-            long responseLength = connection.getContentLengthLong();
+            long responseLength = connection.getContentLength();
             if (responseLength > 0L && responseLength != asset.size) {
                 throw new IOException("Downloaded APK length does not match release metadata");
             }
