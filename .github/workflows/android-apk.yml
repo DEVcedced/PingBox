@@ -123,6 +123,10 @@ jobs:
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
           grep -F "Signer #1 certificate SHA-256 digest:" apk-signing-report.txt
+          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" apk-signing-report.txt || {
+            echo "Official release APK must pass APK Signature Scheme v3 verification." >&2
+            exit 1
+          }
           EXPECTED_SIGNER_SHA256="bd6c8a2acd6ddc8147ca7c7ef911890f46ac17235693f66e2e8ad8efc74ea7e4"
           ACTUAL_SIGNER_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apk-signing-report.txt | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_SIGNER_SHA256" = "$EXPECTED_SIGNER_SHA256" || {
