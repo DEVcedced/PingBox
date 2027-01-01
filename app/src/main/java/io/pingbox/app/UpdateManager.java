@@ -374,7 +374,7 @@ public final class UpdateManager {
                     throw new IOException("The official download redirected to an untrusted host");
                 }
 
-                if (offset > 0L && response == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                if (offset > 0L && response == 416) {
                     connection.disconnect();
                     activeDownloadConnection = null;
                     connection = null;
@@ -488,7 +488,6 @@ public final class UpdateManager {
                         lastSynced = downloaded;
                     }
 
-                    int progress = (int) Math.min(100L, (downloaded * 100L) / asset.size);
                     publishDownloadProgress(downloaded, asset.size);
                 }
                 output.getFD().sync();
