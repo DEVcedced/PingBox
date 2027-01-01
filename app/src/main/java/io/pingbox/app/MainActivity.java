@@ -20,7 +20,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.JavascriptInterface;
 import android.util.Log;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
@@ -29,6 +28,9 @@ import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.Collections;
 
 public class MainActivity extends ComponentActivity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
@@ -66,33 +68,45 @@ public class MainActivity extends ComponentActivity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
 
-        web.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void checkForUpdates() {
-                runOnUiThread(() -> { if (updateManager != null) updateManager.check(true); });
-            }
-        }, "PingBoxUpdates");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "PingBoxUpdates",
+                    Collections.singleton(APP_ORIGIN),
+                    (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                        if (!isMainFrame || !Uri.parse(APP_ORIGIN).equals(sourceOrigin)) return;
+                        if ("checkForUpdates".equals(message.getData())) {
+                            runOnUiThread(() -> {
+                                if (updateManager != null) updateManager.check(true);
+                            });
+                        }
+                    });
+        } else {
+            Log.w("PingBox-WebView", "Origin-scoped WebMessageListener is unavailable; in-app update checks are disabled on this WebView version.");
+        }
 
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pageReady = true;
-                Log.i("PingBox-WebView", "Page loaded: " + url);
+                Log.i("PingBox-WebView", "Page loaded: " + safeUrlForLog(Uri.parse(url)));
                 dispatchPendingShare();
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 super.onReceivedError(view, request, error);
                 if (request.isForMainFrame()) Log.e("PingBox-WebView", "Main-frame load failed: code=" + error.getErrorCode()
-                        + " description=" + error.getDescription() + " url=" + request.getUrl());
-                else Log.w("PingBox-WebView", "Resource load failed: code=" + error.getErrorCode() + " url=" + request.getUrl());
+                        + " description=" + error.getDescription() + " url=" + safeUrlForLog(request.getUrl()));
+                else Log.w("PingBox-WebView", "Resource load failed: code=" + error.getErrorCode() + " url=" + safeUrlForLog(request.getUrl()));
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
                 super.onReceivedHttpError(view, request, response);
-                if (response.getStatusCode() >= 400) Log.e("PingBox-WebView", "HTTP " + response.getStatusCode() + " for " + request.getUrl());
+                if (response.getStatusCode() >= 400) Log.e("PingBox-WebView", "HTTP " + response.getStatusCode() + " for " + safeUrlForLog(request.getUrl()));
             }
             @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 Log.e("PingBox-WebView", "Renderer process gone; crashed=" + detail.didCrash()
@@ -107,19 +121,10 @@ public class MainActivity extends ComponentActivity {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (APP_ORIGIN.equals(uri.getScheme() + "://" + uri.getAuthority())) return false;
-                try {
-                    if ("pingbox".equals(uri.getScheme()) && "share".equals(uri.getHost())) {
-                        Intent appIntent = new Intent(MainActivity.this, MainActivity.class);
-                        appIntent.setAction(Intent.ACTION_VIEW); appIntent.setData(uri);
-                        appIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                        startActivity(appIntent);
-                    } else if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    }
-                } catch (Exception error) { Log.w("PingBox", "Unable to open external URL: " + uri, error); }
-                return true;
+                return handleNavigation(request.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleNavigation(Uri.parse(url));
             }
         });
 
@@ -172,12 +177,40 @@ public class MainActivity extends ComponentActivity {
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
     }
 
+    private boolean handleNavigation(Uri uri) {
+        if (uri == null) return true;
+        String scheme = uri.getScheme();
+        boolean localAppOrigin = "https".equalsIgnoreCase(scheme)
+                && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
+                && uri.getPort() == -1 && uri.getUserInfo() == null;
+        if (localAppOrigin) return false;
+        try {
+            if ("pingbox".equalsIgnoreCase(scheme) && "share".equalsIgnoreCase(uri.getHost())) {
+                Intent appIntent = new Intent(MainActivity.this, MainActivity.class);
+                appIntent.setAction(Intent.ACTION_VIEW);
+                appIntent.setData(uri);
+                appIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(appIntent);
+            } else if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            }
+        } catch (Exception error) {
+            Log.w("PingBox", "Unable to open external URL: " + safeUrlForLog(uri), error);
+        }
+        return true;
+    }
+
+    private static String safeUrlForLog(Uri uri) {
+        if (uri == null) return "";
+        return uri.buildUpon().clearQuery().fragment(null).build().toString();
+    }
+
     private void captureShareIntent(Intent intent) {
         if (intent == null || intent.getData() == null) return;
         Uri data = intent.getData();
         boolean customShare = "pingbox".equals(data.getScheme()) && "share".equals(data.getHost());
         boolean verifiedWebShare = "https".equals(data.getScheme()) && SHARE_HOST.equalsIgnoreCase(data.getHost())
-                && "/share.html".equals(data.getPath());
+                && "/share.html".equals(data.getPath()) && data.getPort() == -1 && data.getUserInfo() == null;
         if (!customShare && !verifiedWebShare) return;
         String token = data.getQueryParameter("token");
         if (token == null) token = Uri.parse("https://placeholder/?" + (data.getEncodedFragment() == null ? "" : data.getEncodedFragment())).getQueryParameter("token");
