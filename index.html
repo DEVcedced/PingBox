@@ -316,7 +316,7 @@ function renderMedia(){
  $('emptyMedia').classList.toggle('hidden',list.length>0);const deleteAll=$('pb-delete-all-uploads');if(deleteAll){const ownedCount=files.filter(f=>f.cloud).length;deleteAll.hidden=ownedCount===0;deleteAll.textContent='Delete all uploads ('+ownedCount+')';deleteAll.disabled=false;}
  if(!list.length){$('emptyMedia').querySelector('b').textContent=vaultFilter==='photos'?'No photos yet':vaultFilter==='videos'?'No videos yet':vaultFilter==='uploads'?'No uploads yet':'Your vault starts here';$('emptyMedia').lastChild.textContent=vaultFilter==='photos'?'Add a photo to see it here.':vaultFilter==='videos'?'Add a video to see it here.':vaultFilter==='uploads'?'Upload photos or videos to see them together here.':'Add photos, videos or audio to keep your collection together.'}
  $('fileCount').textContent=files.length;$('imageCount').textContent=files.filter(f=>f.type.startsWith('image/')).length;$('videoCount').textContent=files.filter(f=>f.type.startsWith('video/')).length;$('uploadCount').textContent=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')).length;
- const mb=files.reduce((a,f)=>a+f.size,0)/1048576;$('storageText').textContent=mb.toFixed(1)+' MB stored in your vault';$('storageBar').style.width=Math.min(100,mb/1024*100)+'%';
+ const mb=files.reduce((a,f)=>a+f.size,0)/1048576;const usedBytes=files.reduce((a,f)=>a+(Number(f.size)||0),0),quotaBytes=4294967296,remainingBytes=Math.max(0,quotaBytes-usedBytes);const gb=n=>(n/1073741824).toFixed(2);$('storageText').textContent=gb(usedBytes)+' GB used · '+gb(remainingBytes)+' GB left of 4 GB';$('storageBar').style.width=Math.min(100,usedBytes/quotaBytes*100)+'%';
 }
 async function deleteUploadedMedia(id){
   const item=files.find(f=>f.id===id);if(!item||!item.cloud)return;
@@ -485,11 +485,11 @@ localStorage.removeItem('pb_user');
    const ownerId=cloudSession?.user?.id;
    if(!ownerId||!cloudSession?.access_token)throw new Error('Your cloud session is unavailable. Please sign in again.');
    const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','audio/mpeg','audio/mp4','audio/wav']);
-   const maxBytes=524288000;
+   const maxBytes=4294967296;
    const results=[];
    for(const file of Array.from(fileList||[])){
      if(!allowed.has(file.type))throw new Error('Unsupported file type: '+(file.name||'selected file'));
-     if(!file.size||file.size>maxBytes)throw new Error((file.name||'File')+' is empty or exceeds the 500 MB limit.');
+     if(!file.size||file.size>maxBytes)throw new Error((file.name||'File')+' is empty or exceeds the 4 GB per-user storage limit.');
      const safeName=String(file.name||'upload').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(-120)||'upload';
      const randomId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
      const objectPath=ownerId+'/'+randomId+'-'+safeName;
