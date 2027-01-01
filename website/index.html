@@ -20,7 +20,7 @@
 <body>
 <header class="top"><div class="wrap nav">
 <a class="brand" href="#home"><img src="pingbox-mark.svg" alt=""><span>PingBox</span></a>
-<nav class="navlinks" aria-label="Main navigation"><a href="#features">Features</a><a href="#sharing">Sharing</a><a href="#faq">FAQ</a><a class="btn" href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-release.apk" download>Get PingBox ↓</a></nav>
+<nav class="navlinks" aria-label="Main navigation"><a href="#features">Features</a><a href="#sharing">Sharing</a><a href="#faq">FAQ</a><a class="btn" href="https://github.com/DEVcedced/PingBox/releases/latest" data-pingbox-apk>Get PingBox ↓</a></nav>
 </div></header>
 <main id="home">
 <section class="hero"><div class="wrap hero-grid">
@@ -47,11 +47,14 @@
 <details><summary>Does a shared vault expose my whole storage?</summary><p>A share is limited to the content included in that share. Your other personal storage is not intended to be exposed through the link.</p></details>
 <details><summary>Is PingBox available on iPhone?</summary><p>The current app build is for Android. Other platform availability has not been announced.</p></details>
 </div></div></section>
-<section class="section" id="get-app"><div class="wrap"><div class="cta"><div class="eyebrow">Meet your new personal space</div><h2>Bring your moments together.</h2><p>Explore PingBox on Android and keep your media, messages and shared moments close.</p><a class="btn" href="https://github.com/DEVcedced/PingBox/releases/latest/download/app-release.apk" download>Download PingBox for Android ↓</a><div class="micro">Android release-variant APK · Direct download. Android may require permission to install apps from this source.</div></div></div></section>
+<section class="section" id="get-app"><div class="wrap"><div class="cta"><div class="eyebrow">Meet your new personal space</div><h2>Bring your moments together.</h2><p>Explore PingBox on Android and keep your media, messages and shared moments close.</p><a class="btn" href="https://github.com/DEVcedced/PingBox/releases/latest" data-pingbox-apk>Download PingBox for Android ↓</a><div class="micro">Android release-variant APK · Direct download. Android may require permission to install apps from this source.</div></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footrow"><a class="brand" href="#home"><img src="pingbox-mark.svg" alt=""><span>PingBox</span></a><div>© <span id="year"></span> PingBox. Your space. Your people.</div><div class="footlinks"><a href="#features">Features</a><a href="#sharing">Sharing</a><a href="#faq">FAQ</a><a href="https://github.com/DEVcedced/PingBox" target="_blank" rel="noopener">Project</a></div></div></footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
 document.getElementById('shareForm').addEventListener('submit',function(e){e.preventDefault();const raw=document.getElementById('shareUrl').value.trim();const msg=document.getElementById('shareMessage');try{const u=new URL(raw);if(!/supabase\.co\/functions\/v1\/pingbox-public-share/.test(u.hostname+u.pathname)&&!/(pingbox\.app|raw\.githack\.com)/.test(u.hostname)){throw new Error('not a PingBox share URL')}if(!u.searchParams.get('token')&&!new URLSearchParams(u.hash.slice(1)).get('token'))throw new Error('missing token');msg.textContent='Opening your PingBox share…';window.location.href=raw;}catch(err){msg.textContent='Please paste a valid PingBox share link.';}});
+</script>
+<script>
+(async function(){const links=document.querySelectorAll("[data-pingbox-apk]");try{const r=await fetch("https://api.github.com/repos/DEVcedced/PingBox/releases/latest",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("release lookup failed");const release=await r.json();const asset=(release.assets||[]).find(x=>/^PingBox-.+-release\\.apk$/i.test(x.name||""));if(!asset||!asset.browser_download_url)throw new Error("release APK missing");links.forEach(a=>{a.href=asset.browser_download_url;a.setAttribute("download",asset.name);});}catch(e){links.forEach(a=>{a.href="https://github.com/DEVcedced/PingBox/releases/latest";a.removeAttribute("download");});console.warn("PingBox release APK link",e);}})();
 </script>
 </body></html>
