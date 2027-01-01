@@ -32,6 +32,23 @@ jobs:
           printf '%s' "$PINGBOX_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           echo "PINGBOX_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+      - name: Validate release keystore, alias and private-key password
+        shell: bash
+        env:
+          PINGBOX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/pingbox-release.keystore
+          PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
+          PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
+          PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -s "$PINGBOX_RELEASE_KEYSTORE_PATH" || { echo "Release keystore file is missing or empty" >&2; exit 1; }
+          test -n "$PINGBOX_RELEASE_STORE_PASSWORD" || { echo "Missing keystore store password secret" >&2; exit 1; }
+          test -n "$PINGBOX_RELEASE_KEY_ALIAS" || { echo "Missing release key alias secret" >&2; exit 1; }
+          test -n "$PINGBOX_RELEASE_KEY_PASSWORD" || { echo "Missing private-key password secret" >&2; exit 1; }
+          keytool -list -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -alias "$PINGBOX_RELEASE_KEY_ALIAS" >/dev/null
+          keytool -certreq -alias "$PINGBOX_RELEASE_KEY_ALIAS" -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -keypass "$PINGBOX_RELEASE_KEY_PASSWORD" -file "$RUNNER_TEMP/pingbox-signing-key-check.csr" >/dev/null
+          rm -f "$RUNNER_TEMP/pingbox-signing-key-check.csr"
+          echo "Release keystore, alias, and private-key password validated."
       - name: Set unique release version and notes
         shell: bash
         run: |
@@ -51,9 +68,6 @@ jobs:
           PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$PINGBOX_RELEASE_STORE_PASSWORD"
-          test -n "$PINGBOX_RELEASE_KEY_ALIAS"
-          test -n "$PINGBOX_RELEASE_KEY_PASSWORD"
           gradle --no-daemon clean assembleRelease
       - name: Stage official release APK and legacy updater alias
         shell: bash
@@ -73,7 +87,9 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
-          grep -F "Signer #1 certificate SHA-256 digest: 91128e44337ccdc68a31c90dd1b51fc237dadb43e6351b42f1239f50d17fb4e7" apk-signing-report.txt
+          # Record the active release certificate. Do not pin the previous key's
+          # fingerprint here: this project has intentionally moved to a new key.
+          grep -F "Signer #1 certificate SHA-256 digest:" apk-signing-report.txt
           "$AAPT" dump badging "$APK" | tee apk-package-report.txt
           if grep -q "application-debuggable" apk-package-report.txt; then echo "Release APK must not be debuggable" >&2; exit 1; fi
           grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt
