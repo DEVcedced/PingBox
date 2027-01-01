@@ -167,7 +167,7 @@ public final class UpdateManager {
             int start = source.indexOf(key);
             if (start < 0) return fallback;
             start += key.length();
-            int end = source.indexOf('\\n', start);
+            int end = source.indexOf(10, start);
             return Integer.parseInt(source.substring(start, end < 0 ? source.length() : end).trim());
         } catch (Exception error) {
             return fallback;
@@ -178,7 +178,7 @@ public final class UpdateManager {
         int start = source.indexOf(key);
         if (start < 0) return fallback;
         start += key.length();
-        int end = source.indexOf('\\n', start);
+        int end = source.indexOf(10, start);
         String value = source.substring(start, end < 0 ? source.length() : end).trim();
         return value.isEmpty() ? fallback : value;
     }
