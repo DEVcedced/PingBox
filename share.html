@@ -127,7 +127,7 @@
           card.appendChild(preview);
           const name=document.createElement("b");name.textContent=String(item.name||"Untitled file");card.appendChild(name);
           const size=document.createElement("small");size.textContent=sizeText(item.byte_size);card.appendChild(size);
-          if(item.can_download){
+          if(item.can_download&&!type.startsWith("image/")&&!type.startsWith("video/")){
             const link=document.createElement("a");link.className="download";link.href=item.url;
             link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open / download";card.appendChild(link);
           }else{
