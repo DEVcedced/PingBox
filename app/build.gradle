@@ -13,22 +13,22 @@ android {
     }
 
     signingConfigs {
-        stableDebug {
-            storeFile rootProject.file('.github/debug-signing/pingbox-debug.keystore')
-            storePassword 'pingbox-debug-only'
-            keyAlias 'pingbox-debug'
-            keyPassword 'pingbox-debug-only'
+        release {
+            // Release signing material is injected only by the protected CI environment.
+            // Never fall back to the publicly exposed historical debug keystore.
+            storeFile file(System.getenv('PINGBOX_RELEASE_KEYSTORE_PATH') ?: 'missing-release-keystore')
+            storePassword System.getenv('PINGBOX_RELEASE_STORE_PASSWORD') ?: ''
+            keyAlias System.getenv('PINGBOX_RELEASE_KEY_ALIAS') ?: ''
+            keyPassword System.getenv('PINGBOX_RELEASE_KEY_PASSWORD') ?: ''
         }
     }
 
     buildTypes {
+        // Debug builds use Android's standard local debug signing configuration.
         debug {
-            signingConfig signingConfigs.stableDebug
         }
         release {
-            // Keep the established signing identity so this build updates existing installs.
-            // Release variant defaults to non-debuggable; no Play Store claim is implied.
-            signingConfig signingConfigs.stableDebug
+            signingConfig signingConfigs.release
             minifyEnabled false
         }
     }
