@@ -995,7 +995,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  window.addEventListener('online',()=>{if(cloudSession?.refresh_token&&!cloudBusy){if(!user)resumeSavedSession();else if(sessionExpiry(cloudSession)<Date.now()+120000)refreshCloudSession().catch(err=>console.warn('PingBox reconnect refresh deferred:',err))}});
 
  // Cloud conversations: direct messages are stored in Supabase and visible to conversation members only.
- let cloudConversationId=null, cloudPeer=null, cloudPoll=null, cloudPeople=[];
+ let cloudConversationId=null, cloudPeer=null, cloudPoll=null, cloudPeople=[], cloudInboxPoll=null, cloudConversations=[];
  const cloudEscape=s=>String(s||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const cloudMessageBody=s=>cloudEscape(s).replace(new RegExp('(https://eikxuedspthefwjadagd[.]supabase[.]co/functions/v1/pingbox-public-share[?]token=[0-9a-f-]+)','gi'),'<a href="$1" target="_blank" rel="noopener" style="color:var(--accent);font-weight:750">Open shared media ↗</a>');
  async function cloudFindPeople(q){
@@ -1026,8 +1026,46 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    $('messageInput').disabled=false;$('sendMessage').disabled=false;
    $('messageInput').placeholder='Message @'+p.username+'…';
    await cloudRenderMessages();
+   await cloudRenderConversationList();
    if(cloudPoll)clearInterval(cloudPoll);
    cloudPoll=setInterval(()=>{if(cloudConversationId&&user)cloudRenderMessages().catch(()=>{})},4000);
+ }
+ async function cloudRenderConversationList(){
+   if(!cloudSession?.access_token)return;
+   const host=$('conversationList');
+   if(!host)return;
+   const memberships=await api('/rest/v1/conversation_members?select=conversation_id&user_id=eq.'+cloudSession.user.id);
+   const items=[];
+   for(const membership of memberships.slice(0,60)){
+     const convs=await api('/rest/v1/conversations?select=id,kind&id=eq.'+membership.conversation_id+'&kind=eq.direct');
+     if(!convs.length)continue;
+     const members=await api('/rest/v1/conversation_members?select=user_id&conversation_id=eq.'+membership.conversation_id);
+     const peerId=members.find(x=>x.user_id!==cloudSession.user.id)?.user_id;
+     if(!peerId)continue;
+     const profiles=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+peerId+'&limit=1');
+     if(!profiles.length)continue;
+     const latest=await api('/rest/v1/chat_messages?select=sender_id,body,created_at&conversation_id=eq.'+membership.conversation_id+'&order=created_at.desc&limit=1');
+     items.push({id:membership.conversation_id,peer:profiles[0],last:latest[0]||null});
+   }
+   items.sort((a,b)=>new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0));
+   cloudConversations=items;
+   $('conversationCount').textContent=String(items.length);
+   host.innerHTML=items.map((item,i)=>{
+     const name=cloudEscape(item.peer.display_name||item.peer.username);
+     const preview=item.last?cloudEscape(String(item.last.body||'').replace(/\\s+/g,' ').slice(0,58)):'No messages yet';
+     const fresh=item.last&&item.last.sender_id!==cloudSession.user.id;
+     return '<button type="button" class="person-row'+(cloudPeer?.id===item.peer.id?' selected':'')+'" data-cloud-conversation="'+i+'"><span class="avatar">'+cloudEscape(initials(item.peer.display_name||item.peer.username))+'</span><span style="min-width:0;flex:1"><b>'+name+'</b><small>@'+cloudEscape(item.peer.username)+(fresh?' · New message':'')+'<br>'+preview+'</small></span></button>';
+   }).join('')||'<div class="person-empty">Your direct messages will appear here when someone messages you.</div>';
+   host.querySelectorAll('[data-cloud-conversation]').forEach(button=>button.onclick=()=>cloudOpenPeer(cloudConversations[Number(button.dataset.cloudConversation)].peer).catch(cloudError));
+ }
+ window.addEventListener('pingbox:auth-ready',()=>{
+   cloudRenderConversationList().catch(cloudError);
+   if(cloudInboxPoll)clearInterval(cloudInboxPoll);
+   cloudInboxPoll=setInterval(()=>cloudRenderConversationList().catch(()=>{}),5000);
+ });
+ if(cloudSession?.access_token){
+   cloudRenderConversationList().catch(()=>{});
+   if(!cloudInboxPoll)cloudInboxPoll=setInterval(()=>cloudRenderConversationList().catch(()=>{}),5000);
  }
  async function cloudRenderMessages(){
    if(!cloudConversationId)return;
@@ -1054,7 +1092,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    $('sendMessage').disabled=true;
    try{
      await api('/rest/v1/chat_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:cloudConversationId,body})});
-     $('messageInput').value='';await cloudRenderMessages();
+     $('messageInput').value='';await cloudRenderMessages();await cloudRenderConversationList();
    }catch(err){cloudError(err)}finally{$('sendMessage').disabled=false}
  };
 
