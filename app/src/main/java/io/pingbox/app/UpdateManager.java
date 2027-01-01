@@ -33,8 +33,23 @@ public final class UpdateManager {
     private ProgressBar progress;
     private TextView status;
     private boolean checking=false;
+    private int activeSessionId=-1;
+    private boolean waitingForInstaller=false;
 
     public UpdateManager(Activity activity){this.activity=activity;}
+
+    public void onHostResume(){
+        if(!waitingForInstaller || activeSessionId<0)return;
+        try{
+            PackageInstaller.SessionInfo info=activity.getPackageManager().getPackageInstaller().getSessionInfo(activeSessionId);
+            if(info==null || !info.isActive()){
+                waitingForInstaller=false;
+                activeSessionId=-1;
+                if(dialog!=null && dialog.isShowing())dialog.dismiss();
+                dialog=null; progress=null; status=null;
+            }
+        }catch(Exception e){Log.w(TAG,"Unable to refresh installer state",e);}
+    }
 
     public void check(boolean userInitiated){
         if(checking || activity.isFinishing()) return;
@@ -126,6 +141,7 @@ public final class UpdateManager {
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S) params.setAppPackageName(activity.getPackageName());
                 sessionId=installer.createSession(params);
+                activeSessionId=sessionId;
                 try(PackageInstaller.Session session=installer.openSession(sessionId);InputStream in=c.getInputStream();OutputStream out=session.openWrite("pingbox-update.apk",0,length>0?length:-1)){
                     byte[] buffer=new byte[64*1024];long total=0;int n;
                     while((n=in.read(buffer))!=-1){out.write(buffer,0,n);total+=n;final int pct=length>0?(int)Math.min(99,total*100/length):-1;main.post(()->{if(progress!=null){if(pct>=0){progress.setIndeterminate(false);progress.setProgress(pct);status.setText("Downloading update… "+pct+"%");}else{progress.setIndeterminate(true);status.setText("Downloading update…");}}});}
@@ -135,12 +151,14 @@ public final class UpdateManager {
                     int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_MUTABLE:0);
                     PendingIntent pending=PendingIntent.getBroadcast(activity,sessionId,callback,flags);
                     session.commit(pending.getIntentSender());
+                    waitingForInstaller=true;
                 }
                 c.disconnect();
                 main.post(()->{if(status!=null)status.setText("Waiting for Android to confirm installation…");});
             }catch(Exception e){
                 Log.e(TAG,"Update download/install failed",e);
                 if(sessionId>=0)try{activity.getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}
+                waitingForInstaller=false; activeSessionId=-1;
                 main.post(()->{if(dialog!=null&&dialog.isShowing())dialog.dismiss();new AlertDialog.Builder(activity).setTitle("Update failed").setMessage("PingBox couldn't complete the update. Your current installation has not been replaced.").setPositiveButton("OK",null).show();});
             }
         });
