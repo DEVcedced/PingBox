@@ -21,6 +21,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.util.Log;
 import android.widget.Toast;
+import android.widget.LinearLayout;
+import android.view.ViewGroup;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.AdError;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
@@ -44,6 +55,12 @@ public class MainActivity extends ComponentActivity {
     private boolean startupUpdateCheckStarted = false;
     private boolean forceFreshLoad = false;
     private UpdateManager updateManager;
+    private AdView bannerAd;
+    private InterstitialAd interstitialAd;
+    private boolean adsInitialized = false;
+    private long lastInterstitialShownAt = 0L;
+    private static final String TEST_BANNER_ID = "ca-app-pub-3940256099942544/6300978111";
+    private static final String TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -87,6 +104,8 @@ public class MainActivity extends ComponentActivity {
                             runOnUiThread(() -> {
                                 if (updateManager != null) updateManager.check(true);
                             });
+                        } else if ("showInterstitial".equals(message.getData())) {
+                            runOnUiThread(() -> showCappedInterstitial());
                         }
                     });
         } else {
@@ -190,9 +209,53 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
-        setContentView(web);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        bannerAd = new AdView(this);
+        bannerAd.setAdUnitId(TEST_BANNER_ID);
+        bannerAd.setAdSize(AdSize.BANNER);
+        root.addView(bannerAd, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(root);
+        initializeDemoAds();
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
+    }
+
+    private void initializeDemoAds() {
+        if (adsInitialized) return;
+        adsInitialized = true;
+        new Thread(() -> MobileAds.initialize(this, status -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (bannerAd != null) bannerAd.loadAd(new AdRequest.Builder().build());
+            loadDemoInterstitial();
+        }))).start();
+    }
+
+    private void loadDemoInterstitial() {
+        if (isFinishing() || isDestroyed()) return;
+        InterstitialAd.load(this, TEST_INTERSTITIAL_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+            @Override public void onAdLoaded(InterstitialAd ad) {
+                interstitialAd = ad;
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override public void onAdDismissedFullScreenContent() { interstitialAd = null; loadDemoInterstitial(); }
+                    @Override public void onAdFailedToShowFullScreenContent(AdError error) { interstitialAd = null; loadDemoInterstitial(); }
+                });
+            }
+            @Override public void onAdFailedToLoad(LoadAdError error) {
+                interstitialAd = null;
+                Log.w("PingBox-Ads", "Demo interstitial unavailable: " + error.getCode());
+            }
+        });
+    }
+
+    private void showCappedInterstitial() {
+        long now = System.currentTimeMillis();
+        if (interstitialAd == null || now - lastInterstitialShownAt < 600000L) return;
+        lastInterstitialShownAt = now;
+        InterstitialAd ad = interstitialAd;
+        interstitialAd = null;
+        ad.show(this);
     }
 
     private boolean handleNavigation(Uri uri) {
@@ -281,6 +344,8 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (bannerAd != null) { bannerAd.destroy(); bannerAd = null; }
+        interstitialAd = null;
         if (web != null) { web.stopLoading(); web.setWebChromeClient(null); web.setWebViewClient(null); web.destroy(); web = null; }
         super.onDestroy();
     }
