@@ -12,7 +12,6 @@ import android.os.Environment;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceResponse;
-import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -68,7 +67,9 @@ public class MainActivity extends ComponentActivity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(true);
+        // WebView must not be able to read arbitrary content:// providers.
+        // User-selected media is still delivered through the system file chooser callback.
+        settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -141,14 +142,21 @@ public class MainActivity extends ComponentActivity {
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             try {
                 Uri downloadUri = Uri.parse(url);
-                if (!"https".equalsIgnoreCase(downloadUri.getScheme())) {
-                    Toast.makeText(MainActivity.this, "Only secure HTTPS downloads are allowed", Toast.LENGTH_LONG).show(); return;
+                // Only download user media from PingBox's private Supabase project.
+                // Never forward WebView cookies or arbitrary request headers to a download host.
+                if (!"https".equalsIgnoreCase(downloadUri.getScheme())
+                        || !"eikxuedspthefwjadagd.supabase.co".equalsIgnoreCase(downloadUri.getHost())
+                        || downloadUri.getPort() != -1
+                        || downloadUri.getUserInfo() != null
+                        || downloadUri.getPath() == null
+                        || !downloadUri.getPath().startsWith("/storage/v1/object/")) {
+                    Toast.makeText(MainActivity.this, "This download source is not trusted", Toast.LENGTH_LONG).show(); return;
                 }
                 String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                fileName = fileName.replaceAll("[\\\\/\\\\\\\\\\p{Cntrl}]", "_");
+                if (fileName.isEmpty() || ".".equals(fileName) || "..".equals(fileName)) fileName = "PingBox-download";
                 DownloadManager.Request request = new DownloadManager.Request(downloadUri);
                 request.setMimeType(mimeType);
-                String cookies = CookieManager.getInstance().getCookie(url);
-                if (cookies != null) request.addRequestHeader("Cookie", cookies);
                 if (userAgent != null) request.addRequestHeader("User-Agent", userAgent);
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 request.setTitle(fileName);
