@@ -45,7 +45,9 @@ public final class UpdateManager {
                 c.setConnectTimeout(10000); c.setReadTimeout(15000);
                 c.setRequestProperty("Accept","application/vnd.github+json");
                 c.setRequestProperty("User-Agent","PingBox-Android-Updater");
-                java.io.ByteArrayOutputStream jsonBytes=new java.io.ByteArrayOutputStream();\n                try(InputStream jsonIn=c.getInputStream()){byte[] jsonBuffer=new byte[8192];int jsonRead;while((jsonRead=jsonIn.read(jsonBuffer))!=-1)jsonBytes.write(jsonBuffer,0,jsonRead);}\n                JSONObject release=new JSONObject(jsonBytes.toString("UTF-8"));
+                java.io.ByteArrayOutputStream jsonBytes=new java.io.ByteArrayOutputStream();
+                try(InputStream jsonIn=c.getInputStream()){byte[] jsonBuffer=new byte[8192];int jsonRead;while((jsonRead=jsonIn.read(jsonBuffer))!=-1)jsonBytes.write(jsonBuffer,0,jsonRead);}
+                JSONObject release=new JSONObject(jsonBytes.toString("UTF-8"));
                 c.disconnect();
                 String body=release.optString("body","");
                 int remoteCode=parseInt(body,"versionCode=",0);
@@ -71,8 +73,10 @@ public final class UpdateManager {
         });
     }
 
-    private static int parseInt(String source,String key,int fallback){try{int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('\n',start);return Integer.parseInt(source.substring(start,end<0?source.length():end).trim());}catch(Exception e){return fallback;}}
-    private static String parseString(String source,String key,String fallback){int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('\n',start);String value=source.substring(start,end<0?source.length():end).trim();return value.isEmpty()?fallback:value;}
+    private static int parseInt(String source,String key,int fallback){try{int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('
+',start);return Integer.parseInt(source.substring(start,end<0?source.length():end).trim());}catch(Exception e){return fallback;}}
+    private static String parseString(String source,String key,String fallback){int start=source.indexOf(key);if(start<0)return fallback;start+=key.length();int end=source.indexOf('
+',start);String value=source.substring(start,end<0?source.length():end).trim();return value.isEmpty()?fallback:value;}
 
     private void showAvailable(String version,int code,String url){
         if(activity.isFinishing())return;
