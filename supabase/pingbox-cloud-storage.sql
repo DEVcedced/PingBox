@@ -40,24 +40,29 @@ create table if not exists public.media_items (
   file_name text not null,
   content_type text not null,
   byte_size bigint not null default 0,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint media_items_id_owner_unique unique (id, owner_id)
 );
 
 create table if not exists public.storage_shares (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   recipient_id uuid references auth.users(id) on delete cascade,
+  media_id uuid,
   public_link boolean not null default false,
   share_token uuid not null default gen_random_uuid() unique,
   can_download boolean not null default true,
   expires_at timestamptz not null default (now() + interval '30 days'),
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
-  constraint storage_share_target check (public_link or recipient_id is not null)
+  constraint storage_share_target check (public_link or (recipient_id is not null and media_id is not null)),
+  constraint storage_shares_media_owner_fkey foreign key (media_id, owner_id)
+    references public.media_items(id, owner_id) on delete cascade
 );
 
 create index if not exists storage_shares_owner_idx on public.storage_shares(owner_id);
 create index if not exists storage_shares_recipient_idx on public.storage_shares(recipient_id);
+create index if not exists storage_shares_media_owner_idx on public.storage_shares(media_id, owner_id);
 create index if not exists media_items_owner_idx on public.media_items(owner_id);
 
 alter table public.profiles enable row level security;
@@ -76,12 +81,15 @@ drop policy if exists "Owners and authorized viewers read media metadata" on pub
 create policy "Owners and authorized viewers read media metadata"
 on public.media_items for select to authenticated
 using (
-  owner_id = auth.uid()
+  owner_id = (select auth.uid())
   or exists (
     select 1 from public.storage_shares s
     where s.owner_id = media_items.owner_id
+      and s.media_id = media_items.id
+      and s.public_link = false
+      and s.recipient_id = (select auth.uid())
       and s.revoked_at is null
-      and (s.public_link or s.recipient_id = auth.uid())
+      and s.expires_at > now()
   )
 );
 
@@ -104,7 +112,11 @@ with check (owner_id = auth.uid());
 drop policy if exists "Recipients view their shares" on public.storage_shares;
 create policy "Recipients view their shares"
 on public.storage_shares for select to authenticated
-using (recipient_id = auth.uid() and revoked_at is null);
+using (
+  recipient_id = (select auth.uid())
+  and revoked_at is null
+  and expires_at > now()
+);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -132,14 +144,10 @@ on storage.objects for select to authenticated
 using (
   bucket_id = 'pingbox-media'
   and (
-    (storage.foldername(name))[1] = auth.uid()::text
+    (storage.foldername(name))[1] = (select auth.uid())::text
     or exists (
-      select 1
-      from public.media_items m
-      join public.storage_shares s on s.owner_id = m.owner_id
+      select 1 from public.media_items m
       where m.object_path = storage.objects.name
-        and s.revoked_at is null
-        and (s.public_link or s.recipient_id = auth.uid())
     )
   )
 );
@@ -151,3 +159,67 @@ using (bucket_id = 'pingbox-media' and (storage.foldername(name))[1] = auth.uid(
 
 -- Public-link access is intentionally not granted by this first migration.
 -- Public sharing should use expiring signed URLs issued by an authenticated owner.
+
+
+-- Keep the rate-limit ledger inaccessible to client roles.
+create schema if not exists private;
+create table if not exists private.pingbox_share_rate_limits (
+  bucket_key text primary key check (bucket_key ~ '^[0-9a-f]{64}$'),
+  window_started_at timestamptz not null,
+  hit_count integer not null check (hit_count > 0)
+);
+alter table private.pingbox_share_rate_limits enable row level security;
+revoke all on table private.pingbox_share_rate_limits from public, anon, authenticated, service_role;
+
+create or replace function public.pingbox_consume_share_rate_limit(
+  p_bucket_key text,
+  p_max_hits integer,
+  p_window_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := clock_timestamp();
+  v_hits integer;
+begin
+  if p_bucket_key !~ '^[0-9a-f]{64}$'
+     or p_max_hits < 1 or p_max_hits > 10000
+     or p_window_seconds < 1 or p_window_seconds > 86400 then
+    return false;
+  end if;
+
+  insert into private.pingbox_share_rate_limits as existing
+    (bucket_key, window_started_at, hit_count)
+  values (p_bucket_key, v_now, 1)
+  on conflict (bucket_key) do update
+  set window_started_at = case
+        when existing.window_started_at <= v_now - make_interval(secs => p_window_seconds)
+        then v_now else existing.window_started_at end,
+      hit_count = case
+        when existing.window_started_at <= v_now - make_interval(secs => p_window_seconds)
+        then 1 else existing.hit_count + 1 end
+  returning hit_count into v_hits;
+
+  if mod(extract(epoch from v_now)::bigint, 100) = 0 then
+    delete from private.pingbox_share_rate_limits
+    where window_started_at < v_now - interval '7 days';
+  end if;
+
+  return v_hits <= p_max_hits;
+end;
+$$;
+revoke all on function public.pingbox_consume_share_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.pingbox_consume_share_rate_limit(text, integer, integer) to service_role;
+
+-- Limit client permissions to operations the PingBox client actually uses.
+revoke all privileges on table public.media_items from anon, authenticated;
+grant select, insert, delete on table public.media_items to authenticated;
+
+revoke all privileges on table public.storage_shares from anon, authenticated;
+grant select, insert, update, delete on table public.storage_shares to authenticated;
+
+revoke all privileges on table storage.objects from anon, authenticated;
+grant select, insert, delete on table storage.objects to authenticated;
