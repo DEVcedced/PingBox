@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 import android.util.Log;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
@@ -69,6 +70,12 @@ public class MainActivity extends ComponentActivity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
+
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void checkForUpdates() {
+                runOnUiThread(() -> { if (updateManager != null) updateManager.check(true); });
+            }
+        }, "PingBoxUpdates");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
