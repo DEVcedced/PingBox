@@ -35,9 +35,11 @@ jobs:
           set -euo pipefail
           grep -Fq "requestPingBoxAd();" app/src/main/assets/index.html
           grep -Fq "mediaStage').addEventListener('play'" app/src/main/assets/index.html
+          grep -Fq "function openSharedMediaViewer(item){" app/src/main/assets/index.html
+          grep -Fq "requestPingBoxAd();const overlay=document.createElement('div')" app/src/main/assets/index.html
           grep -Fq "auth-ready',()=>requestPingBoxAd()" app/src/main/assets/index.html
           grep -Fq "navigator.share({title:'PingBox shared storage'" app/src/main/assets/index.html
-          echo "Login, owned-video playback, and share/copy ad triggers are present."
+          echo "Login, owned-media playback, shared photo/video viewer, and share/copy ad triggers are present."
 
       - name: Enforce Google UMP consent gate before production ad requests
         shell: bash
@@ -146,7 +148,7 @@ jobs:
           PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon clean assembleDebug assembleRelease
+          gradle --no-daemon --max-workers=2 --stacktrace clean assembleDebug assembleRelease
       - name: Stage genuinely separate debug and release APKs
         shell: bash
         run: |
