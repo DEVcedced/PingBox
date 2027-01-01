@@ -52,6 +52,27 @@
 .media-fallback[hidden]{display:none}.media-fallback span{font-size:30px;color:var(--accent)}.media-play-indicator{position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#071009b8;color:#d7ff85;font-size:12px;pointer-events:none}.media-open-fallback{padding:30px;text-align:center;color:var(--muted)}
 @media(max-width:680px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.media-preview-wrap{height:clamp(150px,28vw,210px)}.media-card{min-width:0;padding:11px}.media-preview-wrap .media-preview{object-fit:cover}}
 
+/* Private support report screen. */
+.report-card{max-width:720px;padding:clamp(18px,3vw,27px);border-color:#365337;background:linear-gradient(145deg,#102016,#0a160e)}
+.report-intro{display:flex;align-items:center;gap:14px;padding:15px;margin-bottom:23px;border:1px solid #2b4931;border-radius:15px;background:#12251a}
+.report-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;background:#243c24;color:var(--accent);font-size:22px}
+.report-intro b,.report-diagnostics b{font-size:13px;color:var(--text)}
+.report-intro p,.report-diagnostics p{font-size:11px;line-height:1.6;color:var(--muted);margin:5px 0 0}
+.report-card textarea{resize:vertical;min-height:88px}
+.report-hint{display:block;color:#8c9b8e;font-size:10px;line-height:1.5;margin-top:7px}
+.report-diagnostics{display:flex;gap:11px;padding:13px;margin:5px 0 19px;border:1px solid #2a4230;border-radius:13px;background:#0c1a11}
+.report-diagnostics-icon{font-size:20px;color:var(--accent);flex:0 0 20px}
+.report-form-status{min-height:18px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.report-form-status.success{color:var(--accent)}.report-form-status.error{color:#ff9b92}
+.report-history-head{max-width:720px;margin-top:27px}
+.report-history{max-width:720px;display:grid;gap:9px}
+.report-history-item{padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.report-history-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.report-history-item b{font-size:12px}.report-history-item p{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.report-status{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);background:#243722;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.report-history-meta{font-size:10px;color:#89978a;margin-top:7px}
+.report-privacy{max-width:720px;color:#819082;font-size:10px;line-height:1.5;margin-top:13px}
+@media(max-width:680px){.report-card{padding:15px}.report-intro{align-items:flex-start}.report-history-top{align-items:flex-start}}
 /* Consistent crisp SVG icon system for desktop drawer and mobile primary navigation. */
 .nav .nav-icon{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;font-size:0}
 .nav .nav-icon svg,.mobile-nav button span svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -308,7 +329,7 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
   </nav>
   <div class="nav-label" style="margin-top:23px">Personal</div>
   <nav><button class="nav" data-view="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Your profile</button></nav>
-  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">Cloud storage usage</p><div class="meter"><span id="storageBar"></span></div></div><div id="menuSectionItems" class="menu-section-items"><button class="nav" data-view="privacy"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg></span> Privacy &amp; security</button><button class="nav" data-view="sharevault"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span> Share Link</button><button id="checkPingBoxUpdates" class="nav" type="button"><span class="nav-icon">↻</span> Check for updates</button></div><button id="logout" class="nav logout" type="button" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span></button></div>
+  <div class="side-bottom"><div class="vault-mini"><b>Storage overview</b><p id="storageText">Cloud storage usage</p><div class="meter"><span id="storageBar"></span></div></div><div id="menuSectionItems" class="menu-section-items"><button class="nav" data-view="privacy"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg></span> Privacy &amp; security</button><button class="nav" data-view="sharevault"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span> Share Link</button><button class="nav" data-view="reports" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 7h8M8 11h8M8 15h5"/></svg></span> Report a problem</button><button id="checkPingBoxUpdates" class="nav" type="button"><span class="nav-icon">↻</span> Check for updates</button></div><button id="logout" class="nav logout" type="button" aria-label="Sign out"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span></button></div>
  </aside>
  <div id="overlay" class="overlay"></div>
  <main class="main">
@@ -323,6 +344,24 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
    <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>Private conversations with your PingBox contacts.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
       <section id="privacy" class="view"><div class="welcome"><div><div class="eyebrow">YOUR DATA, YOUR CHOICE</div><h1>Privacy & security</h1><p>Manage your account and cloud data.</p></div></div><div class="tile settings-card"><div class="group-symbol">◇</div><h3>Cloud account & data</h3><p>Your PingBox account uses Supabase authentication. Uploaded media is stored in your private cloud vault, and conversations and groups sync through your account.</p><p style="color:#e2c58b">Use a strong, unique password. Never share sign-in codes or private links with people you do not trust.</p></div><div class="tile settings-card" style="margin-top:14px"><h3>Device data</h3><p>Clear locally cached group and message data from this device.</p><button id="clearData" class="btn ghost" style="color:var(--danger)">Clear this device session data</button></div></section>
       <section id="sharevault" class="view"><div class="welcome"><div><div class="eyebrow">SHARE YOUR STORAGE</div><h1>Share link</h1><p>Create a private link for others to view your uploaded media.</p></div></div><div class="tile settings-card" style="margin-top:14px"><div class="group-symbol">↗</div><h3>Share your vault</h3><p>Create a link that lets anyone with the link view the media in your cloud vault. You can turn downloads on or off and revoke the link at any time. Anyone with an active link can view your shared vault.</p><label style="display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin:15px 0"><input id="shareVaultDownloads" type="checkbox" checked style="accent-color:var(--accent)"> Allow viewers to open and download files</label><button id="createVaultShare" class="btn">Create share link ↗</button><div id="vaultShareStatus" class="muted" style="font-size:11px;margin-top:12px"></div><div id="vaultShareList" style="margin-top:12px"></div></div></section>   <section id="sharedVault" class="view"><div class="welcome"><div><div class="eyebrow">SHARED WITH YOU</div><h1 id="sharedVaultTitle">Shared storage</h1><p id="sharedVaultOwner" class="muted">Loading shared storage…</p></div></div><div style="display:flex;justify-content:flex-end;margin:0 0 12px"><button id="refreshSharedVault" class="btn ghost" type="button">↻ Refresh media</button></div><div id="sharedVaultGrid" class="media-grid"></div><div id="sharedVaultEmpty" class="empty hidden"><div class="empty-icon">▦</div><b style="color:var(--text);display:block;margin-bottom:6px">No shared media yet</b>The owner has not uploaded anything to this vault.</div><p class="muted" style="font-size:11px;margin-top:18px">Your personal vault remains separate.</p></section><section id="profile" class="view"><div class="welcome"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Your profile</h1><p>Manage the details shown in your PingBox space.</p></div></div><div class="profile-layout"><div class="tile profile-hero"><div id="profileAvatar" class="avatar">AR</div><div><b id="profileHeroName">Alex Rivera</b><p id="profileHeroHandle">@alex_rivera</p></div></div><div class="tile settings-card"><div class="field-wrap"><label class="field-label" for="profileName">Display name</label><input id="profileName" class="field"></div><div class="field-wrap"><label class="field-label" for="profileHandle">Username</label><input id="profileHandle" class="field"></div><div class="field-wrap"><label class="field-label" for="profileEmail">Email address</label><input id="profileEmail" class="field" type="email" readonly title="Your sign-in email is managed by account security."></div><button id="saveProfile" class="btn">Save changes</button></div></div></section>
+   <section id="reports" class="view">
+    <div class="welcome"><div><div class="eyebrow">PINGBOX SUPPORT</div><h1>Report a problem</h1><p>Tell us what happened. Your report goes privately to the PingBox support team.</p></div></div>
+    <div class="tile settings-card report-card">
+     <div class="report-intro"><div class="report-symbol">✦</div><div><b>We’re listening.</b><p>Report a bug, app crash, broken feature, account issue, or share an idea to improve PingBox.</p></div></div>
+     <form id="supportReportForm" novalidate>
+      <div class="field-wrap"><label class="field-label" for="supportCategory">What would you like to report?</label><select id="supportCategory" class="field" required><option value="bug">Bug or something not working</option><option value="crash">App crash or freezing</option><option value="feedback">Suggestion or feedback</option><option value="other">Something else</option></select></div>
+      <div class="field-wrap"><label class="field-label" for="supportTitle">Short title</label><input id="supportTitle" class="field" maxlength="120" minlength="4" required placeholder="Example: Group messages won't send"></div>
+      <div class="field-wrap"><label class="field-label" for="supportDescription">Describe what happened</label><textarea id="supportDescription" class="field" rows="5" maxlength="8000" minlength="10" required placeholder="What happened, what did you expect, and when did it happen?"></textarea><small class="report-hint">Please don't include your password, verification codes, or private message contents.</small></div>
+      <div class="field-wrap"><label class="field-label" for="supportSteps">Steps to reproduce (optional)</label><textarea id="supportSteps" class="field" rows="3" maxlength="4000" placeholder="1. Open…&#10;2. Tap…&#10;3. The issue appears…"></textarea></div>
+      <div class="report-diagnostics"><span class="report-diagnostics-icon">⌁</span><div><b>Technical details included automatically</b><p>PingBox will attach your app environment and recent non-sensitive error events to help investigate. No passwords or message contents are collected.</p></div></div>
+      <button id="supportSubmit" class="btn full" type="submit">Send report <span aria-hidden="true">→</span></button>
+      <p id="supportFormStatus" class="report-form-status" role="status" aria-live="polite"></p>
+     </form>
+    </div>
+    <div class="section-head report-history-head"><h3>Your reports</h3><button id="refreshSupportReports" class="link-btn" type="button">Refresh</button></div>
+    <div id="supportReportHistory" class="report-history"><div class="empty" style="padding:22px">Your submitted reports will appear here.</div></div>
+    <p class="report-privacy">Reports are visible only to your account and authorized PingBox support staff.</p>
+   </section>
    
   </div>
  </main>
@@ -338,7 +377,7 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
 <div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
-const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours']};
+const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours'],reports:['Report a problem','PingBox support is here to help']};
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initials(s){return (s||'P').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}
 function toast(s){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast hidden';document.body.appendChild(el)}el.textContent=String(s??'');el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2300)}
@@ -1481,6 +1520,64 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
 })();
 </script>
 
+<script>
+/* PingBox private support reporting and lightweight client diagnostics. */
+(()=>{
+ const URL='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const $=id=>document.getElementById(id);
+ const diagnostics=window.__pbDiagnostics=Array.isArray(window.__pbDiagnostics)?window.__pbDiagnostics:[];
+ const record=(kind,message)=>{
+  const safe=String(message||kind).replace(/https?:\/\/\S+/gi,'[url]').slice(0,400);
+  diagnostics.push({kind:String(kind).slice(0,40),message:safe,at:new Date().toISOString()});
+  while(diagnostics.length>10)diagnostics.shift();
+ };
+ window.addEventListener('error',e=>record('javascript_error',e.message||'Script error'));
+ window.addEventListener('unhandledrejection',e=>{
+  const r=e.reason;record('unhandled_rejection',r&&r.message?r.message:String(r||'Unhandled promise rejection'));
+ });
+ const getSession=async()=>{
+  if(typeof window.pbEnsureCloudSession!=='function')throw new Error('Please update PingBox to the latest version and sign in again.');
+  const s=await window.pbEnsureCloudSession();
+  if(!s?.user?.id||!s?.access_token)throw new Error('Your session has expired. Sign in again, then resend your report.');
+  return s;
+ };
+ const status=(message,kind='')=>{const el=$('supportFormStatus');if(el){el.textContent=message;el.className='report-form-status'+(kind?' '+kind:'')}};
+ const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const loadHistory=async()=>{
+  const box=$('supportReportHistory');if(!box)return;
+  box.innerHTML='<div class="empty" style="padding:22px">Loading your reports…</div>';
+  try{
+   const s=await getSession();
+   const res=await fetch(URL+'/rest/v1/support_reports?select=id,category,title,status,created_at&user_id=eq.'+encodeURIComponent(s.user.id)+'&order=created_at.desc&limit=20',{headers:{apikey:KEY,Authorization:'Bearer '+s.access_token}});
+   const rows=await res.json().catch(()=>[]);
+   if(!res.ok)throw new Error(rows?.message||'Could not load report history.');
+   if(!Array.isArray(rows)||!rows.length){box.innerHTML='<div class="empty" style="padding:22px">No reports submitted yet.</div>';return}
+   box.innerHTML=rows.map(x=>'<article class="report-history-item"><div class="report-history-top"><b>'+escapeHtml(x.title)+'</b><span class="report-status">'+escapeHtml(String(x.status||'new').replace('_',' '))+'</span></div><div class="report-history-meta">'+escapeHtml(x.category)+' · '+escapeHtml(new Date(x.created_at).toLocaleString())+'</div></article>').join('');
+  }catch(e){box.innerHTML='<div class="empty" style="padding:22px">Report history is temporarily unavailable. You can still send a new report.</div>'}
+ };
+ window.pbSubmitSupportReport=async payload=>{
+  const s=await getSession();
+  const body={user_id:s.user.id,category:payload.category,title:payload.title,description:payload.description,steps_to_reproduce:payload.steps||null,app_version:'Android app',platform:navigator.platform||'unknown',device_info:String(navigator.userAgent||'').slice(0,500),app_screen:document.getElementById('heading')?.textContent||'Unknown',diagnostics:diagnostics.slice(-10)};
+  const res=await fetch(URL+'/rest/v1/support_reports',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)});
+  if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.message||data.details||'Your report could not be sent. Please try again.')}
+  diagnostics.length=0;
+ };
+ const form=$('supportReportForm');
+ if(form)form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const category=$('supportCategory').value,title=$('supportTitle').value.trim(),description=$('supportDescription').value.trim(),steps=$('supportSteps').value.trim();
+  if(title.length<4||description.length<10){status('Add a short title and at least 10 characters describing the issue.','error');return}
+  const button=$('supportSubmit');button.disabled=true;button.textContent='Sending securely…';status('Sending your report securely…');
+  try{await window.pbSubmitSupportReport({category,title,description,steps});form.reset();status('Report sent. Thank you for helping us improve PingBox.','success');toast('Your report was sent successfully.');await loadHistory()}
+  catch(err){status(err.message||'Could not send your report. Please retry.','error')}
+  finally{button.disabled=false;button.innerHTML='Send report <span aria-hidden="true">→</span>'}
+ });
+ $('refreshSupportReports')?.addEventListener('click',loadHistory);
+ document.querySelectorAll('#sidebar [data-view="reports"]').forEach(el=>el.addEventListener('click',()=>loadHistory()));
+ window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view==='reports')loadHistory()});
+})();
+</script>
 <script>
 (()=>{
  const button=document.getElementById("checkPingBoxUpdates");
