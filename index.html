@@ -217,6 +217,23 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
 }
 @media(prefers-reduced-motion:reduce){.stat,.media-card,.btn,.mobile-nav button{transition:none!important}}
 
+
+/* Premium Overview media presentation — screenshot-specific refinement. */
+.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.media-card{position:relative;padding:12px;border-radius:22px;background:linear-gradient(155deg,#14251a,#0c1911);border:1px solid #2c4933;box-shadow:0 13px 32px #0003}
+.media-preview-wrap{height:clamp(165px,27vw,235px);border-radius:16px;background:linear-gradient(145deg,#1c3022,#0d1b13);overflow:hidden}
+.media-preview-wrap .media-preview{border-radius:16px}
+.media-video-cover{display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 50% 45%,#29442b 0,#182c1d 42%,#0e1b13 100%);border:1px solid #36533a}
+.media-video-cover:before,.media-video-cover:after{content:"";position:absolute;border:1px solid #caff651c;border-radius:50%;width:190px;height:190px;pointer-events:none}
+.media-video-cover:after{width:145px;height:145px;border-color:#caff6524}
+.media-video-art{width:116px;height:116px;display:grid;place-items:center;filter:drop-shadow(0 8px 22px #b9f34b30);z-index:1}
+.media-video-art svg{width:100%;height:100%}
+.media-video-label{position:absolute;bottom:12px;left:13px;font-size:9px;font-weight:850;letter-spacing:.2em;color:#caff65;background:#caff6512;border:1px solid #caff6530;border-radius:999px;padding:6px 9px}
+.media-card .media-name{font-size:13px;margin-top:14px}
+.media-card .media-size{font-size:11px;color:#9eaf9f}
+.media-card .media-delete-one{width:42px;height:42px;border-radius:15px;background:#2b1919eF;border:1px solid #88504a;color:#ffd1c9;font-size:23px;box-shadow:0 5px 18px #0005}
+@media(max-width:680px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.media-card{padding:10px;border-radius:19px}.media-preview-wrap{height:clamp(145px,38vw,190px)}.media-video-art{width:100px;height:100px}}
+
 </style></head>
 <body>
 <section id="auth" class="auth">
@@ -373,7 +390,7 @@ function renderMedia(){
  $('mediaHint').textContent=vaultFilter==='photos'?'Showing photos only':vaultFilter==='videos'?'Showing videos only':vaultFilter==='uploads'?'All uploaded photos and videos':'Your private cloud vault';
  $('mediaGrid').innerHTML=list.map(f=>{
   const isImage=f.type.startsWith('image/'),isVideo=f.type.startsWith('video/');
-  const preview=isImage?'<div class="media-preview-wrap"><img class="media-preview" loading="lazy" decoding="async" src="'+safe(f.url)+'" alt="'+safe(f.name)+'" onerror="window.pbRecoverCloudPreview(this)"><div class="media-fallback" hidden><span>▧</span><small>Preview unavailable</small></div></div>':isVideo?'<div class="media-preview-wrap"><video class="media-preview" preload="none" muted playsinline src="'+safe(f.url)+'" onerror="window.pbRecoverCloudPreview(this)"></video><div class="media-fallback" hidden><span>▶</span><small>Video preview unavailable</small></div><div class="media-play-indicator">▶</div></div>':'<div class="media-preview-wrap"><div class="media-preview">♫</div></div>';
+  const preview=isImage?'<div class="media-preview-wrap"><img class="media-preview" loading="lazy" decoding="async" src="'+safe(f.url)+'" alt="'+safe(f.name)+'" onerror="window.pbRecoverCloudPreview(this)"><div class="media-fallback" hidden><span>▧</span><small>Preview unavailable</small></div></div>':isVideo?'<div class="media-preview-wrap media-video-cover"><div class="media-video-art" aria-hidden="true"><svg viewBox="0 0 120 120" role="img"><defs><linearGradient id="pbVideoGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ff83"/><stop offset="1" stop-color="#8edb36"/></linearGradient></defs><circle cx="60" cy="60" r="48" fill="none" stroke="url(#pbVideoGradient)" stroke-width="2" opacity=".28"/><circle cx="60" cy="60" r="37" fill="#caff65" fill-opacity=".11" stroke="#caff65" stroke-opacity=".65" stroke-width="1.5"/><path d="M52 42.5c-2.2-1.3-5 .3-5 2.9v29.2c0 2.6 2.8 4.2 5 2.9l24-14.6a3.4 3.4 0 0 0 0-5.8z" fill="url(#pbVideoGradient)"/></svg></div><span class="media-video-label">VIDEO</span></div>':'<div class="media-preview-wrap"><div class="media-preview">♫</div></div>';
   const st=f.cloud?{saved:!!f.savedCloud}:mediaState()[f.id]||{};
   return '<article class="media-card" data-media-id="'+safe(f.id)+'">'+(f.cloud?'<button class="media-delete-one" type="button" data-delete-media="'+safe(f.id)+'" aria-label="Delete '+safe(f.name)+'" title="Delete upload">×</button>':'')+preview+'<div class="media-name" title="'+safe(f.name)+'">'+safe(f.name)+'</div><div class="media-size">'+(f.size/1024/1024).toFixed(1)+' MB · '+(st.saved?'☆ Saved':'Tap to view')+'</div></article>';
  }).join('');
