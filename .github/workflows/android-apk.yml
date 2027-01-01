@@ -29,6 +29,16 @@ jobs:
           grep -Fq 'FLAG_GRANT_READ_URI_PERMISSION' app/src/main/java/io/pingbox/app/UpdateManager.java
           grep -Fq 'canRequestPackageInstalls' app/src/main/java/io/pingbox/app/UpdateManager.java
           grep -Fq 'Android will still ask you to confirm' app/src/main/java/io/pingbox/app/UpdateManager.java
+      - name: Enforce AdMob event trigger coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq "requestPingBoxAd();" app/src/main/assets/index.html
+          grep -Fq "mediaStage').addEventListener('play'" app/src/main/assets/index.html
+          grep -Fq "auth-ready',()=>requestPingBoxAd()" app/src/main/assets/index.html
+          grep -Fq "navigator.share({title:'PingBox shared storage'" app/src/main/assets/index.html
+          echo "Login, owned-video playback, and share/copy ad triggers are present."
+
       - name: Enforce Google UMP consent gate before production ad requests
         shell: bash
         run: |
