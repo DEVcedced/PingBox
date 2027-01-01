@@ -29,6 +29,20 @@ jobs:
           grep -Fq 'FLAG_GRANT_READ_URI_PERMISSION' app/src/main/java/io/pingbox/app/UpdateManager.java
           grep -Fq 'canRequestPackageInstalls' app/src/main/java/io/pingbox/app/UpdateManager.java
           grep -Fq 'Android will still ask you to confirm' app/src/main/java/io/pingbox/app/UpdateManager.java
+      - name: Enforce Google UMP consent gate before production ad requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq "com.google.android.ump:user-messaging-platform:4.0.0" app/build.gradle
+          grep -Fq "requestConsentInfoUpdate" app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq "loadAndShowConsentFormIfRequired" app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq "canRequestAds()" app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq "showPrivacyOptionsForm" app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq '"showPrivacyOptions"' app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq '!mayRequestAds' app/src/main/java/io/pingbox/app/MainActivity.java
+          grep -Fq 'id="adPrivacyOptionsCard"' app/src/main/assets/index.html
+          echo "UMP consent gate and privacy-options entry point are present."
+
       - name: Enforce origin-scoped WebView bridge and content security policy
         shell: bash
         run: |
