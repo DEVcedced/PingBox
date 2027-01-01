@@ -18,7 +18,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
 import android.util.Log;
 import android.widget.Toast;
@@ -112,10 +111,9 @@ public class MainActivity extends ComponentActivity {
                         runOnUiThread(() -> handleWebBridgeMessage(message.getData()));
                     });
         } else {
-            // This WebView is restricted to the bundled appassets document; the fallback
-            // validates the active document URL before accepting any native command.
-            web.addJavascriptInterface(new PingBoxJavascriptBridge(), "PingBoxUpdates");
-            Log.w("PingBox-WebView", "WEB_MESSAGE_LISTENER unavailable; using the restricted local-page bridge fallback.");
+            // Keep the native bridge origin-scoped. Do not fall back to an unrestricted
+            // JavaScript interface; secure bridge actions require WebMessageListener support.
+            Log.e("PingBox-WebView", "WEB_MESSAGE_LISTENER is unavailable; secure native bridge actions are disabled on this WebView provider. Update Android System WebView to restore them.");
         }
 
         web.setWebViewClient(new WebViewClient() {
@@ -269,14 +267,6 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    public final class PingBoxJavascriptBridge {
-        @JavascriptInterface
-        public void postMessage(String message) {
-            if (!isTrustedAppDocument(web == null ? null : web.getUrl())) return;
-            mainHandler.post(() -> handleWebBridgeMessage(message));
-        }
-    }
-
     private void loadInterstitial() {
         if (!adsInitialized || isFinishing() || isDestroyed()
                 || interstitialAd != null || interstitialLoadInProgress) return;
@@ -381,17 +371,6 @@ public class MainActivity extends ComponentActivity {
             Log.w("PingBox", "Unable to open external URL: " + safeUrlForLog(uri), error);
         }
         return true;
-    }
-
-    private static boolean isTrustedAppDocument(String rawUrl) {
-        if (rawUrl == null) return false;
-        Uri uri = Uri.parse(rawUrl);
-        return "https".equalsIgnoreCase(uri.getScheme())
-                && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
-                && (uri.getPort() == -1 || uri.getPort() == 443)
-                && uri.getUserInfo() == null
-                && uri.getPath() != null && uri.getPath().startsWith("/assets/")
-                && uri.getQuery() == null && uri.getFragment() == null;
     }
 
     private static boolean isTrustedAppOrigin(Uri origin) {
