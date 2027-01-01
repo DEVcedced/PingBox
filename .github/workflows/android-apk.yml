@@ -32,11 +32,18 @@ jobs:
           printf '%s' "$PINGBOX_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           echo "PINGBOX_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-      - name: Set unique release version
+      - name: Set unique release version and notes
         shell: bash
         run: |
+          set -euo pipefail
           echo "PINGBOX_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-release" >> "$GITHUB_ENV"
+          cat > release-notes.md <<EOF
+          Official PingBox Android release APK.
+          versionCode=$((100 + GITHUB_RUN_NUMBER))
+          versionName=1.0.${GITHUB_RUN_NUMBER}-release
+          Built from the Android release variant (non-debuggable). Direct sideload distribution; not Google Play certified.
+          EOF
       - name: Build non-debuggable release APK with protected signing secrets
         env:
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
@@ -77,16 +84,10 @@ jobs:
         with:
           tag_name: pingbox-build-${{ github.run_number }}
           name: PingBox Android Release APK ${{ github.run_number }}
-          body: |
-            First official PingBox Android release APK.
-            versionCode=${{ env.PINGBOX_VERSION_CODE }}
-            versionName=${{ env.PINGBOX_VERSION_NAME }}
-            Built from the Android release variant (non-debuggable). Signed with the established PingBox signing identity to preserve update compatibility. Direct sideload distribution; not Google Play certified.
-
+          body_path: release-notes.md
           target_commitish: ${{ github.sha }}
           files: |
-            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk
-            dist/app-debug.apk
+            dist/*.apk
           make_latest: true
           prerelease: false
           fail_on_unmatched_files: true
@@ -95,8 +96,7 @@ jobs:
         with:
           name: PingBox-release-apk-verified
           path: |
-            dist/PingBox-${{ env.PINGBOX_VERSION_NAME }}.apk
-            dist/app-debug.apk
+            dist/*.apk
             apk-signing-report.txt
             apk-package-report.txt
             apk-alignment-report.txt
