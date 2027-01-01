@@ -15,14 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Reject app-driven APK installation code
+      - name: Enforce verified, user-confirmed APK update handoff
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -n -E 'REQUEST_INSTALL_PACKAGES|PackageInstaller|ACTION_MANAGE_UNKNOWN_APP_SOURCES' app/src/main; then
-            echo "Release source must not request package-install permission or implement app-driven APK installation." >&2
+          if grep -R -n -E 'PackageInstaller\\.Session|PackageInstaller\\.SessionParams|\\.installPackage\\(' app/src/main/java; then
+            echo "PingBox must never silently install or create a PackageInstaller session." >&2
             exit 1
           fi
+          grep -Fq 'android.permission.REQUEST_INSTALL_PACKAGES' app/src/main/AndroidManifest.xml
+          grep -Fq 'FileProvider.getUriForFile' app/src/main/java/io/pingbox/app/UpdateManager.java
+          grep -Fq 'Intent.ACTION_VIEW' app/src/main/java/io/pingbox/app/UpdateManager.java
+          grep -Fq 'FLAG_GRANT_READ_URI_PERMISSION' app/src/main/java/io/pingbox/app/UpdateManager.java
+          grep -Fq 'canRequestPackageInstalls' app/src/main/java/io/pingbox/app/UpdateManager.java
+          grep -Fq 'Android will still ask you to confirm' app/src/main/java/io/pingbox/app/UpdateManager.java
       - name: Enforce origin-scoped WebView bridge and content security policy
         shell: bash
         run: |
@@ -166,7 +172,7 @@ jobs:
           }
           # AndroidX declares this app-scoped protection permission for non-exported dynamic receivers.
           # It is not a device permission; allow only this exact package-scoped declaration.
-          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx -e 'android.permission.INTERNET' -e 'io.pingbox.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)"
+          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx -e 'android.permission.INTERNET' -e 'android.permission.REQUEST_INSTALL_PACKAGES' -e 'io.pingbox.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)"
           if test -n "$UNEXPECTED_PERMISSIONS"; then
             echo "Unexpected Android permissions found in release APK:" >&2
             printf '%s\\n' "$UNEXPECTED_PERMISSIONS" >&2
