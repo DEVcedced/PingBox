@@ -60,6 +60,8 @@ public final class UpdateManager {
                 c.setConnectTimeout(10000); c.setReadTimeout(15000);
                 c.setRequestProperty("Accept","application/vnd.github+json");
                 c.setRequestProperty("User-Agent","PingBox-Android-Updater");
+                int apiStatus=c.getResponseCode();
+                if(apiStatus!=200)throw new java.io.IOException("Release service returned HTTP "+apiStatus);
                 java.io.ByteArrayOutputStream jsonBytes=new java.io.ByteArrayOutputStream();
                 try(InputStream jsonIn=c.getInputStream()){byte[] jsonBuffer=new byte[8192];int jsonRead;while((jsonRead=jsonIn.read(jsonBuffer))!=-1)jsonBytes.write(jsonBuffer,0,jsonRead);}
                 JSONObject release=new JSONObject(jsonBytes.toString("UTF-8"));
@@ -75,6 +77,9 @@ public final class UpdateManager {
                 }
                 PackageInfo p=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
                 int local=Build.VERSION.SDK_INT>=28?p.getLongVersionCode()>(long)Integer.MAX_VALUE?Integer.MAX_VALUE:(int)p.getLongVersionCode():p.versionCode;
+                if(apkUrl!=null){
+                    UriCheck.requireTrustedReleaseAsset(apkUrl);
+                }
                 String finalUrl=apkUrl;
                 main.post(()->{
                     checking=false;
@@ -86,6 +91,17 @@ public final class UpdateManager {
                 main.post(()->{checking=false;if(userInitiated)new AlertDialog.Builder(activity).setTitle("Can't check for updates").setMessage("Please check your internet connection and try again.").setPositiveButton("OK",null).show();});
             }
         });
+    }
+
+    private static final class UriCheck {
+        static void requireTrustedReleaseAsset(String value)throws java.io.IOException{
+            try{
+                java.net.URI uri=new java.net.URI(value);
+                String host=uri.getHost();
+                if(!"https".equalsIgnoreCase(uri.getScheme()) || host==null || !(host.equalsIgnoreCase("github.com") || host.toLowerCase(java.util.Locale.US).endsWith(".githubusercontent.com")))
+                    throw new java.io.IOException("Untrusted update download address");
+            }catch(java.net.URISyntaxException e){throw new java.io.IOException("Invalid update download address",e);}
+        }
     }
 
     private static int parseInt(String source,String key,int fallback){
@@ -136,7 +152,10 @@ public final class UpdateManager {
                 HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
                 c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(true);
                 c.setRequestProperty("User-Agent","PingBox-Android-Updater");
+                int downloadStatus=c.getResponseCode();
+                if(downloadStatus!=200)throw new java.io.IOException("APK download returned HTTP "+downloadStatus);
                 int length=c.getContentLength();
+                if(length>300*1024*1024)throw new java.io.IOException("APK exceeds the 300 MB safety limit");
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S) params.setAppPackageName(activity.getPackageName());
