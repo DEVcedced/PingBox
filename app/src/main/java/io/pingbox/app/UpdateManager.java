@@ -18,6 +18,12 @@ import android.util.Log;
 import org.json.JSONObject;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Set;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
@@ -98,10 +104,46 @@ public final class UpdateManager {
             try{
                 java.net.URI uri=new java.net.URI(value);
                 String host=uri.getHost();
-                if(!"https".equalsIgnoreCase(uri.getScheme()) || host==null || !(host.equalsIgnoreCase("github.com") || host.toLowerCase(java.util.Locale.US).endsWith(".githubusercontent.com")))
+                boolean githubRelease=host!=null && host.equalsIgnoreCase("github.com")
+                    && uri.getPath()!=null && uri.getPath().startsWith("/DEVcedced/PingBox/releases/download/");
+                boolean githubAsset=host!=null && host.equalsIgnoreCase("release-assets.githubusercontent.com");
+                if(!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo()!=null || !(githubRelease || githubAsset))
                     throw new java.io.IOException("Untrusted update download address");
             }catch(java.net.URISyntaxException e){throw new java.io.IOException("Invalid update download address",e);}
         }
+    }
+
+    private static Set<String> signerDigests(PackageInfo info)throws Exception{
+        android.content.pm.Signature[] signatures=null;
+        if(Build.VERSION.SDK_INT>=28 && info.signingInfo!=null){
+            signatures=info.signingInfo.hasMultipleSigners()
+                ? info.signingInfo.getApkContentsSigners()
+                : info.signingInfo.getSigningCertificateHistory();
+        }else if(info.signatures!=null){
+            signatures=info.signatures;
+        }
+        if(signatures==null || signatures.length==0)throw new java.io.IOException("APK signing certificate is missing");
+        Set<String> result=new HashSet<>();
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        for(android.content.pm.Signature signature:signatures){
+            byte[] hash=digest.digest(signature.toByteArray());
+            StringBuilder hex=new StringBuilder();
+            for(byte b:hash)hex.append(String.format(java.util.Locale.US,"%02x",b&0xff));
+            result.add(hex.toString());
+        }
+        return result;
+    }
+
+    private void verifyDownloadedApk(File apk)throws Exception{
+        int flags=Build.VERSION.SDK_INT>=28
+            ? PackageManager.GET_SIGNING_CERTIFICATES
+            : PackageManager.GET_SIGNATURES;
+        PackageInfo downloaded=activity.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),flags);
+        if(downloaded==null || !activity.getPackageName().equals(downloaded.packageName))
+            throw new java.io.IOException("Downloaded APK is not a PingBox package");
+        PackageInfo installed=activity.getPackageManager().getPackageInfo(activity.getPackageName(),flags);
+        if(!signerDigests(installed).equals(signerDigests(downloaded)))
+            throw new java.io.IOException("Downloaded APK signing identity does not match this installation");
     }
 
     private static int parseInt(String source,String key,int fallback){
@@ -148,37 +190,62 @@ public final class UpdateManager {
         dialog=new AlertDialog.Builder(activity).setTitle("Updating PingBox").setView(box).setCancelable(false).create();dialog.show();
         worker.execute(()->{
             int sessionId=-1;
+            File temp=null;
+            HttpURLConnection c=null;
             try{
-                HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+                UriCheck.requireTrustedReleaseAsset(url);
+                c=(HttpURLConnection)new URL(url).openConnection();
                 c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(true);
                 c.setRequestProperty("User-Agent","PingBox-Android-Updater");
                 int downloadStatus=c.getResponseCode();
                 if(downloadStatus!=200)throw new java.io.IOException("APK download returned HTTP "+downloadStatus);
+                UriCheck.requireTrustedReleaseAsset(c.getURL().toString());
                 int length=c.getContentLength();
-                if(length>300*1024*1024)throw new java.io.IOException("APK exceeds the 300 MB safety limit");
+                if(length==0 || length>300*1024*1024)throw new java.io.IOException("APK size is invalid or exceeds the 300 MB safety limit");
+                temp=File.createTempFile("pingbox-update-",".apk",activity.getCacheDir());
+                long total=0;
+                try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(temp)){
+                    byte[] buffer=new byte[64*1024];int n;
+                    while((n=in.read(buffer))!=-1){
+                        total+=n;
+                        if(total>300L*1024L*1024L)throw new java.io.IOException("APK exceeds the 300 MB safety limit");
+                        out.write(buffer,0,n);
+                        final int pct=length>0?(int)Math.min(99,total*100/length):-1;
+                        main.post(()->{if(progress!=null && status!=null){if(pct>=0){progress.setIndeterminate(false);progress.setProgress(pct);status.setText("Downloading update… "+pct+"%");}else{progress.setIndeterminate(true);status.setText("Downloading update…");}}});
+                    }
+                    out.getFD().sync();
+                }
+                if(total<=0 || (length>0 && total!=length))throw new java.io.IOException("The downloaded APK is incomplete");
+                if(c!=null){c.disconnect();c=null;}
+                main.post(()->{if(status!=null)status.setText("Verifying PingBox package and signing identity…");});
+                verifyDownloadedApk(temp);
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S) params.setAppPackageName(activity.getPackageName());
+                if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S)params.setAppPackageName(activity.getPackageName());
                 sessionId=installer.createSession(params);
                 activeSessionId=sessionId;
-                try(PackageInstaller.Session session=installer.openSession(sessionId);InputStream in=c.getInputStream();OutputStream out=session.openWrite("pingbox-update.apk",0,length>0?length:-1)){
-                    byte[] buffer=new byte[64*1024];long total=0;int n;
-                    while((n=in.read(buffer))!=-1){out.write(buffer,0,n);total+=n;final int pct=length>0?(int)Math.min(99,total*100/length):-1;main.post(()->{if(progress!=null){if(pct>=0){progress.setIndeterminate(false);progress.setProgress(pct);status.setText("Downloading update… "+pct+"%");}else{progress.setIndeterminate(true);status.setText("Downloading update…");}}});}
+                try(PackageInstaller.Session session=installer.openSession(sessionId);
+                    InputStream in=new FileInputStream(temp);
+                    OutputStream out=session.openWrite("pingbox-update.apk",0,total)){
+                    byte[] buffer=new byte[64*1024];int n;
+                    while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
                     session.fsync(out);
-                    main.post(()->{if(status!=null)status.setText("Verifying package and opening Android installer…");if(progress!=null)progress.setProgress(100);});
+                    main.post(()->{if(status!=null)status.setText("Verified. Opening Android installer…");if(progress!=null)progress.setProgress(100);});
                     Intent callback=new Intent(activity,InstallStatusReceiver.class).setAction(InstallStatusReceiver.ACTION_INSTALL_STATUS);
                     int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_MUTABLE:0);
                     PendingIntent pending=PendingIntent.getBroadcast(activity,sessionId,callback,flags);
                     session.commit(pending.getIntentSender());
                     waitingForInstaller=true;
                 }
-                c.disconnect();
                 main.post(()->{if(status!=null)status.setText("Waiting for Android to confirm installation…");});
             }catch(Exception e){
                 Log.e(TAG,"Update download/install failed",e);
                 if(sessionId>=0)try{activity.getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}
-                waitingForInstaller=false; activeSessionId=-1;
-                main.post(()->{if(dialog!=null&&dialog.isShowing())dialog.dismiss();new AlertDialog.Builder(activity).setTitle("Update failed").setMessage("PingBox couldn't complete the update. Your current installation has not been replaced.").setPositiveButton("OK",null).show();});
+                waitingForInstaller=false;activeSessionId=-1;
+                main.post(()->{if(dialog!=null&&dialog.isShowing())dialog.dismiss();new AlertDialog.Builder(activity).setTitle("Update failed").setMessage("PingBox couldn't verify or complete this update. Your current installation has not been replaced.").setPositiveButton("OK",null).show();});
+            }finally{
+                if(c!=null)c.disconnect();
+                if(temp!=null && temp.exists() && !temp.delete())Log.w(TAG,"Unable to remove temporary update file");
             }
         });
     }
