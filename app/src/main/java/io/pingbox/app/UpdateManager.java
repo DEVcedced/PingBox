@@ -573,7 +573,7 @@ public final class UpdateManager {
         return new File(completed.getAbsolutePath() + ".verified");
     }
 
-    private static VerifiedApk restoreVerifiedApk(
+    private VerifiedApk restoreVerifiedApk(
             File completed, File metadata, ReleaseAsset asset,
             String versionName, long versionCode) {
         if (!completed.isFile() || completed.length() != asset.size
