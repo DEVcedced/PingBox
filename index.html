@@ -151,6 +151,72 @@ body{background:#030d08}
 .vault-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vault-delete-all{min-height:36px;padding:8px 12px;border-radius:10px;border:1px solid #914b43;background:#321b19;color:#ffc0b8;font-size:10px;font-weight:850;cursor:pointer;touch-action:manipulation}.vault-delete-all:disabled{opacity:.55;cursor:wait}
 .media-card .media-delete-one{pointer-events:auto!important;touch-action:manipulation;z-index:5}.media-card .media-delete-one:disabled{opacity:.5;cursor:wait}
 @media(max-width:680px){.sidebar nav .nav{min-height:50px;padding:12px 13px;font-size:13px}.vault-actions{width:100%;justify-content:space-between}.vault-delete-all{min-height:40px}}
+
+/* PingBox premium visual layer — presentation only; existing behavior is unchanged. */
+:root{--bg:#09120e;--surface:#101e16;--surface2:#17271c;--line:#294333;--text:#f4f8ef;--muted:#a2b3a4;--accent:#c9ff65;--accent2:#9be33e;--shadow:0 22px 65px #0008}
+body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),linear-gradient(180deg,#0b160f,#08110d 68%);letter-spacing:-.02em}
+.topbar{background:#0b160feF;border-bottom-color:#263d2c;box-shadow:0 8px 30px #0002}
+.top-title{font-size:19px;letter-spacing:-.055em}
+.btn{background:linear-gradient(135deg,#d7ff82,#a6ed35);border:1px solid #e4ffad;color:#17220e;border-radius:15px;box-shadow:0 8px 24px #a7e94b24}
+.btn:hover{background:linear-gradient(135deg,#e4ffa5,#b8f45b);box-shadow:0 10px 30px #a7e94b35}
+.content{padding-top:clamp(28px,4vw,48px)}
+.welcome{margin-bottom:30px}
+.welcome h1{font-size:clamp(30px,3.4vw,43px);line-height:1.08;letter-spacing:-.075em;margin:10px 0}
+.welcome p{font-size:14px;line-height:1.65;color:#a8b8aa}
+.eyebrow{letter-spacing:.19em;font-size:10px}
+.stats{gap:15px;margin-bottom:36px}
+.stat{position:relative;overflow:hidden;min-height:142px;padding:20px;background:linear-gradient(145deg,#14251a,#0e1b13);border:1px solid #2b4732;border-radius:21px;box-shadow:inset 0 1px #ffffff08,0 12px 28px #0002;transition:transform .22s,border-color .22s,box-shadow .22s}
+.stat:after{content:"";position:absolute;width:105px;height:105px;right:-45px;bottom:-55px;border-radius:50%;background:#c9ff6509;pointer-events:none}
+.stat:hover{transform:translateY(-3px);border-color:#557a42;box-shadow:0 16px 34px #0003}
+.stat-top{font-size:12px;color:#b4c2b5}
+.stat-icon{width:35px;height:35px;border-radius:12px;background:#293d27;color:#d2ff78;border:1px solid #405a37}
+.stat strong{font-size:32px;margin-top:16px;letter-spacing:-.075em}
+.stat small{font-size:11px;color:#91a493}
+.section-head{gap:12px;margin:0 0 17px}
+.section-head h3{font-size:17px;letter-spacing:-.045em}
+.section-head span{font-size:12px}
+.media-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.media-card,.tile{background:linear-gradient(155deg,#14251a,#0e1a13);border:1px solid #294333;border-radius:21px;padding:13px;box-shadow:0 12px 30px #0002;transition:transform .22s,border-color .22s,box-shadow .22s}
+.media-card:hover{transform:translateY(-3px);border-color:#557a42;box-shadow:0 17px 36px #0004}
+.media-preview{height:clamp(145px,17vw,205px);border-radius:15px;background:#1b2b20}
+.media-name{font-size:13px;margin-top:14px;letter-spacing:-.025em}
+.media-size{font-size:11px;margin-top:5px}
+.empty{border-color:#3a5740;background:linear-gradient(145deg,#122117,#0d1912);border-radius:21px;padding:58px 22px;line-height:1.6}
+.vault-actions{display:flex;align-items:center;gap:14px}
+.vault-delete-all{border-radius:14px!important;padding:12px 16px!important;background:#2a1919!important;border:1px solid #74413e!important;color:#ffc0b8!important;font-weight:750!important}
+.mobile-nav{background:#0e1a13f5;border-top:1px solid #2b4431;box-shadow:0 -12px 35px #0003}
+.mobile-nav button{padding:10px 4px;border-radius:15px;transition:background .2s,color .2s}
+.mobile-nav button.active{background:linear-gradient(145deg,#20351e,#172a18);color:#d4ff78}
+.mobile-nav button.active svg,.mobile-nav button.active .nav-icon{filter:drop-shadow(0 0 7px #c9ff6570)}
+@media(max-width:900px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:132px}}
+@media(max-width:680px){
+ .topbar{height:76px;padding:0 17px}
+ .top-title{font-size:19px}
+ .content{padding:27px 17px calc(116px + env(safe-area-inset-bottom))}
+ .welcome{gap:18px;margin-bottom:25px}
+ .welcome h1{font-size:clamp(30px,8vw,38px);line-height:1.1;margin:10px 0}
+ .welcome p{font-size:13px;max-width:34ch}
+ .welcome .btn{width:100%;min-height:52px}
+ .stats{gap:11px;margin-bottom:31px}
+ .stat{min-height:145px;padding:17px 15px;border-radius:19px}
+ .stat-top{font-size:11px}
+ .stat strong{font-size:30px;margin-top:16px}
+ .stat small{font-size:10px;line-height:1.4}
+ .section-head{align-items:flex-start;flex-wrap:wrap;margin-bottom:15px}
+ .section-head h3{font-size:17px}
+ .section-head span{font-size:11px}
+ .vault-actions{gap:9px;align-items:flex-end;flex-direction:column}
+ .vault-delete-all{font-size:11px!important;padding:10px 12px!important}
+ .media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .media-card{padding:10px;border-radius:19px}
+ .media-preview{height:clamp(132px,39vw,180px);border-radius:14px}
+ .media-name{font-size:12px;margin-top:12px}
+ .media-size{font-size:10px}
+ .mobile-nav{padding:8px 7px calc(10px + env(safe-area-inset-bottom));gap:3px}
+ .mobile-nav button{min-height:62px;font-size:10px;border-radius:15px}
+}
+@media(prefers-reduced-motion:reduce){.stat,.media-card,.btn,.mobile-nav button{transition:none!important}}
+
 </style></head>
 <body>
 <section id="auth" class="auth">
