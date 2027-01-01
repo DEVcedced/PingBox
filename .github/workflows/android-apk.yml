@@ -25,6 +25,11 @@ jobs:
           base64 --decode .github/debug-signing/pingbox-debug.keystore.b64 > .github/debug-signing/pingbox-debug.keystore
           chmod 600 .github/debug-signing/pingbox-debug.keystore
           test -s .github/debug-signing/pingbox-debug.keystore
+      - name: Set unique release version
+        shell: bash
+        run: |
+          echo "PINGBOX_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-debug" >> "$GITHUB_ENV"
       - name: Build debug APK
         run: gradle --no-daemon clean assembleDebug
       - name: Verify APK signature, package, version and alignment
@@ -39,7 +44,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
           grep -F "Signer #1 certificate SHA-256 digest: 91128e44337ccdc68a31c90dd1b51fc237dadb43e6351b42f1239f50d17fb4e7" apk-signing-report.txt
           "$AAPT" dump badging "$APK" | tee apk-package-report.txt
-          grep -F "package: name='io.pingbox.app' versionCode='5' versionName='1.0.4-debug'" apk-package-report.txt
+          grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
           sha256sum "$APK" | tee apk-sha256.txt
       - name: Publish latest APK for direct website download
@@ -48,8 +53,8 @@ jobs:
           tag_name: pingbox-build-${{ github.run_number }}
           name: PingBox Android Debug Build ${{ github.run_number }}
           body: |
-            versionCode=5
-            versionName=1.0.4-debug
+            versionCode=${{ 100 + github.run_number }}
+            versionName=1.0.${{ github.run_number }}-debug
             In-app update compatible debug APK.
           target_commitish: ${{ github.sha }}
           files: app/build/outputs/apk/debug/app-debug.apk
