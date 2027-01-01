@@ -1480,4 +1480,37 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   }
 })();
 </script>
-\n<script>\n(()=>{const b=document.getElementById("checkPingBoxUpdates");if(!b)return;b.addEventListener("click",()=>{if(b.disabled)return;b.disabled=true;if(window.PingBoxUpdates&&typeof window.PingBoxUpdates.postMessage==="function"){window.PingBoxUpdates.postMessage("checkForUpdates");setTimeout(()=>{b.disabled=false},1500)}else{b.disabled=false;toast("Update checking is available in the PingBox Android app.")}})})();\n</script>\n</body></html>
+
+<script>
+(()=>{
+ const button=document.getElementById("checkPingBoxUpdates");
+ if(!button)return;
+ let resetTimer=null;
+ const reset=()=>{
+   button.disabled=false;
+   button.removeAttribute("aria-busy");
+   button.classList.remove("is-checking");
+   if(resetTimer!==null){clearTimeout(resetTimer);resetTimer=null}
+ };
+ button.addEventListener("click",()=>{
+   if(button.disabled)return;
+   if(!window.PingBoxUpdates||typeof window.PingBoxUpdates.postMessage!=="function"){
+     if(typeof toast==="function")toast("Update checking is unavailable in this app version. Please install the latest official APK.");
+     return;
+   }
+   button.disabled=true;
+   button.setAttribute("aria-busy","true");
+   button.classList.add("is-checking");
+   if(typeof toast==="function")toast("Checking for official PingBox updates…");
+   try{
+     window.PingBoxUpdates.postMessage("checkForUpdates");
+     resetTimer=setTimeout(reset,45000);
+   }catch(error){
+     console.error("PingBox update bridge failed:",error);
+     reset();
+     if(typeof toast==="function")toast("Could not start the update check. Please try again.");
+   }
+ });
+})();
+</script>
+</body></html>

@@ -39,18 +39,44 @@ public final class UpdateManager {
 
     public void close() { closed = true; worker.shutdownNow(); }
 
-    public void check(boolean userInitiated) {
-        if (checking || closed || unavailable()) return;
+    private static final long AUTO_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private volatile boolean checking;
+    private volatile boolean pendingUserInitiated;
+    private volatile long lastSuccessfulCheckAt;
+    private volatile boolean closed;
+
+    public UpdateManager(Activity activity) { this.activity = activity; }
+
+    public void close() { closed = true; worker.shutdownNow(); }
+
+    public synchronized void check(boolean userInitiated) {
+        if (closed || unavailable()) return;
+        if (!userInitiated && lastSuccessfulCheckAt > 0
+                && System.currentTimeMillis() - lastSuccessfulCheckAt < AUTO_CHECK_INTERVAL_MS) return;
+        if (checking) {
+            if (userInitiated) pendingUserInitiated = true;
+            return;
+        }
         checking = true;
-        try { worker.execute(() -> performCheck(userInitiated)); }
+        pendingUserInitiated = userInitiated;
+        try { worker.execute(this::performCheck); }
         catch (RuntimeException error) {
+            boolean showResult = pendingUserInitiated;
             checking = false;
+            pendingUserInitiated = false;
             Log.w(TAG, "Unable to schedule release check", error);
-            main.post(() -> showError(userInitiated));
+            main.post(() -> showError(showResult));
         }
     }
 
-    private void performCheck(boolean userInitiated) {
+    private synchronized boolean finishCheck() {
+        boolean showResult = pendingUserInitiated;
+        pendingUserInitiated = false;
+        checking = false;
+        return showResult;
+    }
+
+    private void performCheck() {
         HttpURLConnection connection = null;
         try {
             PackageInfo installed = activity.getPackageManager().getPackageInfo(APP_PACKAGE, 0);
@@ -58,6 +84,9 @@ public final class UpdateManager {
             connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            connection.setRequestProperty("Pragma", "no-cache");
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
@@ -85,22 +114,30 @@ public final class UpdateManager {
             if (!page.equals(release.optString("html_url", "")) || !trustedPage(page, tag)) throw new IOException("Untrusted release page");
             verifyAsset(release, tag, remoteName);
             boolean available = remoteCode > localCode;
+            lastSuccessfulCheckAt = System.currentTimeMillis();
             main.post(() -> {
-                checking = false;
+                boolean showResult = finishCheck();
                 if (unavailable()) return;
                 if (available) {
-                    if (userInitiated) showAvailable(remoteName, page, tag);
-                    else Toast.makeText(activity, "A PingBox update is available. Open Menu > Check for updates.", Toast.LENGTH_LONG).show();
-                } else if (userInitiated) {
-                    new AlertDialog.Builder(activity).setTitle("PingBox is up to date")
-                        .setMessage("You already have the latest official release installed.")
-                        .setPositiveButton("OK", null).show();
+                    showAvailable(remoteName, page, tag);
+                } else if (showResult) {
+                    showUpToDate();
                 }
             });
         } catch (Exception error) {
             Log.w(TAG, "Official release check failed", error);
-            main.post(() -> { checking = false; showError(userInitiated); });
+            main.post(() -> {
+                boolean showResult = finishCheck();
+                if (showResult) showError(true);
+            });
         } finally { if (connection != null) connection.disconnect(); }
+    }
+
+    private void showUpToDate() {
+        if (unavailable()) return;
+        new AlertDialog.Builder(activity).setTitle("PingBox is up to date")
+            .setMessage("You already have the latest official release installed.")
+            .setPositiveButton("OK", null).show();
     }
 
     private void showAvailable(String version, String page, String tag) {

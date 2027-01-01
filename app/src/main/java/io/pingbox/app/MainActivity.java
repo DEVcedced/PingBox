@@ -42,6 +42,7 @@ public class MainActivity extends ComponentActivity {
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
+    private boolean startupUpdateCheckStarted = false;
     private boolean forceFreshLoad = false;
     private UpdateManager updateManager;
 
@@ -80,7 +81,7 @@ public class MainActivity extends ComponentActivity {
             WebViewCompat.addWebMessageListener(web, "PingBoxUpdates",
                     Collections.singleton(APP_ORIGIN),
                     (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
-                        if (!isMainFrame || !Uri.parse(APP_ORIGIN).equals(sourceOrigin)) return;
+                        if (!isMainFrame || !isTrustedAppOrigin(sourceOrigin)) return;
                         if ("checkForUpdates".equals(message.getData())) {
                             runOnUiThread(() -> {
                                 if (updateManager != null) updateManager.check(true);
@@ -97,6 +98,15 @@ public class MainActivity extends ComponentActivity {
                 pageReady = true;
                 Log.i("PingBox-WebView", "Page loaded: " + safeUrlForLog(Uri.parse(url)));
                 dispatchPendingShare();
+                if (!startupUpdateCheckStarted && (APP_ORIGIN + "/assets/index.html").equals(url)) {
+                    startupUpdateCheckStarted = true;
+                    mainHandler.postDelayed(() -> {
+                        if (updateManager != null && !isFinishing() && !isDestroyed()) {
+                            Log.i("PingBox-Updater", "Starting automatic launch update check");
+                            updateManager.check(false);
+                        }
+                    }, 1200L);
+                }
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 super.onReceivedError(view, request, error);
@@ -200,6 +210,19 @@ public class MainActivity extends ComponentActivity {
         return true;
     }
 
+    private static boolean isTrustedAppOrigin(Uri origin) {
+        if (origin == null) return false;
+        String scheme = origin.getScheme();
+        String host = origin.getHost();
+        int port = origin.getPort();
+        return "https".equalsIgnoreCase(scheme)
+                && "appassets.androidplatform.net".equalsIgnoreCase(host)
+                && (port == -1 || port == 443)
+                && origin.getUserInfo() == null
+                && (origin.getPath() == null || origin.getPath().isEmpty() || "/".equals(origin.getPath()))
+                && origin.getQuery() == null && origin.getFragment() == null;
+    }
+
     private static String safeUrlForLog(Uri uri) {
         if (uri == null) return "";
         return uri.buildUpon().clearQuery().fragment(null).build().toString();
@@ -241,7 +264,11 @@ public class MainActivity extends ComponentActivity {
     }
     @Override protected void onSaveInstanceState(Bundle outState) { if (web != null) web.saveState(outState); super.onSaveInstanceState(outState); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+        if (pageReady && startupUpdateCheckStarted && updateManager != null) updateManager.check(false);
+    }
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
