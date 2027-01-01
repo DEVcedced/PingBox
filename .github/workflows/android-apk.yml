@@ -33,13 +33,19 @@ jobs:
         run: |
           echo "PINGBOX_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-debug" >> "$GITHUB_ENV"
-      - name: Build debug APK
-        run: gradle --no-daemon clean assembleDebug
+      - name: Build non-debuggable release APK
+        run: gradle --no-daemon clean assembleRelease
+      - name: Stage release APK under stable download filename
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/app-debug.apk
       - name: Verify APK signature, package, version and alignment
         shell: bash
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="dist/app-debug.apk"
           test -s "$APK"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
@@ -47,6 +53,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
           grep -F "Signer #1 certificate SHA-256 digest: 91128e44337ccdc68a31c90dd1b51fc237dadb43e6351b42f1239f50d17fb4e7" apk-signing-report.txt
           "$AAPT" dump badging "$APK" | tee apk-package-report.txt
+          if grep -q "application-debuggable" apk-package-report.txt; then echo "Release APK must not be debuggable" >&2; exit 1; fi
           grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
           sha256sum "$APK" | tee apk-sha256.txt
@@ -60,7 +67,7 @@ jobs:
             versionName=${{ env.PINGBOX_VERSION_NAME }}
             In-app update compatible debug APK.
           target_commitish: ${{ github.sha }}
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: dist/app-debug.apk
           make_latest: true
           prerelease: false
           fail_on_unmatched_files: true
@@ -69,7 +76,7 @@ jobs:
         with:
           name: PingBox-debug-apk-verified
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
+            dist/app-debug.apk
             apk-signing-report.txt
             apk-package-report.txt
             apk-alignment-report.txt
