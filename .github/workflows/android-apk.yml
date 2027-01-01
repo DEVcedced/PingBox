@@ -20,28 +20,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore stable debug signing key
+      - name: Restore release signing key from protected GitHub secret
         shell: bash
+        env:
+          PINGBOX_RELEASE_KEYSTORE_BASE64: ${{ secrets.PINGBOX_RELEASE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          mkdir -p .github/debug-signing
-          base64 --decode .github/debug-signing/pingbox-debug.keystore.b64 > .github/debug-signing/pingbox-debug.keystore
-          chmod 600 .github/debug-signing/pingbox-debug.keystore
-          test -s .github/debug-signing/pingbox-debug.keystore
+          test -n "$PINGBOX_RELEASE_KEYSTORE_BASE64" || { echo "Missing protected release keystore secret" >&2; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/pingbox-release.keystore"
+          umask 077
+          printf '%s' "$PINGBOX_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "PINGBOX_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
       - name: Set unique release version
         shell: bash
         run: |
           echo "PINGBOX_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "PINGBOX_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER}-release" >> "$GITHUB_ENV"
-      - name: Build non-debuggable release APK
-        run: gradle --no-daemon clean assembleRelease
+      - name: Build non-debuggable release APK with protected signing secrets
+        env:
+          PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
+          PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
+          PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$PINGBOX_RELEASE_STORE_PASSWORD"
+          test -n "$PINGBOX_RELEASE_KEY_ALIAS"
+          test -n "$PINGBOX_RELEASE_KEY_PASSWORD"
+          gradle --no-daemon clean assembleRelease
       - name: Stage official release APK and legacy updater alias
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"
-          # Keep the old URL available for existing website/share-link updaters.
+          # Keep the legacy filename for existing integrations; contents remain the release APK.
           cp app/build/outputs/apk/release/app-release.apk dist/app-debug.apk
       - name: Verify APK signature, package, version and alignment
         shell: bash
