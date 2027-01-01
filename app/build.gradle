@@ -21,6 +21,8 @@ android {
             storePassword System.getenv('PINGBOX_RELEASE_STORE_PASSWORD') ?: ''
             keyAlias System.getenv('PINGBOX_RELEASE_KEY_ALIAS') ?: ''
             keyPassword System.getenv('PINGBOX_RELEASE_KEY_PASSWORD') ?: ''
+            // Add APK Signature Scheme v3 while retaining the same release key.
+            enableV3Signing true
         }
     }
 
