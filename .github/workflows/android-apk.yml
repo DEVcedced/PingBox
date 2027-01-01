@@ -37,14 +37,16 @@ jobs:
         env:
           PINGBOX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/pingbox-release.keystore
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
+          PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
           PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
         run: |
           set -euo pipefail
           test -s "$PINGBOX_RELEASE_KEYSTORE_PATH" || { echo "Release keystore file is missing or empty" >&2; exit 1; }
           test -n "$PINGBOX_RELEASE_STORE_PASSWORD" || { echo "Missing keystore store password secret" >&2; exit 1; }
+          test -n "$PINGBOX_RELEASE_KEY_PASSWORD" || { echo "Missing private-key password secret" >&2; exit 1; }
           test -n "$PINGBOX_RELEASE_KEY_ALIAS" || { echo "Missing release key alias secret" >&2; exit 1; }
           keytool -list -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -alias "$PINGBOX_RELEASE_KEY_ALIAS" >/dev/null
-          keytool -certreq -alias "$PINGBOX_RELEASE_KEY_ALIAS" -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -keypass "$PINGBOX_RELEASE_STORE_PASSWORD" -file "$RUNNER_TEMP/pingbox-signing-key-check.csr" >/dev/null
+          keytool -certreq -alias "$PINGBOX_RELEASE_KEY_ALIAS" -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -keypass "$PINGBOX_RELEASE_KEY_PASSWORD" -file "$RUNNER_TEMP/pingbox-signing-key-check.csr" >/dev/null
           rm -f "$RUNNER_TEMP/pingbox-signing-key-check.csr"
           echo "PKCS12 keystore and private key validated."
       - name: Set unique release version and notes
@@ -63,7 +65,7 @@ jobs:
         env:
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
           PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
-          PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
+          PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           gradle --no-daemon clean assembleRelease
