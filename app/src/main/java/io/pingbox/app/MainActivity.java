@@ -59,8 +59,8 @@ public class MainActivity extends ComponentActivity {
     private InterstitialAd interstitialAd;
     private boolean adsInitialized = false;
     private long lastInterstitialShownAt = 0L;
-    private static final String TEST_BANNER_ID = "ca-app-pub-3940256099942544/6300978111";
-    private static final String TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
+    private static final String BANNER_AD_UNIT_ID = "ca-app-pub-4497851143738030/9314615053";
+    private static final String INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4497851143738030/7363239132";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -213,28 +213,28 @@ public class MainActivity extends ComponentActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         bannerAd = new AdView(this);
-        bannerAd.setAdUnitId(TEST_BANNER_ID);
+        bannerAd.setAdUnitId(BANNER_AD_UNIT_ID);
         bannerAd.setAdSize(AdSize.BANNER);
         root.addView(bannerAd, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
-        initializeDemoAds();
+        initializeAds();
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
     }
 
-    private void initializeDemoAds() {
+    private void initializeAds() {
         if (adsInitialized) return;
         adsInitialized = true;
         new Thread(() -> MobileAds.initialize(this, status -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (bannerAd != null) bannerAd.loadAd(new AdRequest.Builder().build());
-            loadDemoInterstitial();
+            loadInterstitial();
         }))).start();
     }
 
-    private void loadDemoInterstitial() {
+    private void loadInterstitial() {
         if (isFinishing() || isDestroyed()) return;
-        InterstitialAd.load(this, TEST_INTERSTITIAL_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+        InterstitialAd.load(this, INTERSTITIAL_AD_UNIT_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override public void onAdLoaded(InterstitialAd ad) {
                 interstitialAd = ad;
                 ad.setFullScreenContentCallback(new FullScreenContentCallback() {
@@ -244,7 +244,7 @@ public class MainActivity extends ComponentActivity {
             }
             @Override public void onAdFailedToLoad(LoadAdError error) {
                 interstitialAd = null;
-                Log.w("PingBox-Ads", "Demo interstitial unavailable: " + error.getCode());
+                Log.w("PingBox-Ads",  "Interstitial ad unavailable: " + error.getCode());
             }
         });
     }
