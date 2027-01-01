@@ -99,6 +99,16 @@ public final class UpdateManager {
     }
 
     private void download(String url,String version){
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()){
+            new AlertDialog.Builder(activity).setTitle("Allow PingBox to install updates")
+                .setMessage("Android needs permission to install an update downloaded by PingBox. Enable Allow from this source, then return to PingBox and tap Update now again.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Open settings",(d,w)->{
+                    try{Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+activity.getPackageName()));activity.startActivity(settings);}
+                    catch(Exception e){Log.w(TAG,"Unable to open install permission settings",e);}
+                }).show();
+            return;
+        }
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(48,28,48,20);
         status=new TextView(activity);status.setText("Preparing secure download…");
         progress=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
