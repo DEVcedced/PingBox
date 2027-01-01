@@ -170,7 +170,6 @@ public class MainActivity extends ComponentActivity {
         setContentView(web);
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
-        mainHandler.postDelayed(() -> { if (updateManager != null && !isFinishing()) updateManager.check(false); }, 1800);
     }
 
     private void captureShareIntent(Intent intent) {
@@ -209,7 +208,7 @@ public class MainActivity extends ComponentActivity {
     }
     @Override protected void onSaveInstanceState(Bundle outState) { if (web != null) web.saveState(outState); super.onSaveInstanceState(outState); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (updateManager != null) updateManager.onHostResume(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
