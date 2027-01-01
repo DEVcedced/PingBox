@@ -132,8 +132,16 @@ Deno.serve(async (req: Request) => {
     let mediaQuery = admin.from("media_items")
       .select("id,file_name,content_type,byte_size,object_path,created_at")
       .eq("owner_id", share.owner_id);
-    if (share.media_id) mediaQuery = mediaQuery.eq("id", share.media_id);
+    if (!share.public_link) {
+      // Private grants are always restricted to the exact media_id above.
+      mediaQuery = mediaQuery.eq("id", share.media_id);
+    } else if (share.media_id) {
+      mediaQuery = mediaQuery.eq("id", share.media_id);
+    }
     const { data: media, error: mediaError } = await mediaQuery.order("created_at", { ascending: false });
+    if (share.media_id && (!media || media.length !== 1)) {
+      return json({ error: "The shared media is no longer available." }, 404);
+    }
 
     if (mediaError) {
       console.error("PingBox shared media lookup failed", mediaError);
