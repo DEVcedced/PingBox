@@ -53,8 +53,8 @@ jobs:
           tag_name: pingbox-build-${{ github.run_number }}
           name: PingBox Android Debug Build ${{ github.run_number }}
           body: |
-            versionCode=${{ 100 + github.run_number }}
-            versionName=1.0.${{ github.run_number }}-debug
+            versionCode=${{ env.PINGBOX_VERSION_CODE }}
+            versionName=${{ env.PINGBOX_VERSION_NAME }}
             In-app update compatible debug APK.
           target_commitish: ${{ github.sha }}
           files: app/build/outputs/apk/debug/app-debug.apk
