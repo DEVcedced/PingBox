@@ -3,15 +3,21 @@ package io.pingbox.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.net.Uri;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,13 +25,20 @@ import java.util.concurrent.Executors;
 /**
  * Checks the official GitHub release feed.
  *
- * Updates are downloaded and installed by the browser and Android's system
- * package installer. PingBox deliberately does not request permission to
- * install packages itself.
+ * The updater validates the release identity and asset metadata before opening
+ * the official APK URL. Downloading and installation remain browser/system
+ * installer operations; Android enforces the installed package's signing
+ * identity when applying an update.
  */
 public final class UpdateManager {
     private static final String TAG = "PingBox-Updater";
-    private static final String RELEASE_API = "https://api.github.com/repos/DEVcedced/PingBox/releases/latest";
+    private static final String RELEASE_API =
+            "https://api.github.com/repos/DEVcedced/PingBox/releases/latest";
+    private static final String RELEASE_DOWNLOAD_BASE =
+            "https://github.com/DEVcedced/PingBox/releases/download/";
+    private static final int MAX_RELEASE_RESPONSE_BYTES = 1024 * 1024;
+    private static final long MAX_APK_BYTES = 100L * 1024L * 1024L;
+
     private final Activity activity;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,87 +52,131 @@ public final class UpdateManager {
         // Installation is completed by Android outside the PingBox process.
     }
 
+    public void close() {
+        checking = false;
+        worker.shutdownNow();
+    }
+
     public void check(boolean userInitiated) {
-        if (checking || activity.isFinishing()) return;
+        if (checking || isActivityUnavailable()) return;
         checking = true;
-        worker.execute(() -> {
-            try {
-                HttpURLConnection connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(15000);
-                connection.setRequestProperty("Accept", "application/vnd.github+json");
-                connection.setRequestProperty("User-Agent", "PingBox-Android-Updater");
-                try {
-                    int response = connection.getResponseCode();
-                    if (response != HttpURLConnection.HTTP_OK) {
-                        throw new java.io.IOException("Release service returned HTTP " + response);
+
+        try {
+            worker.execute(() -> performCheck(userInitiated));
+        } catch (RuntimeException error) {
+            checking = false;
+            Log.w(TAG, "Unable to schedule update check", error);
+            showCheckError(userInitiated);
+        }
+    }
+
+    private void performCheck(boolean userInitiated) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/vnd.github+json");
+            connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            connection.setRequestProperty("User-Agent", "PingBox-Android-Updater");
+
+            int response = connection.getResponseCode();
+            if (response != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Release service returned HTTP " + response);
+            }
+
+            byte[] responseBytes;
+            try (InputStream input = connection.getInputStream();
+                 ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                int total = 0;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > MAX_RELEASE_RESPONSE_BYTES) {
+                        throw new IOException("Release metadata exceeded the allowed response size");
                     }
-                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                    try (InputStream input = connection.getInputStream()) {
-                        byte[] buffer = new byte[8192];
-                        int count;
-                        while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
-                    }
-                    JSONObject release = new JSONObject(bytes.toString("UTF-8"));
-                    String body = release.optString("body", "");
-                    int remoteVersionCode = parseInt(body, "versionCode=", 0);
-                    String remoteVersionName = parseString(body, "versionName=", release.optString("tag_name", "latest"));
-                    String downloadUrl = null;
-                    org.json.JSONArray assets = release.optJSONArray("assets");
-                    if (assets != null) {
-                        for (int i = 0; i < assets.length(); i++) {
-                            JSONObject asset = assets.optJSONObject(i);
-                            if (asset == null) continue;
-                            String name = asset.optString("name", "");
-                            String digest = asset.optString("digest", "");
-                            String candidate = asset.optString("browser_download_url", "");
-                            if (name.matches("PingBox-.+-release\\.apk")
-                                    && digest.matches("sha256:[0-9a-fA-F]{64}")
-                                    && isTrustedReleaseUrl(candidate)) {
-                                downloadUrl = candidate;
-                                break;
-                            }
-                        }
-                    }
-                    PackageInfo installed = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                    long localVersionCode = Build.VERSION.SDK_INT >= 28
-                            ? installed.getLongVersionCode() : installed.versionCode;
-                    final int checkedVersion = remoteVersionCode;
-                    final String checkedName = remoteVersionName;
-                    final String checkedUrl = downloadUrl;
-                    main.post(() -> {
-                        checking = false;
-                        if (activity.isFinishing()) return;
-                        if (checkedVersion > localVersionCode && checkedUrl != null) {
-                            showAvailable(checkedName, checkedUrl);
-                        } else if (userInitiated) {
-                            new AlertDialog.Builder(activity)
-                                    .setTitle("PingBox is up to date")
-                                    .setMessage("You already have the latest official release installed.")
-                                    .setPositiveButton("OK", null)
-                                    .show();
-                        }
-                    });
-                } finally {
-                    connection.disconnect();
+                    bytes.write(buffer, 0, count);
                 }
-            } catch (Exception error) {
-                Log.w(TAG, "Update check failed", error);
-                main.post(() -> {
-                    checking = false;
-                    if (!userInitiated || activity.isFinishing()) return;
+                responseBytes = bytes.toByteArray();
+            }
+
+            JSONObject release = new JSONObject(new String(responseBytes, "UTF-8"));
+            if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) {
+                throw new IOException("The latest release is not a published stable release");
+            }
+
+            String tag = release.optString("tag_name", "");
+            if (!tag.matches("pingbox-build-[1-9][0-9]{0,8}")) {
+                throw new IOException("The latest release tag is invalid");
+            }
+
+            long buildNumber = Long.parseLong(tag.substring("pingbox-build-".length()));
+            long remoteVersionCode = Long.parseLong(
+                    requiredReleaseLine(release.optString("body", ""), "versionCode="));
+            String remoteVersionName = requiredReleaseLine(
+                    release.optString("body", ""), "versionName=");
+
+            long expectedVersionCode = 100L + buildNumber;
+            String expectedVersionName = "1.0." + buildNumber + "-release";
+            if (remoteVersionCode != expectedVersionCode
+                    || !expectedVersionName.equals(remoteVersionName)) {
+                throw new IOException("Release version metadata does not match its tag");
+            }
+
+            PackageInfo installed = activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), 0);
+            long localVersionCode = Build.VERSION.SDK_INT >= 28
+                    ? installed.getLongVersionCode() : installed.versionCode;
+
+            String downloadUrl = null;
+            if (remoteVersionCode > localVersionCode) {
+                downloadUrl = findOfficialReleaseAsset(release, tag, remoteVersionName);
+                if (downloadUrl == null) {
+                    throw new IOException("The newer official release has no verified APK asset");
+                }
+            }
+
+            final long checkedVersion = remoteVersionCode;
+            final String checkedName = remoteVersionName;
+            final String checkedUrl = downloadUrl;
+            main.post(() -> {
+                checking = false;
+                if (isActivityUnavailable()) return;
+
+                if (checkedVersion > localVersionCode) {
+                    showAvailable(checkedName, checkedUrl);
+                } else if (userInitiated) {
                     new AlertDialog.Builder(activity)
-                            .setTitle("Can't check for updates")
-                            .setMessage("Please check your internet connection and try again.")
+                            .setTitle("PingBox is up to date")
+                            .setMessage("You already have the latest official release installed.")
                             .setPositiveButton("OK", null)
                             .show();
-                });
-            }
-        });
+                }
+            });
+        } catch (Exception error) {
+            Log.w(TAG, "Update check failed", error);
+            main.post(() -> {
+                checking = false;
+                showCheckError(userInitiated);
+            });
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void showCheckError(boolean userInitiated) {
+        if (!userInitiated || isActivityUnavailable()) return;
+        new AlertDialog.Builder(activity)
+                .setTitle("Can't verify the latest update")
+                .setMessage("PingBox could not verify the official release information. Please try again later.")
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private void showAvailable(String version, String downloadUrl) {
-        if (activity.isFinishing()) return;
+        if (isActivityUnavailable() || !isTrustedReleaseUrl(downloadUrl)) return;
         new AlertDialog.Builder(activity)
                 .setTitle("Update available")
                 .setMessage("PingBox " + version + " is available. The official APK will open in your browser. Android will handle the installation and ask you to confirm it.")
@@ -134,8 +191,7 @@ public final class UpdateManager {
             return;
         }
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(value));
-            activity.startActivity(intent);
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
         } catch (Exception error) {
             Log.e(TAG, "Unable to open official APK download", error);
             new AlertDialog.Builder(activity)
@@ -149,37 +205,79 @@ public final class UpdateManager {
         }
     }
 
+    private static String findOfficialReleaseAsset(
+            JSONObject release, String tag, String versionName) throws IOException {
+        JSONArray assets = release.optJSONArray("assets");
+        if (assets == null) throw new IOException("The release has no APK asset list");
+
+        String expectedName = "PingBox-" + versionName + ".apk";
+        String expectedUrl = RELEASE_DOWNLOAD_BASE + tag + "/" + expectedName;
+        String foundUrl = null;
+
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject asset = assets.optJSONObject(i);
+            if (asset == null || !expectedName.equals(asset.optString("name", ""))) continue;
+
+            if (foundUrl != null) {
+                throw new IOException("The release contains duplicate versioned APK assets");
+            }
+
+            String contentType = asset.optString("content_type", "");
+            String digest = asset.optString("digest", "");
+            long size = asset.optLong("size", -1L);
+            String candidate = asset.optString("browser_download_url", "");
+
+            if (!"application/vnd.android.package-archive".equals(contentType)
+                    || !digest.matches("sha256:[0-9a-fA-F]{64}")
+                    || size <= 0L || size > MAX_APK_BYTES
+                    || !expectedUrl.equals(candidate)
+                    || !isTrustedReleaseUrl(candidate)) {
+                throw new IOException("The versioned APK asset metadata is invalid");
+            }
+
+            // GitHub supplies this SHA-256 digest as release metadata. This
+            // browser-based flow does not download the APK bytes to compare it.
+            // The Android package installer still enforces signer continuity
+            // when the package is installed over an existing PingBox app.
+            foundUrl = candidate;
+        }
+        return foundUrl;
+    }
+
+    private static String requiredReleaseLine(String source, String key) throws IOException {
+        String found = null;
+        String[] lines = source.split("\\r?\\n");
+        for (String line : lines) {
+            if (!line.startsWith(key)) continue;
+            if (found != null) throw new IOException("Duplicate release metadata key: " + key);
+            found = line.substring(key.length()).trim();
+        }
+        if (found == null || found.isEmpty()) {
+            throw new IOException("Missing release metadata key: " + key);
+        }
+        return found;
+    }
+
     private static boolean isTrustedReleaseUrl(String value) {
+        if (value == null || value.isEmpty()) return false;
         try {
-            java.net.URI uri = new java.net.URI(value);
+            URI uri = new URI(value);
             return "https".equalsIgnoreCase(uri.getScheme())
                     && uri.getUserInfo() == null
                     && "github.com".equalsIgnoreCase(uri.getHost())
+                    && uri.getPort() == -1
+                    && uri.getQuery() == null
+                    && uri.getFragment() == null
                     && uri.getPath() != null
-                    && uri.getPath().startsWith("/DEVcedced/PingBox/releases/download/");
+                    && uri.getPath().matches(
+                            "/DEVcedced/PingBox/releases/download/pingbox-build-[1-9][0-9]{0,8}/PingBox-1\\.0\\.[1-9][0-9]{0,8}-release\\.apk");
         } catch (Exception error) {
             return false;
         }
     }
 
-    private static int parseInt(String source, String key, int fallback) {
-        try {
-            int start = source.indexOf(key);
-            if (start < 0) return fallback;
-            start += key.length();
-            int end = source.indexOf(10, start);
-            return Integer.parseInt(source.substring(start, end < 0 ? source.length() : end).trim());
-        } catch (Exception error) {
-            return fallback;
-        }
-    }
-
-    private static String parseString(String source, String key, String fallback) {
-        int start = source.indexOf(key);
-        if (start < 0) return fallback;
-        start += key.length();
-        int end = source.indexOf(10, start);
-        String value = source.substring(start, end < 0 ? source.length() : end).trim();
-        return value.isEmpty() ? fallback : value;
+    private boolean isActivityUnavailable() {
+        return activity.isFinishing()
+                || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed());
     }
 }
