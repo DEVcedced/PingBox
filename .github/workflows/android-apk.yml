@@ -103,6 +103,11 @@ jobs:
           test -s app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
           cp app/build/outputs/apk/release/app-release.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk dist/app-release.apk
+          if ! cmp -s dist/app-release.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"; then
+            echo "Stable release download must match the versioned official release APK." >&2
+            exit 1
+          fi
           if cmp -s dist/app-debug.apk "dist/PingBox-${PINGBOX_VERSION_NAME}.apk"; then
             echo "Debug and release APKs must be different build outputs." >&2
             exit 1
@@ -129,6 +134,8 @@ jobs:
           grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt
           "$ZIPALIGN" -c -v 4 "$APK" | tee apk-alignment-report.txt
 
+          RELEASE_ALIAS="dist/app-release.apk"
+          cmp -s "$APK" "$RELEASE_ALIAS"
           DEBUG_APK="dist/app-debug.apk"
           test -s "$DEBUG_APK"
           "$APKSIGNER" verify --verbose --print-certs "$DEBUG_APK" | tee debug-apk-signing-report.txt
