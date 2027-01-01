@@ -99,9 +99,11 @@ public final class UpdateManager {
                     UriCheck.requireTrustedReleaseAsset(apkUrl);
                 }
                 String finalUrl=apkUrl;
+                String finalDigest=apkDigest;
+                long finalSize=apkSize;
                 main.post(()->{
                     checking=false;
-                    if(remoteCode>local && finalUrl!=null && !finalUrl.isEmpty()) showAvailable(remoteName,remoteCode,finalUrl,apkDigest,apkSize);
+                    if(remoteCode>local && finalUrl!=null && !finalUrl.isEmpty()) showAvailable(remoteName,remoteCode,finalUrl,finalDigest,finalSize);
                     else if(userInitiated) new AlertDialog.Builder(activity).setTitle("PingBox is up to date").setMessage("You already have the latest version installed.").setPositiveButton("OK",null).show();
                 });
             }catch(Exception e){
