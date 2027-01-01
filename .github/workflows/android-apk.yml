@@ -141,7 +141,7 @@ jobs:
             echo "Release APK is missing its required INTERNET permission." >&2
             exit 1
           }
-          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx 'android.permission.INTERNET' || true)"
+          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\([^']*\)'.*/\1/p" apk-permissions-report.txt | grep -v -Fx 'android.permission.INTERNET' || true)"
           if test -n "$UNEXPECTED_PERMISSIONS"; then
             echo "Unexpected Android permissions found in release APK:" >&2
             printf '%s\\n' "$UNEXPECTED_PERMISSIONS" >&2
