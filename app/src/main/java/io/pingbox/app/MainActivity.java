@@ -22,6 +22,7 @@ import android.webkit.WebViewClient;
 import android.util.Log;
 import android.widget.Toast;
 import android.widget.LinearLayout;
+import android.view.View;
 import android.view.ViewGroup;
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.AdListener;
@@ -32,6 +33,9 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 import com.google.android.gms.ads.AdError;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -59,6 +63,10 @@ public class MainActivity extends ComponentActivity {
     private AdView bannerAd;
     private InterstitialAd interstitialAd;
     private boolean adsInitialized = false;
+    private ConsentInformation consentInformation;
+    private boolean consentUpdateStarted = false;
+    private boolean adRequestsStarted = false;
+    private boolean mayRequestAds = false;
     private long lastInterstitialShownAt = 0L;
     private boolean interstitialLoadInProgress = false;
     private boolean pendingInterstitialRequest = false;
@@ -120,6 +128,7 @@ public class MainActivity extends ComponentActivity {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pageReady = true;
+                syncAdPrivacyOptionsVisibility();
                 Log.i("PingBox-WebView", "Page loaded: " + safeUrlForLog(Uri.parse(url)));
                 dispatchPendingShare();
                 if (!startupUpdateCheckStarted && (APP_ORIGIN + "/assets/index.html").equals(url)) {
@@ -219,30 +228,99 @@ public class MainActivity extends ComponentActivity {
         bannerAd = new AdView(this);
         bannerAd.setAdUnitId(BANNER_AD_UNIT_ID);
         bannerAd.setAdSize(AdSize.BANNER);
+        bannerAd.setVisibility(View.GONE);
         root.addView(bannerAd, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
-        initializeAds();
+        initializeAdsWithConsent();
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
     }
 
+    private void initializeAdsWithConsent() {
+        if (consentUpdateStarted || isFinishing() || isDestroyed()) return;
+        consentUpdateStarted = true;
+        try {
+            consentInformation = UserMessagingPlatform.getConsentInformation(this);
+            ConsentRequestParameters parameters = new ConsentRequestParameters.Builder().build();
+            // Refresh consent on every launch. Do not request ads until any required
+            // privacy form has been completed or UMP confirms a valid prior choice.
+            consentInformation.requestConsentInfoUpdate(
+                    this,
+                    parameters,
+                    () -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        syncAdPrivacyOptionsVisibility();
+                        UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> {
+                            if (formError != null) {
+                                Log.w("PingBox-Ads", "Consent form unavailable: code="
+                                        + formError.getErrorCode() + ", message=" + formError.getMessage());
+                            }
+                            syncAdPrivacyOptionsVisibility();
+                            refreshAdsAfterConsentChange();
+                        });
+                    },
+                    requestError -> {
+                        Log.w("PingBox-Ads", "Consent information update failed: code="
+                                + requestError.getErrorCode() + ", message=" + requestError.getMessage());
+                        syncAdPrivacyOptionsVisibility();
+                        // UMP may allow a previously stored choice after a network error.
+                        refreshAdsAfterConsentChange();
+                    });
+        } catch (RuntimeException error) {
+            consentUpdateStarted = false;
+            Log.e("PingBox-Ads", "Unable to start the UMP consent flow", error);
+            mainHandler.postDelayed(this::initializeAdsWithConsent, 30000L);
+        }
+    }
+
+    private void refreshAdsAfterConsentChange() {
+        mayRequestAds = consentInformation != null && consentInformation.canRequestAds();
+        if (!mayRequestAds) {
+            Log.i("PingBox-Ads", "Ad requests blocked by current UMP consent state");
+            if (bannerAd != null) {
+                bannerAd.setVisibility(View.GONE);
+                bannerAd.pause();
+            }
+            interstitialAd = null;
+            pendingInterstitialRequest = false;
+            if (interstitialRetryRunnable != null) {
+                mainHandler.removeCallbacks(interstitialRetryRunnable);
+                interstitialRetryRunnable = null;
+            }
+            return;
+        }
+
+        if (!adRequestsStarted) {
+            adRequestsStarted = true;
+            initializeAds();
+            return;
+        }
+
+        if (bannerAd != null && !isFinishing() && !isDestroyed()) {
+            bannerAd.setVisibility(View.VISIBLE);
+            bannerAd.resume();
+            bannerAd.loadAd(new AdRequest.Builder().build());
+        }
+        if (interstitialAd == null && !interstitialLoadInProgress) loadInterstitial();
+    }
+
     private void initializeAds() {
-        if (adsInitialized) return;
+        if (adsInitialized || !mayRequestAds) return;
         adsInitialized = true;
         try {
-            // Initialize on the UI thread, as required by the Android Mobile Ads SDK.
             MobileAds.initialize(this, status -> runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                Log.i("PingBox-Ads", "Google Mobile Ads SDK initialized");
+                if (isFinishing() || isDestroyed() || !mayRequestAds) return;
+                Log.i("PingBox-Ads", "Google Mobile Ads SDK initialized after UMP consent check");
                 if (bannerAd != null) {
+                    bannerAd.setVisibility(View.VISIBLE);
                     bannerAd.setAdListener(new AdListener() {
                         @Override public void onAdLoaded() {
                             Log.i("PingBox-Ads", "Production banner ad loaded");
                         }
                         @Override public void onAdFailedToLoad(LoadAdError error) {
-                            Log.w("PingBox-Ads", "Banner ad unavailable: " + error);
+                            Log.w("PingBox-Ads", "Banner ad unavailable: code=" + error.getCode());
                             mainHandler.postDelayed(() -> {
-                                if (bannerAd != null && !isFinishing() && !isDestroyed()) {
+                                if (bannerAd != null && mayRequestAds && !isFinishing() && !isDestroyed()) {
                                     bannerAd.loadAd(new AdRequest.Builder().build());
                                 }
                             }, 60000L);
@@ -254,9 +332,39 @@ public class MainActivity extends ComponentActivity {
             }));
         } catch (RuntimeException error) {
             adsInitialized = false;
+            adRequestsStarted = false;
             Log.e("PingBox-Ads", "Mobile Ads SDK initialization failed", error);
-            mainHandler.postDelayed(this::initializeAds, 30000L);
+            mainHandler.postDelayed(this::refreshAdsAfterConsentChange, 30000L);
         }
+    }
+
+    private void showAdPrivacyOptions() {
+        if (consentInformation == null
+                || consentInformation.getPrivacyOptionsRequirementStatus()
+                != ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+            syncAdPrivacyOptionsVisibility();
+            Toast.makeText(this, "Google privacy options are not required right now.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        UserMessagingPlatform.showPrivacyOptionsForm(this, formError -> {
+            if (formError != null) {
+                Log.w("PingBox-Ads", "Privacy options form unavailable: code="
+                        + formError.getErrorCode() + ", message=" + formError.getMessage());
+                Toast.makeText(this, "Privacy options could not be opened. Please try again.", Toast.LENGTH_LONG).show();
+            }
+            syncAdPrivacyOptionsVisibility();
+            refreshAdsAfterConsentChange();
+        });
+    }
+
+    private void syncAdPrivacyOptionsVisibility() {
+        if (web == null || !pageReady || isFinishing() || isDestroyed()) return;
+        boolean required = consentInformation != null
+                && consentInformation.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        String script = "if(typeof window.setPingBoxAdPrivacyOptionsRequired==='function'){"
+                + "window.setPingBoxAdPrivacyOptionsRequired(" + required + ");}";
+        web.evaluateJavascript(script, null);
     }
 
     private void handleWebBridgeMessage(String message) {
@@ -264,11 +372,13 @@ public class MainActivity extends ComponentActivity {
             if (updateManager != null) updateManager.check(true);
         } else if ("showInterstitial".equals(message)) {
             showCappedInterstitial();
+        } else if ("showPrivacyOptions".equals(message)) {
+            showAdPrivacyOptions();
         }
     }
 
     private void loadInterstitial() {
-        if (!adsInitialized || isFinishing() || isDestroyed()
+        if (!adsInitialized || !mayRequestAds || isFinishing() || isDestroyed()
                 || interstitialAd != null || interstitialLoadInProgress) return;
         if (interstitialRetryRunnable != null) {
             mainHandler.removeCallbacks(interstitialRetryRunnable);
@@ -278,6 +388,7 @@ public class MainActivity extends ComponentActivity {
         InterstitialAd.load(this, INTERSTITIAL_AD_UNIT_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override public void onAdLoaded(InterstitialAd ad) {
                 interstitialLoadInProgress = false;
+                if (!mayRequestAds || isFinishing() || isDestroyed()) return;
                 interstitialLoadFailures = 0;
                 interstitialAd = ad;
                 Log.i("PingBox-Ads", "Production interstitial ad loaded");
@@ -327,7 +438,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showCappedInterstitial() {
-        if (isFinishing() || isDestroyed()) return;
+        if (!mayRequestAds || isFinishing() || isDestroyed()) return;
         long now = System.currentTimeMillis();
         if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) {
             Log.d("PingBox-Ads", "Interstitial request skipped by frequency cap");
