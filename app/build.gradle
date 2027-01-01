@@ -25,6 +25,12 @@ android {
         debug {
             signingConfig signingConfigs.stableDebug
         }
+        release {
+            // Keep the established signing identity so this build updates existing installs.
+            // Release variant defaults to non-debuggable; no Play Store claim is implied.
+            signingConfig signingConfigs.stableDebug
+            minifyEnabled false
+        }
     }
 }
 
