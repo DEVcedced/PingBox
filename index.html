@@ -1000,8 +1000,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      if(!peerId)continue;
      const profiles=await api('/rest/v1/profiles?select=id,username,display_name&id=eq.'+peerId+'&limit=1');
      if(!profiles.length)continue;
-     const latest=await api('/rest/v1/chat_messages?select=sender_id,body,created_at&conversation_id=eq.'+membership.conversation_id+'&order=created_at.desc&limit=1');
-     items.push({id:membership.conversation_id,peer:profiles[0],last:latest[0]||null});
+     const latest=await api('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+membership.conversation_id+'&order=created_at.desc&limit=1');
+     const receipts=latest[0]&&latest[0].sender_id!==cloudSession.user.id?await api('/rest/v1/chat_message_receipts?select=read_at&message_id=eq.'+latest[0].id+'&user_id=eq.'+cloudSession.user.id+'&limit=1'):[];
+     items.push({id:membership.conversation_id,peer:profiles[0],last:latest[0]||null,unread:!!(latest[0]&&latest[0].sender_id!==cloudSession.user.id&&!receipts[0]?.read_at)});
    }
    items.sort((a,b)=>new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0));
    cloudConversations=items;
@@ -1009,7 +1010,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    host.innerHTML=items.map((item,i)=>{
      const name=cloudEscape(item.peer.display_name||item.peer.username);
      const preview=item.last?cloudEscape(String(item.last.body||'').replace(/\\s+/g,' ').slice(0,58)):'No messages yet';
-     const fresh=item.last&&item.last.sender_id!==cloudSession.user.id;
+     const fresh=item.unread;
      return '<button type="button" class="person-row'+(cloudPeer?.id===item.peer.id?' selected':'')+'" data-cloud-conversation="'+i+'"><span class="avatar">'+cloudEscape(initials(item.peer.display_name||item.peer.username))+'</span><span style="min-width:0;flex:1"><b>'+name+'</b><small>@'+cloudEscape(item.peer.username)+(fresh?' · New message':'')+'<br>'+preview+'</small></span></button>';
    }).join('')||'<div class="person-empty">Your direct messages will appear here when someone messages you.</div>';
    host.querySelectorAll('[data-cloud-conversation]').forEach(button=>button.onclick=()=>cloudOpenPeer(cloudConversations[Number(button.dataset.cloudConversation)].peer).catch(cloudError));
@@ -1026,6 +1027,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  async function cloudRenderMessages(){
    if(!cloudConversationId)return;
    const rows=await api('/rest/v1/chat_messages?select=id,sender_id,body,created_at&conversation_id=eq.'+cloudConversationId+'&order=created_at.asc&limit=300');
+   const incoming=rows.filter(m=>m.sender_id!==cloudSession.user.id).map(m=>m.id);
+   if(incoming.length){const list='('+incoming.join(',')+')',now=new Date().toISOString();await api('/rest/v1/chat_message_receipts?user_id=eq.'+cloudSession.user.id+'&message_id=in.'+list+'&read_at=is.null',{method:'PATCH',body:JSON.stringify({delivered_at:now,read_at:now})}).catch(()=>{})}
    $('messages').innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===cloudSession.user.id?'mine':'')+'"><b>'+ (m.sender_id===cloudSession.user.id?'You':cloudEscape(cloudPeer?.display_name||cloudPeer?.username||'Member')) +'</b><p>'+cloudMessageBody(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('')||'<div class="empty" style="padding:45px 15px">Your cloud conversation starts here. Say hello.</div>';
    $('messages').scrollTop=$('messages').scrollHeight;
  }
