@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -19,6 +21,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -34,6 +37,8 @@ public final class UpdateManager {
     private static final String TAG = "PingBox-Updater";
     private static final String RELEASE_API =
             "https://api.github.com/repos/DEVcedced/PingBox/releases/latest";
+    private static final String OFFICIAL_SIGNER_SHA256 =
+            "bd6c8a2acd6ddc8147ca7c7ef911890f46ac17235693f66e2e8ad8efc74ea7e4";
     private static final String RELEASE_DOWNLOAD_BASE =
             "https://github.com/DEVcedced/PingBox/releases/download/";
     private static final int MAX_RELEASE_RESPONSE_BYTES = 1024 * 1024;
@@ -73,6 +78,23 @@ public final class UpdateManager {
     private void performCheck(boolean userInitiated) {
         HttpURLConnection connection = null;
         try {
+            int packageFlags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo installed = activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), packageFlags);
+            if (!hasOfficialSigner(installed)) {
+                main.post(() -> {
+                    checking = false;
+                    if (!userInitiated || isActivityUnavailable()) return;
+                    new AlertDialog.Builder(activity)
+                            .setTitle("Official updater unavailable")
+                            .setMessage("This installation does not use PingBox's official release signing certificate. For safety, automatic updates are disabled for this build.")
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+                return;
+            }
+
             connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(15000);
@@ -125,8 +147,6 @@ public final class UpdateManager {
                 throw new IOException("Release version metadata does not match its tag");
             }
 
-            PackageInfo installed = activity.getPackageManager()
-                    .getPackageInfo(activity.getPackageName(), 0);
             long localVersionCode = Build.VERSION.SDK_INT >= 28
                     ? installed.getLongVersionCode() : installed.versionCode;
 
@@ -203,6 +223,35 @@ public final class UpdateManager {
                     .setNegativeButton("Cancel", null)
                     .show();
         }
+    }
+
+    private static boolean hasOfficialSigner(PackageInfo packageInfo) throws Exception {
+        if (!"io.pingbox.app".equals(packageInfo.packageName)) return false;
+
+        Signature[] signers;
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (packageInfo.signingInfo == null) return false;
+            signers = packageInfo.signingInfo.getApkContentsSigners();
+        } else {
+            signers = packageInfo.signatures;
+        }
+
+        // PingBox release builds use one stable signer. Refuse unknown or
+        // multi-signer identities rather than offering an update Android rejects.
+        if (signers == null || signers.length != 1) return false;
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray());
+        return OFFICIAL_SIGNER_SHA256.equals(toLowerHex(digest));
+    }
+
+    private static String toLowerHex(byte[] bytes) {
+        final char[] hex = "0123456789abcdef".toCharArray();
+        char[] output = new char[bytes.length * 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int value = bytes[i] & 0xff;
+            output[i * 2] = hex[value >>> 4];
+            output[i * 2 + 1] = hex[value & 0x0f];
+        }
+        return new String(output);
     }
 
     private static String findOfficialReleaseAsset(
