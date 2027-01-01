@@ -20,22 +20,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore release signing key from protected GitHub secret
+      - name: Restore PKCS12 release signing key from protected GitHub secret
         shell: bash
         env:
           PINGBOX_RELEASE_KEYSTORE_BASE64: ${{ secrets.PINGBOX_RELEASE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           test -n "$PINGBOX_RELEASE_KEYSTORE_BASE64" || { echo "Missing protected release keystore secret" >&2; exit 1; }
-          KEYSTORE_PATH="$RUNNER_TEMP/pingbox-release.keystore"
+          KEYSTORE_PATH="$RUNNER_TEMP/pingbox-release.p12"
           umask 077
           printf '%s' "$PINGBOX_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           echo "PINGBOX_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-      - name: Validate release keystore and PKCS12 private key
+      - name: Convert PKCS12 key to JKS and validate both passwords
         shell: bash
         env:
-          PINGBOX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/pingbox-release.keystore
+          PINGBOX_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/pingbox-release.p12
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
           PINGBOX_RELEASE_KEY_PASSWORD: ${{ secrets.PINGBOX_RELEASE_KEY_PASSWORD }}
           PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
@@ -45,10 +45,35 @@ jobs:
           test -n "$PINGBOX_RELEASE_STORE_PASSWORD" || { echo "Missing keystore store password secret" >&2; exit 1; }
           test -n "$PINGBOX_RELEASE_KEY_PASSWORD" || { echo "Missing private-key password secret" >&2; exit 1; }
           test -n "$PINGBOX_RELEASE_KEY_ALIAS" || { echo "Missing release key alias secret" >&2; exit 1; }
-          keytool -list -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -alias "$PINGBOX_RELEASE_KEY_ALIAS" >/dev/null
-          keytool -certreq -alias "$PINGBOX_RELEASE_KEY_ALIAS" -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -keypass "$PINGBOX_RELEASE_KEY_PASSWORD" -file "$RUNNER_TEMP/pingbox-signing-key-check.csr" >/dev/null
+
+          # PKCS12 uses the store password for its private key. Convert to JKS
+          # so Gradle can safely use a separately configured private-key password.
+          keytool -list -storetype PKCS12 -keystore "$PINGBOX_RELEASE_KEYSTORE_PATH" \
+            -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -alias "$PINGBOX_RELEASE_KEY_ALIAS" >/dev/null
+
+          JKS_PATH="$RUNNER_TEMP/pingbox-release.jks"
+          rm -f "$JKS_PATH"
+          keytool -importkeystore -noprompt \
+            -srckeystore "$PINGBOX_RELEASE_KEYSTORE_PATH" \
+            -srcstoretype PKCS12 \
+            -srcstorepass "$PINGBOX_RELEASE_STORE_PASSWORD" \
+            -srcalias "$PINGBOX_RELEASE_KEY_ALIAS" \
+            -destkeystore "$JKS_PATH" \
+            -deststoretype JKS \
+            -deststorepass "$PINGBOX_RELEASE_STORE_PASSWORD" \
+            -destkeypass "$PINGBOX_RELEASE_KEY_PASSWORD" \
+            -destalias "$PINGBOX_RELEASE_KEY_ALIAS"
+
+          test -s "$JKS_PATH"
+          keytool -list -storetype JKS -keystore "$JKS_PATH" \
+            -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" -alias "$PINGBOX_RELEASE_KEY_ALIAS" >/dev/null
+          keytool -certreq -alias "$PINGBOX_RELEASE_KEY_ALIAS" -keystore "$JKS_PATH" \
+            -storetype JKS -storepass "$PINGBOX_RELEASE_STORE_PASSWORD" \
+            -keypass "$PINGBOX_RELEASE_KEY_PASSWORD" \
+            -file "$RUNNER_TEMP/pingbox-signing-key-check.csr" >/dev/null
           rm -f "$RUNNER_TEMP/pingbox-signing-key-check.csr"
-          echo "PKCS12 keystore and private key validated."
+          echo "PINGBOX_RELEASE_KEYSTORE_PATH=$JKS_PATH" >> "$GITHUB_ENV"
+          echo "PKCS12 key converted to JKS; store and private-key passwords validated."
       - name: Set unique release version and notes
         shell: bash
         run: |
@@ -61,7 +86,7 @@ jobs:
           versionName=1.0.${GITHUB_RUN_NUMBER}-release
           Built from the Android release variant (non-debuggable). Direct sideload distribution; not Google Play certified.
           EOF
-      - name: Build non-debuggable release APK with PKCS12 signing key
+      - name: Build non-debuggable release APK with preserved signing key
         env:
           PINGBOX_RELEASE_STORE_PASSWORD: ${{ secrets.PINGBOX_RELEASE_STORE_PASSWORD }}
           PINGBOX_RELEASE_KEY_ALIAS: ${{ secrets.PINGBOX_RELEASE_KEY_ALIAS }}
@@ -87,6 +112,12 @@ jobs:
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signing-report.txt
           grep -F "Signer #1 certificate SHA-256 digest:" apk-signing-report.txt
+          EXPECTED_SIGNER_SHA256="bd6c8a2acd6ddc8147ca7c7ef911890f46ac17235693f66e2e8ad8efc74ea7e4"
+          ACTUAL_SIGNER_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apk-signing-report.txt | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_SIGNER_SHA256" = "$EXPECTED_SIGNER_SHA256" || {
+            echo "Release signer changed; refusing to publish an APK that would break existing installs or App Links." >&2
+            exit 1
+          }
           "$AAPT" dump badging "$APK" | tee apk-package-report.txt
           if grep -q "application-debuggable" apk-package-report.txt; then echo "Release APK must not be debuggable" >&2; exit 1; fi
           grep -F "package: name='io.pingbox.app' versionCode='${PINGBOX_VERSION_CODE}' versionName='${PINGBOX_VERSION_NAME}'" apk-package-report.txt

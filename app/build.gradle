@@ -15,8 +15,9 @@ android {
     signingConfigs {
         release {
             // Release signing material is injected only by the protected CI environment.
-            // Never fall back to the publicly exposed historical debug keystore.
+            // CI converts the source PKCS12 file to JKS without changing its key pair.
             storeFile file(System.getenv('PINGBOX_RELEASE_KEYSTORE_PATH') ?: 'missing-release-keystore')
+            storeType 'JKS'
             storePassword System.getenv('PINGBOX_RELEASE_STORE_PASSWORD') ?: ''
             keyAlias System.getenv('PINGBOX_RELEASE_KEY_ALIAS') ?: ''
             keyPassword System.getenv('PINGBOX_RELEASE_KEY_PASSWORD') ?: ''
