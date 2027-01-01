@@ -42,6 +42,7 @@ using (
 -- service role. They never grant blanket direct REST or Storage object access.
 drop policy if exists "Owners and shared viewers read PingBox media" on storage.objects;
 drop policy if exists "Authorized users read shared PingBox media" on storage.objects;
+drop policy if exists "Authorized users read PingBox media objects" on storage.objects;
 create policy "Owners private recipients and group members read PingBox media"
 on storage.objects for select to authenticated
 using (
