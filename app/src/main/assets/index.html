@@ -1559,9 +1559,21 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  window.pbSubmitSupportReport=async payload=>{
   const s=await getSession();
   const body={user_id:s.user.id,category:payload.category,title:payload.title,description:payload.description,steps_to_reproduce:payload.steps||null,app_version:'Android app',platform:navigator.platform||'unknown',device_info:String(navigator.userAgent||'').slice(0,500),app_screen:document.getElementById('heading')?.textContent||'Unknown',diagnostics:diagnostics.slice(-10)};
-  const res=await fetch(URL+'/rest/v1/support_reports',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)});
-  if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.message||data.details||'Your report could not be sent. Please try again.')}
+  const res=await fetch(URL+'/rest/v1/support_reports',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
+  if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.message||data.details||'Your report could not be saved. Please try again.')}
+  const saved=await res.json().catch(()=>[]);
+  const reportId=Array.isArray(saved)?saved[0]?.id:null;
   diagnostics.length=0;
+  let emailSent=false;
+  if(reportId){
+   try{
+    const notice=await fetch(URL+'/functions/v1/pingbox-support-report-email',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({report_id:reportId})});
+    const result=await notice.json().catch(()=>({}));
+    emailSent=notice.ok&&result.email_sent===true;
+    if(!emailSent)console.warn('PingBox report saved; email notification is not available:',result.error||notice.status);
+   }catch(error){console.warn('PingBox report saved; email notification request failed:',error)}
+  }
+  return {saved:true,emailSent};
  };
  const form=$('supportReportForm');
  if(form)form.addEventListener('submit',async e=>{
@@ -1569,8 +1581,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const category=$('supportCategory').value,title=$('supportTitle').value.trim(),description=$('supportDescription').value.trim(),steps=$('supportSteps').value.trim();
   if(title.length<4||description.length<10){status('Add a short title and at least 10 characters describing the issue.','error');return}
   const button=$('supportSubmit');button.disabled=true;button.textContent='Sending securely…';status('Sending your report securely…');
-  try{await window.pbSubmitSupportReport({category,title,description,steps});form.reset();status('Report sent. Thank you for helping us improve PingBox.','success');toast('Your report was sent successfully.');await loadHistory()}
-  catch(err){status(err.message||'Could not send your report. Please retry.','error')}
+  try{const result=await window.pbSubmitSupportReport({category,title,description,steps});form.reset();if(result?.emailSent){status('Report saved and email notification sent to PingBox support. Thank you.','success');toast('Report emailed to PingBox support.')}else{status('Report saved securely. Email alerts are not configured yet, but your report is available in the private support inbox.','success');toast('Your report was saved securely.')}await loadHistory()}
+  catch(err){status(err.message||'Could not save your report. Please retry.','error')}
   finally{button.disabled=false;button.innerHTML='Send report <span aria-hidden="true">→</span>'}
  });
  $('refreshSupportReports')?.addEventListener('click',loadHistory);
