@@ -329,7 +329,12 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
  <nav class="mobile-nav" aria-label="Main navigation"><button type="button" class="active" data-view="storage" aria-current="page" aria-label="Home"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg></span>Home</button><button type="button" data-vault-filter="photos" aria-label="Photos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="15" height="16" rx="2.5"/><path d="M7 4V3h13a1 1 0 0 1 1 1v13h-3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m18 15-4-4-7 8"/></svg></span>Photos</button><button type="button" data-vault-filter="videos" aria-label="Videos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/><path d="M7 2 5 5m8-3-2 3m8-3-2 3"/></svg></span>Videos</button><button type="button" data-view="groups" aria-label="Groups"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.2a4.5 4.5 0 0 1 3.5 4.3V20"/></svg></span>Groups</button><button type="button" data-view="chat" aria-label="Messages"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.3-4.3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01" stroke-width="2.8"/></svg></span>Messages</button></nav>
 </div>
 <div id="sessionBoot" role="status" aria-live="polite"><div class="boot-card"><div class="boot-mark">P</div><div class="brand-name">pingbox</div><p id="sessionBootMessage">Restoring your secure session…</p><div class="boot-spinner" aria-hidden="true"></div></div></div>
-<div id="toast" class="toast hidden"></div><div id="sharedVaultPublic" class="share-public"><div class="share-public-inner"><div class="eyebrow">PINGBOX · SHARED VAULT</div><div class="welcome" style="margin-top:18px"><div><h1>Shared with you.</h1><p>These are the files the owner chose to share.</p></div></div><div id="sharedVaultPublicItems" class="share-public-grid"></div><div id="sharedVaultPublicMessage" class="share-public-empty hidden"></div><p class="muted" style="font-size:11px;margin-top:24px">Private cloud storage · PingBox</p></div></div>
+<div id="toast" class="toast hidden"></div>
+<div id="uploadProgress" class="upload-progress hidden" role="status" aria-live="polite" aria-atomic="true" data-phase="uploading">
+ <div class="upload-progress-head"><span id="uploadProgressTitle" class="upload-progress-title">Preparing your uploads…</span><strong id="uploadProgressPercent" class="upload-progress-percent">0%</strong></div>
+ <div id="uploadProgressTrack" class="upload-progress-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="uploadProgressBar" class="upload-progress-fill"></span></div>
+ <div id="uploadProgressDetail" class="upload-progress-detail">Getting your files ready…</div>
+</div><div id="sharedVaultPublic" class="share-public"><div class="share-public-inner"><div class="eyebrow">PINGBOX · SHARED VAULT</div><div class="welcome" style="margin-top:18px"><div><h1>Shared with you.</h1><p>These are the files the owner chose to share.</p></div></div><div id="sharedVaultPublicItems" class="share-public-grid"></div><div id="sharedVaultPublicMessage" class="share-public-empty hidden"></div><p class="muted" style="font-size:11px;margin-top:24px">Private cloud storage · PingBox</p></div></div>
 <div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="shareChatMedia" class="media-action">↗ SHARE TO CHAT</button><button id="shareGroupMedia" class="media-action primary">◉ SHARE TO GROUP</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
@@ -354,6 +359,31 @@ $('forgot').onclick=()=>toast('Enter your email to receive a password reset code
 $('logout').onclick=async()=>{if(window.pbLogoutCloud)await window.pbLogoutCloud();else{user=null;localStorage.removeItem('pb_user');localStorage.removeItem('pb_cloud_session')}$('app').classList.add('hidden');$('auth').classList.remove('hidden');authTab(false)};
 function setNavigationOpen(open){const sidebar=$('sidebar'),overlay=$('overlay'),menu=$('menu');if(!sidebar||!overlay||!menu)return;const active=Boolean(open);sidebar.classList.toggle('open',active);overlay.classList.toggle('show',active);menu.setAttribute('aria-expanded',String(active));menu.setAttribute('aria-label',active?'Close navigation':'Open navigation');menu.title=active?'Close menu':'Open menu';} $('menu').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setNavigationOpen(!$('sidebar')?.classList.contains('open'));});$('overlay').addEventListener('click',closeNavigation);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation()});
 $('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
+function pbFormatUploadBytes(bytes){
+ const value=Math.max(0,Number(bytes)||0);
+ if(value<1024)return value+' B';
+ const units=['KB','MB','GB'];let size=value/1024,index=0;
+ while(size>=1024&&index<units.length-1){size/=1024;index++}
+ return size.toFixed(size>=100?0:1)+' '+units[index];
+}
+let pbLastUploadPercent=0;
+function pbRenderUploadProgress(state){
+ const panel=$('uploadProgress');if(!panel)return;
+ const percent=Math.max(0,Math.min(100,Math.round(Number(state?.percent)||0)));
+ pbLastUploadPercent=percent;
+ panel.dataset.phase=state?.phase||'uploading';
+ panel.classList.remove('hidden');
+ $('uploadProgressTitle').textContent=state?.title||'Uploading your media…';
+ $('uploadProgressPercent').textContent=percent+'%';
+ $('uploadProgressDetail').textContent=state?.detail||'Keep PingBox open while your files upload.';
+ $('uploadProgressBar').style.width=percent+'%';
+ $('uploadProgressTrack').setAttribute('aria-valuenow',String(percent));
+}
+function pbHideUploadProgress(){
+ const panel=$('uploadProgress');if(panel)panel.classList.add('hidden');
+ pbLastUploadPercent=0;
+}
+$('uploadBtn').onclick=$('uploadBtn2').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=async()=>{
  const picker=$('fileInput'),selected=Array.from(picker.files||[]);
  if(!selected.length)return;
@@ -361,10 +391,23 @@ $('fileInput').onchange=async()=>{
  if(!window.pbUploadCloudFiles){toast('Cloud upload is not ready. Please reopen PingBox.');return}
  const buttons=[$('uploadBtn'),$('uploadBtn2')].filter(Boolean);
  buttons.forEach(b=>{b.disabled=true;b.dataset.previousLabel=b.textContent;b.textContent='Uploading…'});
- try{const uploaded=await window.pbUploadCloudFiles(selected);toast(uploaded.length+' file'+(uploaded.length===1?'':'s')+' uploaded to your private vault.')}
- catch(err){toast(err.message||'Upload failed. Your files were not added to another account.')}
- finally{buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.previousLabel||'＋ Add media';delete b.dataset.previousLabel})}
+ pbRenderUploadProgress({phase:'preparing',percent:0,title:'Preparing your uploads',detail:selected.length+' file'+(selected.length===1?'':'s')+' selected'});
+ try{
+  const uploaded=await window.pbUploadCloudFiles(selected,pbRenderUploadProgress);
+  pbRenderUploadProgress({phase:'complete',percent:100,title:'Upload complete',detail:uploaded.length+' file'+(uploaded.length===1?'':'s')+' saved to your private vault.'});
+  toast(uploaded.length+' file'+(uploaded.length===1?'':'s')+' uploaded to your private vault.');
+  await new Promise(resolve=>setTimeout(resolve,900));
+ }catch(err){
+  const message=err?.message||'Upload failed. Your files were not added to another account.';
+  pbRenderUploadProgress({phase:'error',percent:pbLastUploadPercent,title:'Upload failed',detail:message});
+  toast(message);
+  await new Promise(resolve=>setTimeout(resolve,1800));
+ }finally{
+  pbHideUploadProgress();
+  buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.previousLabel||'＋ Add media';delete b.dataset.previousLabel});
+ }
 };
+
 function mediaState(){try{return JSON.parse(localStorage.getItem('pb_media_state')||'{}')}catch(e){return {}}}
 function updateMediaState(s){localStorage.setItem('pb_media_state',JSON.stringify(s))}
 let vaultFilter='all';
@@ -564,35 +607,141 @@ localStorage.removeItem('pb_user');
    if(cloudSession?.user?.id!==ownerId)return;
    files=cloud;renderMedia();
  }
- async function uploadCloudFiles(fileList){
+ async function uploadCloudFiles(fileList,onProgress){
    if(!cloudSession?.user?.id)throw new Error('Sign in before uploading to your private vault.');
    await window.pbEnsureCloudSession();
    const ownerId=cloudSession?.user?.id;
    if(!ownerId||!cloudSession?.access_token)throw new Error('Your cloud session is unavailable. Please sign in again.');
-   const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','audio/mpeg','audio/mp4','audio/wav']);
+
+   const allowed=new Set([
+     'image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','image/avif','image/bmp',
+     'video/mp4','video/webm','video/quicktime','video/3gpp','video/3gpp2','video/x-m4v','video/x-matroska','video/mpeg','video/x-msvideo',
+     'audio/mpeg','audio/mp4','audio/wav'
+   ]);
+   const extensionTypes={
+     jpg:'image/jpeg',jpeg:'image/jpeg',jpe:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',
+     heic:'image/heic',heif:'image/heif',avif:'image/avif',bmp:'image/bmp',
+     mp4:'video/mp4',m4v:'video/x-m4v',mov:'video/quicktime',webm:'video/webm',
+     '3gp':'video/3gpp','3g2':'video/3gpp2',mkv:'video/x-matroska',mpeg:'video/mpeg',mpg:'video/mpeg',avi:'video/x-msvideo',
+     mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav'
+   };
+   const aliases={'image/jpg':'image/jpeg','image/pjpeg':'image/jpeg','video/x-quicktime':'video/quicktime'};
    const maxBytes=4294967296;
+   const selected=Array.from(fileList||[]);
+   if(!selected.length)return [];
+   const prepared=selected.map(file=>{
+     const name=String(file?.name||'upload');
+     const declared=String(file?.type||'').toLowerCase().split(';')[0].trim();
+     const extension=(name.split('.').pop()||'').toLowerCase();
+     const normalized=aliases[declared]||declared;
+     const contentType=allowed.has(normalized)?normalized:(extensionTypes[extension]||'');
+     if(!contentType||!allowed.has(contentType)){
+       throw new Error('Unsupported media type for '+name+'. Choose a supported photo, video, or audio file.');
+     }
+     if(!file.size||file.size>maxBytes){
+       throw new Error(name+' is empty or exceeds the 4 GB per-file limit.');
+     }
+     return {file,contentType,name};
+   });
+   const totalBytes=prepared.reduce((sum,item)=>sum+item.file.size,0);
+   let completedBytes=0;
    const results=[];
-   for(const file of Array.from(fileList||[])){
-     if(!allowed.has(file.type))throw new Error('Unsupported file type: '+(file.name||'selected file'));
-     if(!file.size||file.size>maxBytes)throw new Error((file.name||'File')+' is empty or exceeds the 4 GB per-user storage limit.');
-     const safeName=String(file.name||'upload').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(-120)||'upload';
+   const report=state=>{if(typeof onProgress==='function'){try{onProgress(state)}catch(error){console.warn('PingBox upload progress UI update failed:',error)}}};
+   const safeBytes=bytes=>{
+     const value=Math.max(0,Number(bytes)||0);
+     if(value<1024)return value+' B';
+     const units=['KB','MB','GB'];let size=value/1024,index=0;
+     while(size>=1024&&index<units.length-1){size/=1024;index++}
+     return size.toFixed(size>=100?0:1)+' '+units[index];
+   };
+   const sendUpload=(file,encodedPath,contentType,token,onBytes)=>new Promise((resolve,reject)=>{
+     const xhr=new XMLHttpRequest();
+     xhr.open('POST',PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,true);
+     xhr.setRequestHeader('apikey',PB_KEY);
+     xhr.setRequestHeader('Authorization','Bearer '+token);
+     xhr.setRequestHeader('Content-Type',contentType);
+     xhr.setRequestHeader('x-upsert','false');
+     xhr.upload.addEventListener('progress',event=>{
+       const loaded=Math.min(file.size,Math.max(0,Number(event.loaded)||0));
+       onBytes(loaded);
+     });
+     xhr.onload=()=>{
+       if(xhr.status>=200&&xhr.status<300){resolve(xhr);return}
+       const raw=xhr.responseText||'';
+       let detail=raw;
+       try{const parsed=JSON.parse(raw);detail=parsed.message||parsed.error_description||parsed.error||parsed.msg||raw}catch(_){}
+       const error=new Error('Upload failed for '+file.name+': '+(detail||('HTTP '+xhr.status)));
+       error.status=xhr.status;
+       reject(error);
+     };
+     xhr.onerror=()=>{const error=new Error('Network error while uploading '+file.name+'. Check your connection and retry.');error.status=xhr.status;reject(error)};
+     xhr.onabort=()=>{const error=new Error('Upload was cancelled for '+file.name+'.');error.status=xhr.status;reject(error)};
+     xhr.ontimeout=()=>{const error=new Error('Upload timed out for '+file.name+'. Check your connection and retry.');error.status=xhr.status;reject(error)};
+     try{xhr.send(file)}catch(error){reject(error)}
+   });
+
+   for(let index=0;index<prepared.length;index++){
+     const {file,contentType,name}=prepared[index];
+     if(cloudSession?.user?.id!==ownerId)throw new Error('Account changed during upload. Remaining files were stopped.');
+     await window.pbEnsureCloudSession();
+     if(cloudSession?.user?.id!==ownerId||!cloudSession?.access_token)throw new Error('Your account session changed during upload. Sign in again before retrying.');
+     const safeName=String(name).normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(-120)||'upload';
      const randomId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
      const objectPath=ownerId+'/'+randomId+'-'+safeName;
      const encodedPath=objectPath.split('/').map(encodeURIComponent).join('/');
-     const uploadResponse=await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,{method:'POST',headers:{apikey:PB_KEY,Authorization:'Bearer '+cloudSession.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file});
-     if(!uploadResponse.ok){const raw=await uploadResponse.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.message||parsed.error||parsed.msg||raw}catch(_){}throw new Error('Upload failed for '+file.name+': '+(detail||uploadResponse.status));}
+     const overallFor=loaded=>Math.min(99,Math.floor(((completedBytes+Math.min(file.size,Math.max(0,Number(loaded)||0)))/Math.max(totalBytes,1))*100));
+     const notifyBytes=loaded=>{
+       report({
+         phase:'uploading',percent:overallFor(loaded),
+         title:prepared.length>1?'Uploading '+(index+1)+' of '+prepared.length:'Uploading your media',
+         detail:name+' · '+safeBytes(loaded)+' / '+safeBytes(file.size)
+       });
+     };
      try{
-       await api('/rest/v1/media_items',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner_id:ownerId,object_path:objectPath,file_name:file.name,content_type:file.type,byte_size:file.size})});
-       results.push(file.name);
-     }catch(err){
-       try{await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,{method:'DELETE',headers:{apikey:PB_KEY,Authorization:'Bearer '+cloudSession.access_token}})}catch(_){}
-       throw new Error('File uploaded but its private-vault record failed for '+file.name+': '+err.message);
+       await sendUpload(file,encodedPath,contentType,cloudSession.access_token,notifyBytes);
+     }catch(error){
+       if(error?.status===401&&cloudSession?.refresh_token){
+         await window.pbEnsureCloudSession(true);
+         if(cloudSession?.user?.id!==ownerId||!cloudSession?.access_token)throw new Error('Your session expired and the account changed. Sign in again before retrying.');
+         await sendUpload(file,encodedPath,contentType,cloudSession.access_token,notifyBytes);
+       }else{
+         throw error;
+       }
      }
+     report({
+       phase:'saving',percent:overallFor(file.size),
+       title:'Saving to your private vault',
+       detail:name+' · Upload transferred; saving your secure vault record…'
+     });
+     try{
+       await api('/rest/v1/media_items',{
+         method:'POST',
+         headers:{Prefer:'return=minimal'},
+         body:JSON.stringify({owner_id:ownerId,object_path:objectPath,file_name:name,content_type:contentType,byte_size:file.size})
+       });
+       results.push(name);
+     }catch(error){
+       try{
+         await fetch(PB_URL+'/storage/v1/object/'+BUCKET+'/'+encodedPath,{
+           method:'DELETE',
+           headers:{apikey:PB_KEY,Authorization:'Bearer '+cloudSession.access_token}
+         });
+       }catch(cleanupError){console.warn('PingBox could not clean up an unregistered upload:',cleanupError)}
+       throw new Error('The file uploaded, but its private-vault record failed for '+name+': '+error.message);
+     }
+     completedBytes+=file.size;
      if(cloudSession?.user?.id!==ownerId)throw new Error('Account changed during upload. Remaining files were stopped.');
    }
-   await syncCloudMedia();
+   report({phase:'refreshing',percent:99,title:'Refreshing your vault',detail:'Your files are saved. Updating your media list…'});
+   try{
+     await syncCloudMedia();
+   }catch(error){
+     throw new Error('Your files were uploaded, but the vault could not refresh. Reopen or refresh PingBox to see them. '+(error?.message||''));
+   }
+   report({phase:'complete',percent:100,title:'Upload complete',detail:results.length+' file'+(results.length===1?'':'s')+' saved to your private vault.'});
    return results;
  }
+
  window.pbUploadCloudFiles=uploadCloudFiles;
  async function deleteOwnedCloudMedia(mediaId){
    const ownerId=cloudSession?.user?.id;
@@ -874,6 +1023,21 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
 <style>
 .group-cloud-workspace{margin-top:18px;padding:18px;display:none}.group-cloud-workspace.open{display:block}.group-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-cloud-head h3{margin:0;font-size:16px}.group-cloud-members{font-size:11px;color:var(--muted);margin:8px 0 8px}.group-cloud-live-meta{font-size:10px;color:#a8d94b;margin:0 0 10px}.group-cloud-typing{min-height:17px;font-size:10px;color:var(--muted);margin:0 0 8px}.group-cloud-receipt{display:block;text-align:right;font-size:9px;color:#b9d77a;margin-top:4px}.group-cloud-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#111a14;border:1px solid var(--line);border-radius:13px}.group-cloud-compose{display:flex;gap:8px;margin-top:10px}.group-cloud-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin-top:10px;border-left:3px solid #a8d94b;background:var(--surface);border-radius:8px;font-size:11px}.group-cloud-reply-preview[hidden]{display:none!important}.group-cloud-attach-row{display:flex;gap:8px;margin-top:8px}.group-cloud-attach-row .field{flex:1;min-width:0}.group-chat-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.group-chat-actions button,.group-chat-reactions button{font-size:10px;padding:4px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}.group-chat-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.group-chat-reactions button.mine{border-color:#a8d94b;color:var(--text)}.group-chat-quote{padding:7px 9px;margin:6px 0;border-left:2px solid #a8d94b;background:rgba(168,217,75,.07);border-radius:6px;font-size:10px;color:var(--muted)}.group-chat-attachment{display:block;max-width:220px;max-height:170px;margin-top:8px;border-radius:10px;object-fit:cover}.group-chat-deleted{opacity:.65;font-style:italic}.group-cloud-media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.group-cloud-media .group-media-item img,.group-cloud-media .group-media-item video{height:95px}.group-invites{margin:0 0 16px}.group-invite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:var(--surface)}.group-invite-row b{font-size:12px}.group-invite-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.group-card .group-actions{margin-top:13px}.group-card .group-actions .btn{font-size:10px}@media(max-width:600px){.group-cloud-media{grid-template-columns:repeat(2,minmax(0,1fr))}.group-cloud-compose{flex-wrap:wrap}.group-cloud-compose .field{min-width:100%}}
 .group-manage-panel{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:15px;background:#121b15}.group-manage-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.group-manage-panel .field-label{margin:10px 0}.group-manage-panel textarea{resize:vertical}.group-manage-members{display:grid;gap:8px}.group-manage-member{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.group-manage-member .member-name{flex:1;min-width:0;font-size:11px}.group-manage-member small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.group-manage-member select{width:auto;max-width:105px;padding:8px;font-size:10px}.group-manage-member button{padding:8px 9px;font-size:10px}.group-manage-avatar{width:32px;height:32px;border-radius:11px;object-fit:cover;background:var(--surface2)}@media(max-width:600px){.group-manage-grid{grid-template-columns:1fr}.group-manage-member{flex-wrap:wrap}.group-manage-member select{margin-left:auto}}
+
+/* Real-time private-vault upload progress */
+.upload-progress{position:fixed;z-index:180;left:50%;bottom:112px;transform:translateX(-50%);width:min(520px,calc(100vw - 32px));padding:15px 16px 13px;border:1px solid #537044;border-radius:18px;background:linear-gradient(145deg,#1b2b1e,#101b14);box-shadow:0 18px 55px #000a,inset 0 1px #ffffff0d;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#f4f8ef}
+.upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.upload-progress-title{min-width:0;font-size:12px;font-weight:850;letter-spacing:-.015em;overflow-wrap:anywhere}
+.upload-progress-percent{flex:0 0 auto;font-size:13px;font-weight:900;color:#d2ff78;font-variant-numeric:tabular-nums}
+.upload-progress-track{height:8px;overflow:hidden;border-radius:999px;background:#344536;border:1px solid #52664b}
+.upload-progress-fill{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8edb36,#d8ff78);box-shadow:0 0 15px #baff4b55;transition:width .16s ease}
+.upload-progress-detail{margin-top:8px;color:#aebead;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.upload-progress[data-phase="error"]{border-color:#a65e55}
+.upload-progress[data-phase="error"] .upload-progress-percent{color:#ffaaa0}
+.upload-progress[data-phase="error"] .upload-progress-fill{background:#ff8d87;box-shadow:0 0 15px #ff8d8755}
+@media(max-width:680px){.upload-progress{bottom:calc(88px + env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:14px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.upload-progress-fill{transition:none}}
+
 </style>
 <div id="groupCloudInvites" class="group-invites"></div>
 <div id="groupCloudWorkspace" class="tile group-cloud-workspace">
