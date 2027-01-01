@@ -68,6 +68,7 @@ public final class UpdateManager {
 
     private volatile boolean checking = false;
     private volatile boolean downloading = false;
+    private volatile boolean installing = false;
     private volatile boolean cancelDownload = false;
     private volatile HttpURLConnection activeDownloadConnection;
     private volatile VerifiedApk verifiedApk;
@@ -106,7 +107,7 @@ public final class UpdateManager {
     }
 
     public void check(boolean userInitiated) {
-        if (checking || downloading || isActivityUnavailable()) return;
+        if (checking || downloading || installing || isActivityUnavailable()) return;
         checking = true;
 
         try {
@@ -315,17 +316,31 @@ public final class UpdateManager {
     }
 
     private void performDownload(ReleaseAsset asset, String versionName, long versionCode) {
-        File partial = new File(activity.getCacheDir(),
+        File updateDirectory = new File(activity.getNoBackupFilesDir(), "updates");
+        File partial = new File(updateDirectory,
                 "pingbox-update-" + versionCode + ".apk.part");
-        File completed = new File(activity.getCacheDir(),
+        File completed = new File(updateDirectory,
                 "pingbox-update-" + versionCode + ".apk");
         File resumeMetadata = getResumeMetadataFile(partial);
+        File verifiedMetadata = getVerifiedMetadataFile(completed);
         HttpURLConnection connection = null;
         boolean preservePartialOnFailure = true;
 
         try {
             if (asset.size <= 0L || asset.size > MAX_APK_BYTES) {
                 throw new IOException("The official APK size is outside the allowed limit");
+            }
+            if (!updateDirectory.isDirectory() && !updateDirectory.mkdirs()) {
+                throw new IOException("Could not prepare private update storage");
+            }
+
+            VerifiedApk stored = restoreVerifiedApk(
+                    completed, verifiedMetadata, asset, versionName, versionCode);
+            if (stored != null) {
+                verifiedApk = stored;
+                preservePartialOnFailure = false;
+                postVerifiedDownloadReady();
+                return;
             }
 
             ResumeState resume = readResumeState(partial, resumeMetadata, asset);
@@ -340,7 +355,8 @@ public final class UpdateManager {
                 preservePartialOnFailure = false;
                 verifyApkFile(partial, versionName, versionCode, asset.sha256);
                 VerifiedApk verified = promoteVerifiedPartial(
-                        partial, completed, resumeMetadata, asset, versionName, versionCode);
+                        partial, completed, resumeMetadata, verifiedMetadata,
+                        asset, versionName, versionCode);
                 verifiedApk = verified;
                 postVerifiedDownloadReady();
                 return;
@@ -507,7 +523,8 @@ public final class UpdateManager {
             preservePartialOnFailure = false;
             verifyApkFile(partial, versionName, versionCode, asset.sha256);
             VerifiedApk verified = promoteVerifiedPartial(
-                    partial, completed, resumeMetadata, asset, versionName, versionCode);
+                    partial, completed, resumeMetadata, verifiedMetadata,
+                    asset, versionName, versionCode);
             verifiedApk = verified;
             postVerifiedDownloadReady();
         } catch (Exception error) {
@@ -550,6 +567,74 @@ public final class UpdateManager {
 
     private static File getResumeMetadataFile(File partial) {
         return new File(partial.getAbsolutePath() + ".meta");
+    }
+
+    private static File getVerifiedMetadataFile(File completed) {
+        return new File(completed.getAbsolutePath() + ".verified");
+    }
+
+    private static VerifiedApk restoreVerifiedApk(
+            File completed, File metadata, ReleaseAsset asset,
+            String versionName, long versionCode) {
+        if (!completed.isFile() || completed.length() != asset.size
+                || !metadata.isFile() || metadata.length() <= 0L || metadata.length() > 4096L) {
+            return null;
+        }
+
+        Properties properties = new Properties();
+        try (InputStream input = new FileInputStream(metadata)) {
+            properties.load(input);
+            if (!asset.url.equals(properties.getProperty("url", ""))
+                    || !asset.sha256.equals(properties.getProperty("sha256", ""))
+                    || !Long.toString(asset.size).equals(properties.getProperty("size", ""))
+                    || !versionName.equals(properties.getProperty("versionName", ""))
+                    || !Long.toString(versionCode).equals(properties.getProperty("versionCode", ""))) {
+                discardVerifiedApk(completed, metadata);
+                return null;
+            }
+
+            verifyApkFile(completed, versionName, versionCode, asset.sha256);
+            return new VerifiedApk(completed, asset.sha256, asset.size, versionName, versionCode);
+        } catch (Exception error) {
+            Log.w(TAG, "Previously verified update did not pass recovery checks", error);
+            discardVerifiedApk(completed, metadata);
+            return null;
+        }
+    }
+
+    private static void discardVerifiedApk(File completed, File metadata) {
+        if (completed.exists()) completed.delete();
+        if (metadata.exists()) metadata.delete();
+        File temporary = new File(metadata.getAbsolutePath() + ".tmp");
+        if (temporary.exists()) temporary.delete();
+    }
+
+    private static void saveVerifiedState(
+            File metadata, ReleaseAsset asset, String versionName, long versionCode)
+            throws IOException {
+        Properties properties = new Properties();
+        properties.setProperty("url", asset.url);
+        properties.setProperty("sha256", asset.sha256);
+        properties.setProperty("size", Long.toString(asset.size));
+        properties.setProperty("versionName", versionName);
+        properties.setProperty("versionCode", Long.toString(versionCode));
+
+        File temporary = new File(metadata.getAbsolutePath() + ".tmp");
+        if (temporary.exists() && !temporary.delete()) {
+            throw new IOException("Could not prepare verified update recovery metadata");
+        }
+        try (FileOutputStream output = new FileOutputStream(temporary)) {
+            properties.store(output, "PingBox verified update state");
+            output.getFD().sync();
+        }
+        if (metadata.exists() && !metadata.delete()) {
+            temporary.delete();
+            throw new IOException("Could not replace verified update recovery metadata");
+        }
+        if (!temporary.renameTo(metadata)) {
+            temporary.delete();
+            throw new IOException("Could not save verified update recovery metadata");
+        }
     }
 
     private static ResumeState readResumeState(
@@ -642,15 +727,22 @@ public final class UpdateManager {
     }
 
     private static VerifiedApk promoteVerifiedPartial(
-            File partial, File completed, File metadata, ReleaseAsset asset,
-            String versionName, long versionCode) throws IOException {
+            File partial, File completed, File resumeMetadata, File verifiedMetadata,
+            ReleaseAsset asset, String versionName, long versionCode) throws IOException {
         if (completed.exists() && !completed.delete()) {
-            throw new IOException("Could not replace an older cached update");
+            throw new IOException("Could not replace an older verified update");
         }
         if (!partial.renameTo(completed)) {
             throw new IOException("Could not finalize the verified update file");
         }
-        metadata.delete();
+        try {
+            saveVerifiedState(verifiedMetadata, asset, versionName, versionCode);
+        } catch (IOException error) {
+            completed.delete();
+            verifiedMetadata.delete();
+            throw error;
+        }
+        resumeMetadata.delete();
         return new VerifiedApk(completed, asset.sha256, asset.size, versionName, versionCode);
     }
 
@@ -712,14 +804,17 @@ public final class UpdateManager {
 
     private void installVerifiedApk() {
         VerifiedApk verified = verifiedApk;
+        if (installing) return;
         if (verified == null || !verified.file.isFile()) {
             showDownloadError("The verified update file is no longer available. Please check for updates again.");
             return;
         }
 
+        installing = true;
         try {
             worker.execute(() -> createInstallerSession(verified));
         } catch (RuntimeException error) {
+            installing = false;
             Log.w(TAG, "Unable to schedule installer session", error);
             showDownloadError("Android's installer could not be started.");
         }
@@ -763,6 +858,7 @@ public final class UpdateManager {
             }
 
             verified.file.delete();
+            discardVerifiedApk(verified.file, getVerifiedMetadataFile(verified.file));
             verifiedApk = null;
             main.post(() -> {
                 if (isActivityUnavailable()) return;
@@ -780,6 +876,8 @@ public final class UpdateManager {
             main.post(() -> showDownloadError(
                     "Android could not prepare the verified update: "
                             + (error.getMessage() == null ? "installer error" : error.getMessage())));
+        } finally {
+            main.post(() -> installing = false);
         }
     }
 
