@@ -190,7 +190,8 @@ jobs:
         with:
           name: PingBox-release-apk-verified
           path: |
-            dist/*.apk
+            dist/app-release.apk
+            dist/PingBox-*-release.apk
             apk-signing-report.txt
             apk-package-report.txt
             apk-permissions-report.txt
