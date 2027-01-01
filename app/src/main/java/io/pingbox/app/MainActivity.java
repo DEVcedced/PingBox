@@ -18,12 +18,14 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
 import android.util.Log;
 import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.view.ViewGroup;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.MobileAds;
@@ -59,6 +61,13 @@ public class MainActivity extends ComponentActivity {
     private InterstitialAd interstitialAd;
     private boolean adsInitialized = false;
     private long lastInterstitialShownAt = 0L;
+    private boolean interstitialLoadInProgress = false;
+    private boolean pendingInterstitialRequest = false;
+    private long pendingInterstitialRequestedAt = 0L;
+    private int interstitialLoadFailures = 0;
+    private Runnable interstitialRetryRunnable;
+    private static final long INTERSTITIAL_COOLDOWN_MS = 120000L;
+    private static final long PENDING_INTERSTITIAL_MAX_AGE_MS = 30000L;
     private static final String BANNER_AD_UNIT_ID = "ca-app-pub-4497851143738030/9314615053";
     private static final String INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4497851143738030/7363239132";
 
@@ -100,16 +109,13 @@ public class MainActivity extends ComponentActivity {
                     Collections.singleton(APP_ORIGIN),
                     (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
                         if (!isMainFrame || !isTrustedAppOrigin(sourceOrigin)) return;
-                        if ("checkForUpdates".equals(message.getData())) {
-                            runOnUiThread(() -> {
-                                if (updateManager != null) updateManager.check(true);
-                            });
-                        } else if ("showInterstitial".equals(message.getData())) {
-                            runOnUiThread(() -> showCappedInterstitial());
-                        }
+                        runOnUiThread(() -> handleWebBridgeMessage(message.getData()));
                     });
         } else {
-            Log.w("PingBox-WebView", "Origin-scoped WebMessageListener is unavailable; in-app update checks are disabled on this WebView version.");
+            // This WebView is restricted to the bundled appassets document; the fallback
+            // validates the active document URL before accepting any native command.
+            web.addJavascriptInterface(new PingBoxJavascriptBridge(), "PingBoxUpdates");
+            Log.w("PingBox-WebView", "WEB_MESSAGE_LISTENER unavailable; using the restricted local-page bridge fallback.");
         }
 
         web.setWebViewClient(new WebViewClient() {
@@ -225,37 +231,133 @@ public class MainActivity extends ComponentActivity {
     private void initializeAds() {
         if (adsInitialized) return;
         adsInitialized = true;
-        new Thread(() -> MobileAds.initialize(this, status -> runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (bannerAd != null) bannerAd.loadAd(new AdRequest.Builder().build());
-            loadInterstitial();
-        }))).start();
+        try {
+            // Initialize on the UI thread, as required by the Android Mobile Ads SDK.
+            MobileAds.initialize(this, status -> runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Log.i("PingBox-Ads", "Google Mobile Ads SDK initialized");
+                if (bannerAd != null) {
+                    bannerAd.setAdListener(new AdListener() {
+                        @Override public void onAdLoaded() {
+                            Log.i("PingBox-Ads", "Production banner ad loaded");
+                        }
+                        @Override public void onAdFailedToLoad(LoadAdError error) {
+                            Log.w("PingBox-Ads", "Banner ad unavailable: " + error);
+                            mainHandler.postDelayed(() -> {
+                                if (bannerAd != null && !isFinishing() && !isDestroyed()) {
+                                    bannerAd.loadAd(new AdRequest.Builder().build());
+                                }
+                            }, 60000L);
+                        }
+                    });
+                    bannerAd.loadAd(new AdRequest.Builder().build());
+                }
+                loadInterstitial();
+            }));
+        } catch (RuntimeException error) {
+            adsInitialized = false;
+            Log.e("PingBox-Ads", "Mobile Ads SDK initialization failed", error);
+            mainHandler.postDelayed(this::initializeAds, 30000L);
+        }
+    }
+
+    private void handleWebBridgeMessage(String message) {
+        if ("checkForUpdates".equals(message)) {
+            if (updateManager != null) updateManager.check(true);
+        } else if ("showInterstitial".equals(message)) {
+            showCappedInterstitial();
+        }
+    }
+
+    public final class PingBoxJavascriptBridge {
+        @JavascriptInterface
+        public void postMessage(String message) {
+            if (!isTrustedAppDocument(web == null ? null : web.getUrl())) return;
+            mainHandler.post(() -> handleWebBridgeMessage(message));
+        }
     }
 
     private void loadInterstitial() {
-        if (isFinishing() || isDestroyed()) return;
+        if (!adsInitialized || isFinishing() || isDestroyed()
+                || interstitialAd != null || interstitialLoadInProgress) return;
+        if (interstitialRetryRunnable != null) {
+            mainHandler.removeCallbacks(interstitialRetryRunnable);
+            interstitialRetryRunnable = null;
+        }
+        interstitialLoadInProgress = true;
         InterstitialAd.load(this, INTERSTITIAL_AD_UNIT_ID, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override public void onAdLoaded(InterstitialAd ad) {
+                interstitialLoadInProgress = false;
+                interstitialLoadFailures = 0;
                 interstitialAd = ad;
+                Log.i("PingBox-Ads", "Production interstitial ad loaded");
                 ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-                    @Override public void onAdDismissedFullScreenContent() { interstitialAd = null; loadInterstitial(); }
-                    @Override public void onAdFailedToShowFullScreenContent(AdError error) { interstitialAd = null; loadInterstitial(); }
+                    @Override public void onAdShowedFullScreenContent() {
+                        lastInterstitialShownAt = System.currentTimeMillis();
+                        Log.i("PingBox-Ads", "Interstitial ad displayed");
+                    }
+                    @Override public void onAdDismissedFullScreenContent() {
+                        interstitialAd = null;
+                        Log.i("PingBox-Ads", "Interstitial ad dismissed; preloading next ad");
+                        loadInterstitial();
+                    }
+                    @Override public void onAdFailedToShowFullScreenContent(AdError error) {
+                        interstitialAd = null;
+                        Log.w("PingBox-Ads", "Interstitial failed to display: " + error);
+                        loadInterstitial();
+                    }
                 });
+                if (pendingInterstitialRequest) {
+                    boolean recentRequest = System.currentTimeMillis() - pendingInterstitialRequestedAt <= PENDING_INTERSTITIAL_MAX_AGE_MS;
+                    pendingInterstitialRequest = false;
+                    if (recentRequest) mainHandler.postDelayed(() -> showCappedInterstitial(), 250L);
+                }
             }
             @Override public void onAdFailedToLoad(LoadAdError error) {
+                interstitialLoadInProgress = false;
                 interstitialAd = null;
-                Log.w("PingBox-Ads",  "Interstitial ad unavailable: " + error.getCode());
+                Log.w("PingBox-Ads", "Interstitial ad unavailable; code=" + error.getCode()
+                        + ", domain=" + error.getDomain() + ", message=" + error.getMessage());
+                scheduleInterstitialRetry();
             }
         });
     }
 
+    private void scheduleInterstitialRetry() {
+        if (isFinishing() || isDestroyed()) return;
+        interstitialLoadFailures = Math.min(interstitialLoadFailures + 1, 6);
+        long delayMs = Math.min(300000L, 15000L * (1L << Math.min(interstitialLoadFailures - 1, 4)));
+        if (interstitialRetryRunnable != null) mainHandler.removeCallbacks(interstitialRetryRunnable);
+        interstitialRetryRunnable = () -> {
+            interstitialRetryRunnable = null;
+            loadInterstitial();
+        };
+        Log.i("PingBox-Ads", "Retrying interstitial load in " + delayMs + " ms");
+        mainHandler.postDelayed(interstitialRetryRunnable, delayMs);
+    }
+
     private void showCappedInterstitial() {
+        if (isFinishing() || isDestroyed()) return;
         long now = System.currentTimeMillis();
-        if (interstitialAd == null || now - lastInterstitialShownAt < 600000L) return;
-        lastInterstitialShownAt = now;
+        if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) {
+            Log.d("PingBox-Ads", "Interstitial request skipped by frequency cap");
+            return;
+        }
+        if (interstitialAd == null) {
+            pendingInterstitialRequest = true;
+            pendingInterstitialRequestedAt = now;
+            Log.i("PingBox-Ads", "Interstitial requested while preload is unavailable");
+            if (!interstitialLoadInProgress) loadInterstitial();
+            return;
+        }
         InterstitialAd ad = interstitialAd;
         interstitialAd = null;
-        ad.show(this);
+        try {
+            ad.show(this);
+        } catch (RuntimeException error) {
+            Log.e("PingBox-Ads", "Unable to display preloaded interstitial", error);
+            loadInterstitial();
+        }
     }
 
     private boolean handleNavigation(Uri uri) {
@@ -279,6 +381,17 @@ public class MainActivity extends ComponentActivity {
             Log.w("PingBox", "Unable to open external URL: " + safeUrlForLog(uri), error);
         }
         return true;
+    }
+
+    private static boolean isTrustedAppDocument(String rawUrl) {
+        if (rawUrl == null) return false;
+        Uri uri = Uri.parse(rawUrl);
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
+                && (uri.getPort() == -1 || uri.getPort() == 443)
+                && uri.getUserInfo() == null
+                && uri.getPath() != null && uri.getPath().startsWith("/assets/")
+                && uri.getQuery() == null && uri.getFragment() == null;
     }
 
     private static boolean isTrustedAppOrigin(Uri origin) {
@@ -344,8 +457,14 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (interstitialRetryRunnable != null) {
+            mainHandler.removeCallbacks(interstitialRetryRunnable);
+            interstitialRetryRunnable = null;
+        }
         if (bannerAd != null) { bannerAd.destroy(); bannerAd = null; }
         interstitialAd = null;
+        interstitialLoadInProgress = false;
+        pendingInterstitialRequest = false;
         if (web != null) { web.stopLoading(); web.setWebChromeClient(null); web.setWebViewClient(null); web.destroy(); web = null; }
         super.onDestroy();
     }
