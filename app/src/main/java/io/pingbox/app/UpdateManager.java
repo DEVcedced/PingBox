@@ -36,6 +36,7 @@ import java.net.URI;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -289,7 +290,7 @@ public final class UpdateManager {
         downloadDialog = new AlertDialog.Builder(activity)
                 .setTitle("Downloading PingBox update")
                 .setView(layout)
-                .setNegativeButton("Cancel", (dialog, which) -> cancelActiveDownload())
+                .setNegativeButton("Pause", (dialog, which) -> cancelActiveDownload())
                 .create();
         downloadDialog.setCanceledOnTouchOutside(false);
         downloadDialog.setOnCancelListener(dialog -> cancelActiveDownload());
@@ -314,48 +315,158 @@ public final class UpdateManager {
     }
 
     private void performDownload(ReleaseAsset asset, String versionName, long versionCode) {
-        File partial = new File(activity.getCacheDir(), "pingbox-update-" + versionCode + ".apk.part");
-        File completed = new File(activity.getCacheDir(), "pingbox-update-" + versionCode + ".apk");
+        File partial = new File(activity.getCacheDir(),
+                "pingbox-update-" + versionCode + ".apk.part");
+        File completed = new File(activity.getCacheDir(),
+                "pingbox-update-" + versionCode + ".apk");
+        File resumeMetadata = getResumeMetadataFile(partial);
         HttpURLConnection connection = null;
+        boolean preservePartialOnFailure = true;
 
         try {
             if (asset.size <= 0L || asset.size > MAX_APK_BYTES) {
                 throw new IOException("The official APK size is outside the allowed limit");
             }
-            if (partial.exists() && !partial.delete()) {
-                throw new IOException("Could not prepare private update storage");
-            }
-            if (completed.exists() && !completed.delete()) {
-                throw new IOException("Could not replace an older cached update");
+
+            ResumeState resume = readResumeState(partial, resumeMetadata, asset);
+            long offset = resume == null ? 0L : partial.length();
+            if (resume == null) {
+                discardPartial(partial, resumeMetadata);
             }
 
-            URL url = new URL(asset.url);
-            connection = (HttpURLConnection) url.openConnection();
-            activeDownloadConnection = connection;
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("Accept", "application/octet-stream");
-            connection.setRequestProperty("User-Agent", "PingBox-Android-Updater");
-
-            int response = connection.getResponseCode();
-            if (response != HttpURLConnection.HTTP_OK) {
-                throw new IOException("The official download returned HTTP " + response);
-            }
-            if (!isTrustedFinalDownloadUrl(connection.getURL())) {
-                throw new IOException("The official download redirected to an untrusted host");
+            // A previous attempt may have received every byte before the connection
+            // failed. Verify that complete file locally before making another request.
+            if (resume != null && offset == asset.size) {
+                preservePartialOnFailure = false;
+                verifyApkFile(partial, versionName, versionCode, asset.sha256);
+                VerifiedApk verified = promoteVerifiedPartial(
+                        partial, completed, resumeMetadata, asset, versionName, versionCode);
+                verifiedApk = verified;
+                postVerifiedDownloadReady();
+                return;
             }
 
-            long responseLength = connection.getContentLength();
-            if (responseLength > 0L && responseLength != asset.size) {
-                throw new IOException("Downloaded APK length does not match release metadata");
+            if (offset < 0L || offset >= asset.size) {
+                discardPartial(partial, resumeMetadata);
+                resume = null;
+                offset = 0L;
+            }
+
+            boolean append = false;
+            boolean responseReady = false;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                URL url = new URL(asset.url);
+                connection = (HttpURLConnection) url.openConnection();
+                activeDownloadConnection = connection;
+                connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                connection.setReadTimeout(READ_TIMEOUT_MS);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Accept", "application/octet-stream");
+                connection.setRequestProperty("User-Agent", "PingBox-Android-Updater");
+
+                if (offset > 0L && resume != null) {
+                    connection.setRequestProperty("Range", "bytes=" + offset + "-");
+                    connection.setRequestProperty("If-Range", resume.etag);
+                }
+
+                int response = connection.getResponseCode();
+                if (!isTrustedFinalDownloadUrl(connection.getURL())) {
+                    throw new IOException("The official download redirected to an untrusted host");
+                }
+
+                if (offset > 0L && response == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                    connection.disconnect();
+                    activeDownloadConnection = null;
+                    connection = null;
+                    discardPartial(partial, resumeMetadata);
+                    offset = 0L;
+                    resume = null;
+                    if (attempt == 0) continue;
+                    preservePartialOnFailure = false;
+                    throw new IOException("The saved download range was rejected by the release server");
+                }
+
+                if (response == HttpURLConnection.HTTP_PARTIAL && offset > 0L) {
+                    String responseEtag = getStrongEtag(connection);
+                    boolean validRange = isValidContentRange(
+                            connection.getHeaderField("Content-Range"), offset, asset.size);
+                    if (resume == null || !resume.etag.equals(responseEtag) || !validRange) {
+                        connection.disconnect();
+                        activeDownloadConnection = null;
+                        connection = null;
+                        discardPartial(partial, resumeMetadata);
+                        offset = 0L;
+                        resume = null;
+                        if (attempt == 0) continue;
+                        preservePartialOnFailure = false;
+                        throw new IOException("The release server could not validate the saved download range");
+                    }
+                    append = true;
+                } else if (response == HttpURLConnection.HTTP_OK) {
+                    // A server may ignore Range or reject If-Range by returning the
+                    // complete representation. Never append that full response.
+                    if (offset > 0L) {
+                        discardPartial(partial, resumeMetadata);
+                        offset = 0L;
+                        resume = null;
+                    }
+                    append = false;
+                    String etag = getStrongEtag(connection);
+                    if (etag != null) {
+                        saveResumeState(resumeMetadata, asset, etag);
+                    } else {
+                        resumeMetadata.delete();
+                    }
+                } else {
+                    throw new IOException("The official download returned HTTP " + response);
+                }
+
+                long expectedResponseLength = asset.size - offset;
+                long responseLength = connection.getContentLength();
+                if (responseLength > 0L && responseLength != expectedResponseLength) {
+                    preservePartialOnFailure = false;
+                    throw new IOException("The official download length does not match release metadata");
+                }
+                if (append && partial.length() != offset) {
+                    preservePartialOnFailure = false;
+                    throw new IOException("The saved partial APK changed before it could be resumed");
+                }
+
+                responseReady = true;
+                break;
+            }
+
+            if (!responseReady || connection == null) {
+                throw new IOException("The official download could not be started safely");
             }
 
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            long downloaded = 0L;
-            int lastProgress = -1;
+            if (append) {
+                try (InputStream existing = new FileInputStream(partial)) {
+                    byte[] prefixBuffer = new byte[32 * 1024];
+                    int count;
+                    long hashed = 0L;
+                    while ((count = existing.read(prefixBuffer)) != -1) {
+                        hashed += count;
+                        if (hashed > offset) {
+                            preservePartialOnFailure = false;
+                            throw new IOException("The saved partial APK changed while resuming");
+                        }
+                        digest.update(prefixBuffer, 0, count);
+                    }
+                    if (hashed != offset) {
+                        preservePartialOnFailure = false;
+                        throw new IOException("The saved partial APK is incomplete or unavailable");
+                    }
+                }
+            }
+
+            long downloaded = offset;
+            publishDownloadProgress(downloaded, asset.size);
+            long lastSynced = downloaded;
+
             try (InputStream input = connection.getInputStream();
-                 FileOutputStream output = new FileOutputStream(partial)) {
+                 FileOutputStream output = new FileOutputStream(partial, append)) {
                 byte[] buffer = new byte[32 * 1024];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
@@ -364,67 +475,184 @@ public final class UpdateManager {
                     }
                     downloaded += count;
                     if (downloaded > asset.size || downloaded > MAX_APK_BYTES) {
+                        preservePartialOnFailure = false;
                         throw new IOException("The downloaded APK exceeded its declared size");
                     }
                     digest.update(buffer, 0, count);
                     output.write(buffer, 0, count);
 
-                    int progress = (int) Math.min(100L, (downloaded * 100L) / asset.size);
-                    if (progress != lastProgress) {
-                        lastProgress = progress;
-                        publishDownloadProgress(downloaded, asset.size);
+                    // Make progress durable periodically so a process death can
+                    // resume from the last safely flushed prefix.
+                    if (downloaded - lastSynced >= 1024L * 1024L) {
+                        output.getFD().sync();
+                        lastSynced = downloaded;
                     }
+
+                    int progress = (int) Math.min(100L, (downloaded * 100L) / asset.size);
+                    publishDownloadProgress(downloaded, asset.size);
                 }
                 output.getFD().sync();
             }
 
             if (cancelDownload) throw new DownloadCancelledException();
             if (downloaded != asset.size) {
-                throw new IOException("The downloaded APK is incomplete");
+                throw new IOException("The downloaded APK is incomplete; retry to resume it");
             }
 
             String actualDigest = toLowerHex(digest.digest());
             if (!actualDigest.equals(asset.sha256)) {
-                throw new IOException("APK checksum verification failed");
+                preservePartialOnFailure = false;
+                throw new IOException("APK checksum verification failed; the partial download was discarded");
             }
 
+            preservePartialOnFailure = false;
             verifyApkFile(partial, versionName, versionCode, asset.sha256);
-            if (!partial.renameTo(completed)) {
-                throw new IOException("Could not finalize the verified update file");
-            }
-
-            VerifiedApk verified = new VerifiedApk(
-                    completed, asset.sha256, asset.size, versionName, versionCode);
+            VerifiedApk verified = promoteVerifiedPartial(
+                    partial, completed, resumeMetadata, asset, versionName, versionCode);
             verifiedApk = verified;
+            postVerifiedDownloadReady();
+        } catch (Exception error) {
+            if (!preservePartialOnFailure
+                    || readResumeState(partial, resumeMetadata, asset) == null) {
+                discardPartial(partial, resumeMetadata);
+            }
+            Log.w(TAG, "Verified update download failed", error);
+            boolean paused = cancelDownload || error instanceof DownloadCancelledException
+                    || Thread.currentThread().isInterrupted();
             main.post(() -> {
                 downloading = false;
                 dismissDownloadProgress();
                 if (isActivityUnavailable()) return;
-                Toast.makeText(activity, "Update downloaded and verified.", Toast.LENGTH_SHORT).show();
-                promptForInstallPermissionOrInstall();
-            });
-        } catch (DownloadCancelledException error) {
-            partial.delete();
-            main.post(() -> {
-                downloading = false;
-                dismissDownloadProgress();
-                if (!isActivityUnavailable()) {
-                    Toast.makeText(activity, "Update download cancelled.", Toast.LENGTH_SHORT).show();
+                if (paused) {
+                    Toast.makeText(activity,
+                            "Update download paused. Check for updates again to resume.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    showDownloadError(error.getMessage() == null
+                            ? "The update was interrupted. Check for updates again to retry or resume."
+                            : error.getMessage() + "\n\nCheck for updates again to resume, or restart safely if the release changed.");
                 }
-            });
-        } catch (Exception error) {
-            partial.delete();
-            Log.w(TAG, "Verified update download failed", error);
-            main.post(() -> {
-                downloading = false;
-                dismissDownloadProgress();
-                showDownloadError(error.getMessage() == null
-                        ? "The update could not be downloaded or verified." : error.getMessage());
             });
         } finally {
             if (connection != null) connection.disconnect();
             activeDownloadConnection = null;
         }
+    }
+
+    private void postVerifiedDownloadReady() {
+        main.post(() -> {
+            downloading = false;
+            dismissDownloadProgress();
+            if (isActivityUnavailable()) return;
+            Toast.makeText(activity, "Update downloaded and verified.", Toast.LENGTH_SHORT).show();
+            promptForInstallPermissionOrInstall();
+        });
+    }
+
+    private static File getResumeMetadataFile(File partial) {
+        return new File(partial.getAbsolutePath() + ".meta");
+    }
+
+    private static ResumeState readResumeState(
+            File partial, File metadata, ReleaseAsset asset) {
+        if (!partial.isFile() || partial.length() <= 0L || partial.length() > asset.size
+                || !metadata.isFile() || metadata.length() <= 0L || metadata.length() > 4096L) {
+            return null;
+        }
+
+        Properties properties = new Properties();
+        try (InputStream input = new FileInputStream(metadata)) {
+            properties.load(input);
+            String savedUrl = properties.getProperty("url", "");
+            String savedDigest = properties.getProperty("sha256", "");
+            String savedSize = properties.getProperty("size", "");
+            String etag = properties.getProperty("etag", "");
+            if (!asset.url.equals(savedUrl)
+                    || !asset.sha256.equals(savedDigest)
+                    || !Long.toString(asset.size).equals(savedSize)
+                    || !isStrongEtag(etag)) {
+                return null;
+            }
+            return new ResumeState(etag);
+        } catch (Exception error) {
+            return null;
+        }
+    }
+
+    private static void saveResumeState(
+            File metadata, ReleaseAsset asset, String etag) throws IOException {
+        if (!isStrongEtag(etag)) {
+            metadata.delete();
+            return;
+        }
+
+        Properties properties = new Properties();
+        properties.setProperty("url", asset.url);
+        properties.setProperty("sha256", asset.sha256);
+        properties.setProperty("size", Long.toString(asset.size));
+        properties.setProperty("etag", etag);
+
+        File temporary = new File(metadata.getAbsolutePath() + ".tmp");
+        if (temporary.exists() && !temporary.delete()) {
+            throw new IOException("Could not prepare secure download recovery metadata");
+        }
+        try (FileOutputStream output = new FileOutputStream(temporary)) {
+            properties.store(output, "PingBox verified update resume state");
+            output.getFD().sync();
+        }
+        if (metadata.exists() && !metadata.delete()) {
+            temporary.delete();
+            throw new IOException("Could not replace secure download recovery metadata");
+        }
+        if (!temporary.renameTo(metadata)) {
+            temporary.delete();
+            throw new IOException("Could not save secure download recovery metadata");
+        }
+    }
+
+    private static boolean isStrongEtag(String etag) {
+        return etag != null && etag.matches("\"[^\"\\r\\n]{1,510}\"");
+    }
+
+    private static String getStrongEtag(HttpURLConnection connection) {
+        String etag = connection.getHeaderField("ETag");
+        return isStrongEtag(etag) ? etag : null;
+    }
+
+    private static boolean isValidContentRange(String value, long expectedStart, long expectedTotal) {
+        if (value == null || !value.matches("bytes [0-9]+-[0-9]+/[0-9]+")) return false;
+        try {
+            int space = value.indexOf(' ');
+            int dash = value.indexOf('-', space + 1);
+            int slash = value.indexOf('/', dash + 1);
+            long start = Long.parseLong(value.substring(space + 1, dash));
+            long end = Long.parseLong(value.substring(dash + 1, slash));
+            long total = Long.parseLong(value.substring(slash + 1));
+            return start == expectedStart && end == expectedTotal - 1L
+                    && total == expectedTotal && end >= start;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private static void discardPartial(File partial, File metadata) {
+        if (partial.exists()) partial.delete();
+        if (metadata.exists()) metadata.delete();
+        File temporary = new File(metadata.getAbsolutePath() + ".tmp");
+        if (temporary.exists()) temporary.delete();
+    }
+
+    private static VerifiedApk promoteVerifiedPartial(
+            File partial, File completed, File metadata, ReleaseAsset asset,
+            String versionName, long versionCode) throws IOException {
+        if (completed.exists() && !completed.delete()) {
+            throw new IOException("Could not replace an older cached update");
+        }
+        if (!partial.renameTo(completed)) {
+            throw new IOException("Could not finalize the verified update file");
+        }
+        metadata.delete();
+        return new VerifiedApk(completed, asset.sha256, asset.size, versionName, versionCode);
     }
 
     private void dismissDownloadProgress() {
@@ -729,6 +957,14 @@ public final class UpdateManager {
             this.size = size;
             this.versionName = versionName;
             this.versionCode = versionCode;
+        }
+    }
+
+    private static final class ResumeState {
+        final String etag;
+
+        ResumeState(String etag) {
+            this.etag = etag;
         }
     }
 
