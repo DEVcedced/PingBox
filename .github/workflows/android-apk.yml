@@ -141,7 +141,9 @@ jobs:
             echo "Release APK is missing its required INTERNET permission." >&2
             exit 1
           }
-          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\([^']*\)'.*/\1/p" apk-permissions-report.txt | grep -v -Fx 'android.permission.INTERNET' || true)"
+          # AndroidX declares this app-scoped protection permission for non-exported dynamic receivers.
+          # It is not a device permission; allow only this exact package-scoped declaration.
+          UNEXPECTED_PERMISSIONS="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" apk-permissions-report.txt | grep -v -Fx -e 'android.permission.INTERNET' -e 'io.pingbox.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)"
           if test -n "$UNEXPECTED_PERMISSIONS"; then
             echo "Unexpected Android permissions found in release APK:" >&2
             printf '%s\\n' "$UNEXPECTED_PERMISSIONS" >&2
@@ -188,6 +190,7 @@ jobs:
             dist/*.apk
             apk-signing-report.txt
             apk-package-report.txt
+            apk-permissions-report.txt
             apk-alignment-report.txt
             debug-apk-signing-report.txt
             debug-apk-package-report.txt
