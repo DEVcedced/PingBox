@@ -267,6 +267,7 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (updateManager != null) updateManager.onResume();
         if (pageReady && startupUpdateCheckStarted && updateManager != null) updateManager.check(false);
     }
     @Override protected void onDestroy() {
