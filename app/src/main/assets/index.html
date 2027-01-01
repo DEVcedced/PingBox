@@ -1455,8 +1455,13 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const waitForSession=()=>{try{session=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){session=null}if(current()){refreshGroups().catch(notify)}};
  const oldShow=showView;
  showView=function(v){
+  if(v!=='groups'){
+   // Hide the group workspace synchronously before switching sections.
+   $('groupCloudWorkspace').classList.remove('open');
+   active=null;replyingTo=null;clearGroupReply();
+   closeRealtime().catch(notify);
+  }
   const changed=oldShow(v);
-  if(changed&&v!=='groups')closeGroupWorkspace().catch(notify);
   if(changed&&v==='groups')waitForSession();
   return changed;
  };
