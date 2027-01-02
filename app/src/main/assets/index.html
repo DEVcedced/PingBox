@@ -1729,7 +1729,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.onicegatheringstatechange=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
   let busy=false,failures=0,timerId=null;
@@ -1853,7 +1853,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   state.turnReady=true;
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
   const pc=new RTCPeerConnection({iceServers});state.pc=pc;
-  let peerReady=false,offerSent=false,answerReceived=false,offerAttempts=0,channelSubscribed=false;
+  let peerReady=false,answerReceived=false,answerSent=false,offerAttempts=0,channelSubscribed=false;
+  let offerBusy=false,incomingOfferBusy=false,flushingLocalIce=false;
+  const isOfferer=String(myId)<String(partner);
   const pendingLocalIce=[],pendingRemoteIce=[];
   const sendSignal=async(payload)=>{
    if(!channelSubscribed){if(payload.type==='ice')pendingLocalIce.push(payload);return false}
@@ -1861,26 +1863,74 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(result?.status&&result.status!=='ok')throw new Error('Video signaling delivery was not acknowledged.');
    return true;
   };
-  const flushLocalIce=async()=>{while(channelSubscribed&&pendingLocalIce.length){const candidate=pendingLocalIce[0];try{await sendSignal(candidate);pendingLocalIce.shift()}catch(error){console.warn('Local ICE delivery will retry',error);break}}};
-  const flushRemoteIce=async()=>{while(pendingRemoteIce.length&&pc.remoteDescription){const candidate=pendingRemoteIce.shift();try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}}};
+  const ensureLocalIceRetry=()=>{
+   if(state.iceRetryTimer||!state.active||state.pc!==pc)return;
+   if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length)return;
+   state.iceRetryTimer=setInterval(()=>{
+    if(state.pc!==pc||!state.active){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null;return}
+    if(pendingLocalIce.length)flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+    if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   },1500);
+  };
+  const flushLocalIce=async()=>{
+   if(flushingLocalIce||!channelSubscribed||!pendingLocalIce.length)return;
+   flushingLocalIce=true;
+   try{
+    while(channelSubscribed&&pendingLocalIce.length&&state.pc===pc&&state.active){
+     const candidate=pendingLocalIce[0];
+     try{await sendSignal(candidate);if(pendingLocalIce[0]===candidate)pendingLocalIce.shift()}
+     catch(error){console.warn('Local ICE delivery will retry',error);ensureLocalIceRetry();break}
+    }
+   }finally{
+    flushingLocalIce=false;
+    if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length&&state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   }
+  };
+  const flushRemoteIce=async()=>{
+   while(pendingRemoteIce.length&&pc.remoteDescription&&state.pc===pc){
+    const candidate=pendingRemoteIce.shift();
+    try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}
+   }
+  };
   const sendOffer=async()=>{
-   if(answerReceived||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed||offerAttempts>=4)return;
-   if(pc.signalingState!=='have-local-offer'){const offer=await pc.createOffer();await pc.setLocalDescription(offer)}
-   offerAttempts++;
-   await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
-   offerSent=true;
+   if(offerBusy||answerReceived||!peerReady||!isOfferer||state.pc!==pc||!state.active||state.runId!==runId||!channelSubscribed||offerAttempts>=4)return;
+   offerBusy=true;
+   try{
+    if(pc.signalingState!=='have-local-offer'){
+     if(pc.signalingState!=='stable')return;
+     const offer=await pc.createOffer();
+     if(state.pc!==pc||!state.active||state.runId!==runId)return;
+     await pc.setLocalDescription(offer);
+    }
+    if(state.pc!==pc||!state.active||state.runId!==runId||!pc.localDescription)return;
+    offerAttempts++;
+    await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
+   }finally{offerBusy=false}
   };
   state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
-   if(!payload||payload.from!==partner||state.pc!==pc)return;
+   if(!payload||payload.from!==partner||state.pc!==pc||!state.active)return;
    try{
-    if(payload.type==='ready'){peerReady=true;await sendOffer();return}
+    if(payload.type==='ready'){peerReady=true;if(isOfferer)await sendOffer();return}
     if(payload.type==='offer'){
-     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
-     const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-     await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
-    }else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){
-     await pc.setRemoteDescription(payload.sdp);answerReceived=true;await flushRemoteIce();
+     if(isOfferer||incomingOfferBusy)return;
+     incomingOfferBusy=true;
+     try{
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await pc.setRemoteDescription(payload.sdp);
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await flushRemoteIce();
+      const answer=await pc.createAnswer();
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await pc.setLocalDescription(answer);
+      if(state.pc!==pc||!state.active||state.runId!==runId||!pc.localDescription)return;
+      await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
+      answerSent=true;
+     }finally{incomingOfferBusy=false}
+    }else if(payload.type==='answer'&&isOfferer&&pc.signalingState==='have-local-offer'&&!answerReceived){
+     await pc.setRemoteDescription(payload.sdp);
+     if(state.pc!==pc||!state.active||state.runId!==runId)return;
+     answerReceived=true;await flushRemoteIce();
     }else if(payload.type==='ice'&&payload.candidate){
      if(pc.remoteDescription){try{await pc.addIceCandidate(payload.candidate)}catch(error){console.warn('ICE candidate rejected',error)}}else pendingRemoteIce.push(payload.candidate);
     }
@@ -1951,7 +2001,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    refreshRemoteMediaStatus();
   };
   pc.onicecandidate=event=>{
-   if(event.candidate&&state.channel===ch)sendSignal({type:'ice',from:myId,candidate:event.candidate.toJSON()}).catch(error=>{console.warn('ICE candidate send failed',error);pendingLocalIce.push({type:'ice',from:myId,candidate:event.candidate.toJSON()})});
+   if(event.candidate&&state.channel===ch){
+    const payload={type:'ice',from:myId,candidate:event.candidate.toJSON()};
+    sendSignal(payload).catch(error=>{
+     console.warn('ICE candidate send failed; candidate queued for retry',error);
+     if(!pendingLocalIce.some(item=>item.candidate?.candidate===payload.candidate.candidate))pendingLocalIce.push(payload);
+     ensureLocalIceRetry();
+    });
+   }
+  };
+  pc.onicegatheringstatechange=()=>{
+   if(pc.iceGatheringState==='complete'){
+    if(pendingLocalIce.length)ensureLocalIceRetry();
+    else if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   }
   };
   pc.onicecandidateerror=event=>console.warn('WebRTC ICE candidate error',event.errorCode,event.errorText,event.url||'');
   const handleConnectivity=()=>{
@@ -1990,13 +2053,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await announceReady();
   startRoomLeaseHeartbeat(pc,room,partner,runId);
   state.readyTimer=setInterval(()=>{
-   if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
-   if(peerReady&&!answerReceived){
+   if(state.pc!==pc||!state.active||state.runId!==runId){clearInterval(state.readyTimer);state.readyTimer=null;return}
+   if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   else if(isOfferer&&!answerReceived){
     if(offerAttempts<4)sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));
     else scheduleRecovery(pc,'No answer received from the matched peer',1200);
-   }else if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
-   if(answerReceived){clearInterval(state.readyTimer);state.readyTimer=null}
-   flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+   }
+   const negotiationComplete=isOfferer?answerReceived:answerSent;
+   if(negotiationComplete&&pc.iceGatheringState==='complete'&&!pendingLocalIce.length){clearInterval(state.readyTimer);state.readyTimer=null}
+   if(pendingLocalIce.length)flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
   },1500);
  };
  const seek=async()=>{
