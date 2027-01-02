@@ -39,7 +39,7 @@ const limiter = rateLimit({
   limit: 12,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  keyGenerator: (req) => req.authUserId || req.ip
+  keyGenerator: (req) => req.authUserId
 });
 
 async function requireSupabaseUser(req, res, next) {
@@ -72,7 +72,7 @@ app.post("/api/turn-credentials", requireSupabaseUser, limiter, async (req, res)
     const room = typeof req.body?.room === "string"
       ? req.body.room.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)
       : "";
-    const clientIp = (req.headers["x-forwarded-for"]?.toString().split(",")[0] || req.ip || "").trim();
+    const clientIp = (req.ip || "").trim();
 
     const turnixResponse = await fetch("https://turnix.io/api/v1/credentials/ice", {
       method: "POST",
@@ -95,7 +95,9 @@ app.post("/api/turn-credentials", requireSupabaseUser, limiter, async (req, res)
       });
     }
 
-    if (!Array.isArray(payload.iceServers) || !payload.expiresAt) {
+    if (!Array.isArray(payload.iceServers) || payload.iceServers.length < 2 ||
+        !payload.iceServers.every((server) => server && (typeof server.urls === "string" || (Array.isArray(server.urls) && server.urls.length > 0))) ||
+        typeof payload.expiresAt !== "string" || Number.isNaN(Date.parse(payload.expiresAt))) {
       console.error("Turnix returned an unexpected credential response.");
       return res.status(502).json({ error: "TURN provider returned an invalid response." });
     }
