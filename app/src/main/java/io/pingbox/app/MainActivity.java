@@ -91,10 +91,15 @@ public class MainActivity extends ComponentActivity {
             PermissionRequest request = pendingMediaPermissionRequest;
             pendingMediaPermissionRequest = null;
             if (request == null) return;
-            boolean camera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-            boolean microphone = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            boolean wantsCamera = false, wantsMicrophone = false;
+            for (String resource : request.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) wantsCamera = true;
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) wantsMicrophone = true;
+            }
+            boolean camera = !wantsCamera || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean microphone = !wantsMicrophone || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             if (camera && microphone && !isFinishing() && !isDestroyed()) {
-                request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                request.grant(request.getResources());
             } else {
                 request.deny();
             }
