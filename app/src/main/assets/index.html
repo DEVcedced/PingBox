@@ -1744,8 +1744,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const sendOffer=async()=>{
    if(answerReceived||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed||offerAttempts>=4)return;
    if(pc.signalingState!=='have-local-offer'){const offer=await pc.createOffer();await pc.setLocalDescription(offer)}
+   offerAttempts++;
    await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
-   offerSent=true;offerAttempts++;
+   offerSent=true;
   };
   state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
