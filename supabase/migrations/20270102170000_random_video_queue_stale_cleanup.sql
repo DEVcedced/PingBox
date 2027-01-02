@@ -1,5 +1,5 @@
 -- Remove abandoned matchmaking leases before a user tries to match again.
--- Active clients refresh last_seen_at through find_random_video_match every 2.5 seconds.
+-- Active clients refresh last_seen_at through find_random_video_match every 2.5 seconds while matching. Use a 60-second lease to cover camera/TURN/signaling startup pauses.
 create or replace function private.find_random_video_match()
 returns table(match_status text, matched_room_id uuid, partner_user_id uuid)
 language plpgsql
@@ -19,7 +19,7 @@ begin
   -- A client that was killed or lost its network cannot leave its queue row.
   -- Expired leases must not reserve a room or block a fresh match.
   delete from private.random_video_queue q
-  where q.last_seen_at < now() - interval '25 seconds';
+  where q.last_seen_at < now() - interval '60 seconds';
 
   insert into private.random_video_queue(user_id, last_seen_at)
   values (v_user, now())
@@ -37,7 +37,7 @@ begin
       where p.user_id = v_existing_partner
         and p.matched_user_id = v_user
         and p.room_id = v_room
-        and p.last_seen_at > now() - interval '25 seconds'
+        and p.last_seen_at > now() - interval '60 seconds'
     ) then
       return query select 'matched'::text, v_room, v_existing_partner;
       return;
@@ -52,7 +52,7 @@ begin
   from private.random_video_queue q
   where q.user_id <> v_user
     and q.room_id is null
-    and q.last_seen_at > now() - interval '25 seconds'
+    and q.last_seen_at > now() - interval '60 seconds'
     and not exists (
       select 1 from private.random_video_blocks b
       where (b.blocker_id = v_user and b.blocked_id = q.user_id)
