@@ -1701,12 +1701,21 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
  // Use an explicit REST request for matchmaking RPCs. The rpc() third argument is not a generic headers bag.
  const rpc=async(name,args={},signal)=>{
-  // Never leave Start/Next/End/recovery waiting forever on a stalled REST fetch.
-  // Callers with a dedicated AbortSignal keep their own timeout.
+  // Bound the whole operation, including session refresh, not only fetch().
   const ownedController=signal?null:new AbortController();
   const requestSignal=signal||ownedController.signal;
-  const timeout=ownedController?setTimeout(()=>ownedController.abort(),12000):null;
-  try{
+  let abortListener=null,timeout=null;
+  const aborted=new Promise((_,reject)=>{
+   abortListener=()=>{
+    const error=new Error('Random Video request was cancelled or timed out.');
+    error.name='AbortError';
+    reject(error);
+   };
+   if(requestSignal.aborted)abortListener();
+   else requestSignal.addEventListener('abort',abortListener,{once:true});
+  });
+  if(ownedController)timeout=setTimeout(()=>ownedController.abort(),12000);
+  const request=(async()=>{
    let {s}=await clientFor();
    const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),signal:requestSignal});
    let response=await send(s.access_token);
@@ -1721,7 +1730,12 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
    if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
    return data;
-  }finally{if(timeout)clearTimeout(timeout)}
+  })();
+  try{return await Promise.race([request,aborted])}
+  finally{
+   if(timeout)clearTimeout(timeout);
+   if(abortListener)requestSignal.removeEventListener('abort',abortListener);
+  }
  };
  const formatMatchError=error=>{
   const detail=[error?.message,error?.details,error?.hint].filter(Boolean).join(' · ');
