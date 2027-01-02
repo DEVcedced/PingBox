@@ -98,6 +98,36 @@ Deno.serve(async (req: Request) => {
       return plain("This private share is invalid. Ask the owner to create a new link.", 404);
     }
 
+    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
+    const analytics = url.searchParams.get("analytics") === "1";
+    if (analytics) {
+      if (!bearer) return json({ error: "Sign in to view share analytics." }, 401);
+      const { data: auth, error: authError } = await admin.auth.getUser(bearer);
+      if (authError || !auth?.user || share.owner_id !== auth.user.id) return json({ error: "Only the owner can view these analytics." }, 403);
+      const { data: events, error: eventError } = await admin.from("share_link_events").select("event_type,visitor_hash,created_at").eq("share_id", share.id).gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()).order("created_at", { ascending: true });
+      if (eventError) return json({ error: "Analytics are temporarily unavailable." }, 503);
+      const counts = { opens: 0, photo_views: 0, video_views: 0, downloads: 0 };
+      const daily = new Map<string, number>();
+      const visitors = new Set<string>();
+      for (const event of events || []) {
+        visitors.add(event.visitor_hash);
+        if (event.event_type === "open") counts.opens++;
+        if (event.event_type === "photo_view") counts.photo_views++;
+        if (event.event_type === "video_view") counts.video_views++;
+        if (event.event_type === "download") counts.downloads++;
+        const day = String(event.created_at).slice(0, 10);
+        daily.set(day, (daily.get(day) || 0) + (event.event_type === "open" ? 1 : 0));
+      }
+      return json({ counts, unique_visitors: visitors.size, daily: Array.from(daily, ([date, opens]) => ({ date, opens })) });
+    }
+    const eventType = url.searchParams.get("event");
+    if (eventType) {
+      if (!["photo_view", "video_view", "download"].includes(eventType)) return plain("Invalid event", 400);
+      const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").map((v) => v.trim()).filter(Boolean).at(-1) || "unknown";
+      const visitorHash = await sha256Hex(serviceRoleKey + ":" + share.id + ":" + clientIp + ":" + (req.headers.get("user-agent") || ""));
+      const { error: insertError } = await admin.from("share_link_events").insert({ share_id: share.id, event_type: eventType, visitor_hash: visitorHash });
+      return json({ ok: !insertError });
+    }
     const isJson = url.searchParams.get("format") === "json";
     if (!isJson) {
       const destination = new URL(SHARE_PAGE_URL);
@@ -114,12 +144,21 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
     if (!share.public_link) {
       if (!bearer) return json({ error: "Sign in to PingBox to open this private share." }, 401);
       const { data: auth, error: authError } = await admin.auth.getUser(bearer);
       if (authError || !auth?.user || share.recipient_id !== auth.user.id) {
         return json({ error: "This private share is not available to this account." }, 404);
+      }
+    }
+
+    if (isJson) {
+      const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").map((v) => v.trim()).filter(Boolean).at(-1) || "unknown";
+      const visitorHash = await sha256Hex(serviceRoleKey + ":" + share.id + ":" + clientIp + ":" + (req.headers.get("user-agent") || ""));
+      const { data: recentOpen, error: recentError } = await admin.from("share_link_events").select("id").eq("share_id", share.id).eq("event_type", "open").eq("visitor_hash", visitorHash).gte("created_at", new Date(Date.now() - 30 * 60 * 1000).toISOString()).limit(1);
+      if (!recentError && !recentOpen?.length) {
+        const { error: openError } = await admin.from("share_link_events").insert({ share_id: share.id, event_type: "open", visitor_hash: visitorHash });
+        if (openError) console.error("PingBox share open event insert failed", openError);
       }
     }
 
