@@ -1716,12 +1716,18 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
   return data;
  };
+ const stopMatchPolling=()=>{if(state.poll){clearInterval(state.poll);state.poll=null}};
+ const startMatchPolling=()=>{
+  if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
+  state.poll=setInterval(()=>seek(),2500);
+ };
  const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
- const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
+ const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling()try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
  const recoverCall=async(pc,reason)=>{
   if(state.pc!==pc||!state.active||state.recovering)return;
   state.recovering=true;
+  stopMatchPolling();
   status('Connection lost','Resetting the old room and finding a fresh connection.','RECONNECTING');
   try{
    await rpc('leave_random_video_queue');
@@ -1741,8 +1747,13 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   state.recoveryTimer=setTimeout(()=>recoverCall(pc,reason),delay);
  };
  const startPeer=async(room,partner,myId)=>{
-  await closePeer();state.room=room;state.partner=partner;
+  const runId=state.runId;
+  stopMatchPolling();
+  await closePeer();
+  if(!state.active||state.runId!==runId)return;
+  state.room=room;state.partner=partner;
   const {client,s}=await clientFor();
+  if(!state.active||state.runId!==runId)return;
   state.turnReady=false;
   const requestTurn=async()=>{
    let response,raw='';
@@ -1764,6 +1775,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    return {response,raw};
   };
   const turnResult=await requestTurn();
+  if(!state.active||state.runId!==runId)return;
   const turnResponse=turnResult.response;
   const turnRaw=turnResult.raw;let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
   if(!turnResponse.ok)throw new Error(turnData?.error||'Secure TURN service unavailable ('+turnResponse.status+').');
@@ -1867,16 +1879,26 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   },1500);
  };
  const seek=async()=>{
-  if(!state.active||state.connecting||state.actionBusy)return;state.connecting=true;
+  // A room or peer connection means this user is already matched. Never call the
+  // matchmaking RPC again until that room has been explicitly left or recovered.
+  if(!state.active||state.connecting||state.actionBusy||state.room||state.pc)return;
+  state.connecting=true;
   try{
    const rows=await rpc('find_random_video_match');const m=Array.isArray(rows)?rows[0]:rows;
-   if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id&&state.room!==m.matched_room_id){
+   if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id){
+    stopMatchPolling();
     status('Connecting…','Setting up your private video call.','CONNECTING');
-    const s=await session();await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
-    $('rvReport').disabled=false;$('rvBlock').disabled=false;
-   }else if(!state.room)status('Finding someone…','Keeping your place in the free matching queue.','SEARCHING');
+    const s=await session();
+    if(state.active&&!state.room&&!state.pc)await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
+    if(state.pc&&state.partner===m.partner_user_id){$('rvReport').disabled=false;$('rvBlock').disabled=false}
+   }else{
+    status('Finding someone…','Keeping your place in the free matching queue.','SEARCHING');
+   }
   }catch(e){console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()}
-  finally{state.connecting=false}
+  finally{
+   state.connecting=false;
+   if(state.active&&!state.room&&!state.pc&&!state.actionBusy)startMatchPolling();
+  }
  };
  const start=async()=>{
   if(state.active||state.starting)return;
@@ -1942,7 +1964,6 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    state.active=true;
    status('Finding someone…','Microphone and camera are ready. Searching for another available PingBox member.','SEARCHING');
    await seek();
-   if(state.active)state.poll=setInterval(()=>seek(),2500);
   }catch(e){
    if(runId!==state.runId){[audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}}));return;}
    console.error('Random video device startup failed',e.name||'Error',e.message||e);
@@ -1958,11 +1979,26 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});
  $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
- $('rvNext').addEventListener('click',async()=>{if(!state.active||state.actionBusy)return;state.actionBusy=true;$('rvNext').disabled=true;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();if(!state.active)return;await seek()}catch(e){notify(e.message||'Could not find another person');await stopQueue()}finally{state.actionBusy=false;if(state.active)$('rvNext').disabled=false}});
+ $('rvNext').addEventListener('click',async()=>{
+  if(!state.active||state.actionBusy)return;
+  state.actionBusy=true;stopMatchPolling();$('rvNext').disabled=true;
+  status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');
+  try{
+   await rpc('leave_random_video_queue');await closePeer();
+   if(!state.active)return;
+   state.actionBusy=false;
+   await seek();
+  }catch(e){notify(e.message||'Could not find another person');await stopQueue()}
+  finally{
+   state.actionBusy=false;
+   if(state.active&&!state.room&&!state.pc)startMatchPolling();
+   if(state.active)$('rvNext').disabled=false;
+  }
+ });
  $('rvMic').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getAudioTracks();if(!tracks.length){notify('No microphone track is available.');return}state.muted=!state.muted;tracks.forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic';$('rvMic').setAttribute('aria-pressed',String(state.muted));});
  $('rvCamera').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getVideoTracks();if(!tracks.length){notify('No camera track is available.');return}state.cameraOff=!state.cameraOff;tracks.forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off';$('rvCamera').setAttribute('aria-pressed',String(state.cameraOff));});
- $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported||state.actionBusy)return;const partner=state.partner;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}state.actionBusy=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;try{await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You are leaving this conversation.');await rpc('leave_random_video_queue');await closePeer();if(state.active)await seek()}catch(e){notify(e.message||'Could not submit report')}finally{state.actionBusy=false;if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}}});
- $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active)await seek()}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false}});
+ $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported||state.actionBusy)return;const partner=state.partner;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}state.actionBusy=true;stopMatchPolling();$('rvReport').disabled=true;$('rvBlock').disabled=true;try{await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You are leaving this conversation.');await rpc('leave_random_video_queue');await closePeer();if(state.active){state.actionBusy=false;await seek()}}catch(e){notify(e.message||'Could not submit report')}finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling();if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}}});
+ $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;stopMatchPolling();$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await rpc('leave_random_video_queue');await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active){state.actionBusy=false;await seek()}}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
  window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&(state.active||state.starting))stopQueue()});
