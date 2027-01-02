@@ -26,3 +26,5 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK output
         run: test -s app/build/outputs/apk/debug/app-debug.apk
+
+# Isolated feature-branch validation only; does not publish or sign a release APK.
