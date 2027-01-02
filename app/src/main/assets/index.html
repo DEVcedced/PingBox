@@ -1947,8 +1947,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const refreshRemoteMediaStatus=()=>{
    if(state.pc!==pc)return;
    const tracks=remoteMediaStream.getTracks();
-   const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live');
-   const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live');
+   const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+   const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
    if(hasAudio&&hasVideo){
     status(remotePlaybackBlocked?'Connected — tap video for sound':'Connected',
      remotePlaybackBlocked?'Your call is connected. Tap the video once if Android pauses remote audio.':'Microphone and video are connected.','LIVE');
@@ -1995,7 +1995,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     remoteMediaStream.addTrack(event.track);
    }
    event.track.onunmute=()=>{playRemote();refreshRemoteMediaStatus()};
-   event.track.onmute=()=>console.warn('Remote '+event.track.kind+' track muted');
+   event.track.onmute=()=>{console.warn('Remote '+event.track.kind+' track muted');refreshRemoteMediaStatus()};
    event.track.onended=()=>scheduleRecovery(pc,'Remote '+event.track.kind+' ended',2500);
    playRemote();
    refreshRemoteMediaStatus();
