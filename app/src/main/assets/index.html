@@ -1732,7 +1732,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const announceReady=()=>ch.send({type:'broadcast',event:'signal',payload:{type:'ready',from:myId}});await announceReady();state.readyTimer=setInterval(()=>{if(peerReady){clearInterval(state.readyTimer);state.readyTimer=null;return}announceReady().catch(e=>console.warn('Video readiness announcement failed',e))},1500);
  };
  const seek=async()=>{
-  if(!state.active||state.connecting)return;state.connecting=true;
+  if(!state.active||state.connecting||state.actionBusy)return;state.connecting=true;
   try{
    const rows=await rpc('find_random_video_match');const m=Array.isArray(rows)?rows[0]:rows;
    if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id&&state.room!==m.matched_room_id){
@@ -1830,7 +1830,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active)await seek()}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
  window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
- window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&state.active)stopQueue()});
+ window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&(state.active||state.starting))stopQueue()});
 })();
 </script>
 
