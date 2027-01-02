@@ -1678,7 +1678,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,iceRetryTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
@@ -1716,13 +1716,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
   return data;
  };
+ const formatMatchError=error=>{
+  const detail=[error?.message,error?.details,error?.hint].filter(Boolean).join(' · ');
+  if(error?.code==='42501'||/permission denied for function.*find_random_video_match/i.test(detail))return 'Random Video matchmaking is blocked by a Supabase function permission. The APK authenticated, but the backend has not granted this account permission to run find_random_video_match. This must be fixed in the PingBox Supabase database; reinstalling the APK, changing camera permissions, or changing TURN settings will not fix it.';
+  if(error?.status===401)return 'Your PingBox sign-in expired. Sign out, sign in again, and retry Random Video.';
+  if(error?.name==='AbortError')return 'The matchmaking request timed out. Check your internet connection and try again.';
+  return detail||'Random Video could not contact the matchmaking service.';
+ };
  const invalidatePeerSetup=()=>{state.runId=(state.runId||0)+1;return state.runId};
  const stopMatchPolling=()=>{if(state.poll){clearInterval(state.poll);state.poll=null}};
  const startMatchPolling=()=>{
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.onicegatheringstatechange=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
   let busy=false,failures=0,timerId=null;
@@ -1775,8 +1782,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  };
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling();try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
- const handleLocalTrackEnded=async(track,runId)=>{
-  if(!state.active||state.runId!==runId||!state.stream||!state.stream.getTracks().includes(track))return;
+ const handleLocalTrackEnded=async(track)=>{
+  // The local devices survive Next Stranger and peer recovery; runId changes there.
+  if(!state.active||!state.stream||!state.stream.getTracks().includes(track))return;
   const device=track.kind==='audio'?'microphone':'camera';
   const detail='Your '+device+' stopped during the call. PingBox ended the call safely. Check Android permission and make sure another app is not using the device, then tap Start Matching.';
   console.error('Random Video local '+device+' track ended unexpectedly');
@@ -1845,7 +1853,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   state.turnReady=true;
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
   const pc=new RTCPeerConnection({iceServers});state.pc=pc;
-  let peerReady=false,offerSent=false,answerReceived=false,offerAttempts=0,channelSubscribed=false;
+  let peerReady=false,answerReceived=false,answerSent=false,offerAttempts=0,channelSubscribed=false;
+  let offerBusy=false,incomingOfferBusy=false,flushingLocalIce=false;
+  const isOfferer=String(myId)<String(partner);
   const pendingLocalIce=[],pendingRemoteIce=[];
   const sendSignal=async(payload)=>{
    if(!channelSubscribed){if(payload.type==='ice')pendingLocalIce.push(payload);return false}
@@ -1853,26 +1863,74 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(result?.status&&result.status!=='ok')throw new Error('Video signaling delivery was not acknowledged.');
    return true;
   };
-  const flushLocalIce=async()=>{while(channelSubscribed&&pendingLocalIce.length){const candidate=pendingLocalIce[0];try{await sendSignal(candidate);pendingLocalIce.shift()}catch(error){console.warn('Local ICE delivery will retry',error);break}}};
-  const flushRemoteIce=async()=>{while(pendingRemoteIce.length&&pc.remoteDescription){const candidate=pendingRemoteIce.shift();try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}}};
+  const ensureLocalIceRetry=()=>{
+   if(state.iceRetryTimer||!state.active||state.pc!==pc)return;
+   if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length)return;
+   state.iceRetryTimer=setInterval(()=>{
+    if(state.pc!==pc||!state.active){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null;return}
+    if(pendingLocalIce.length)flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+    if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   },1500);
+  };
+  const flushLocalIce=async()=>{
+   if(flushingLocalIce||!channelSubscribed||!pendingLocalIce.length)return;
+   flushingLocalIce=true;
+   try{
+    while(channelSubscribed&&pendingLocalIce.length&&state.pc===pc&&state.active){
+     const candidate=pendingLocalIce[0];
+     try{await sendSignal(candidate);if(pendingLocalIce[0]===candidate)pendingLocalIce.shift()}
+     catch(error){console.warn('Local ICE delivery will retry',error);ensureLocalIceRetry();break}
+    }
+   }finally{
+    flushingLocalIce=false;
+    if(pc.iceGatheringState==='complete'&&!pendingLocalIce.length&&state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   }
+  };
+  const flushRemoteIce=async()=>{
+   while(pendingRemoteIce.length&&pc.remoteDescription&&state.pc===pc){
+    const candidate=pendingRemoteIce.shift();
+    try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}
+   }
+  };
   const sendOffer=async()=>{
-   if(answerReceived||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed||offerAttempts>=4)return;
-   if(pc.signalingState!=='have-local-offer'){const offer=await pc.createOffer();await pc.setLocalDescription(offer)}
-   offerAttempts++;
-   await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
-   offerSent=true;
+   if(offerBusy||answerReceived||!peerReady||!isOfferer||state.pc!==pc||!state.active||state.runId!==runId||!channelSubscribed||offerAttempts>=4)return;
+   offerBusy=true;
+   try{
+    if(pc.signalingState!=='have-local-offer'){
+     if(pc.signalingState!=='stable')return;
+     const offer=await pc.createOffer();
+     if(state.pc!==pc||!state.active||state.runId!==runId)return;
+     await pc.setLocalDescription(offer);
+    }
+    if(state.pc!==pc||!state.active||state.runId!==runId||!pc.localDescription)return;
+    offerAttempts++;
+    await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
+   }finally{offerBusy=false}
   };
   state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
-   if(!payload||payload.from!==partner||state.pc!==pc)return;
+   if(!payload||payload.from!==partner||state.pc!==pc||!state.active)return;
    try{
-    if(payload.type==='ready'){peerReady=true;await sendOffer();return}
+    if(payload.type==='ready'){peerReady=true;if(isOfferer)await sendOffer();return}
     if(payload.type==='offer'){
-     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
-     const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-     await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
-    }else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){
-     await pc.setRemoteDescription(payload.sdp);answerReceived=true;await flushRemoteIce();
+     if(isOfferer||incomingOfferBusy)return;
+     incomingOfferBusy=true;
+     try{
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await pc.setRemoteDescription(payload.sdp);
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await flushRemoteIce();
+      const answer=await pc.createAnswer();
+      if(state.pc!==pc||!state.active||state.runId!==runId)return;
+      await pc.setLocalDescription(answer);
+      if(state.pc!==pc||!state.active||state.runId!==runId||!pc.localDescription)return;
+      await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
+      answerSent=true;
+     }finally{incomingOfferBusy=false}
+    }else if(payload.type==='answer'&&isOfferer&&pc.signalingState==='have-local-offer'&&!answerReceived){
+     await pc.setRemoteDescription(payload.sdp);
+     if(state.pc!==pc||!state.active||state.runId!==runId)return;
+     answerReceived=true;await flushRemoteIce();
     }else if(payload.type==='ice'&&payload.candidate){
      if(pc.remoteDescription){try{await pc.addIceCandidate(payload.candidate)}catch(error){console.warn('ICE candidate rejected',error)}}else pendingRemoteIce.push(payload.candidate);
     }
@@ -1889,8 +1947,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const refreshRemoteMediaStatus=()=>{
    if(state.pc!==pc)return;
    const tracks=remoteMediaStream.getTracks();
-   const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live');
-   const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live');
+   const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+   const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
    if(hasAudio&&hasVideo){
     status(remotePlaybackBlocked?'Connected — tap video for sound':'Connected',
      remotePlaybackBlocked?'Your call is connected. Tap the video once if Android pauses remote audio.':'Microphone and video are connected.','LIVE');
@@ -1937,13 +1995,26 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     remoteMediaStream.addTrack(event.track);
    }
    event.track.onunmute=()=>{playRemote();refreshRemoteMediaStatus()};
-   event.track.onmute=()=>console.warn('Remote '+event.track.kind+' track muted');
+   event.track.onmute=()=>{console.warn('Remote '+event.track.kind+' track muted');refreshRemoteMediaStatus()};
    event.track.onended=()=>scheduleRecovery(pc,'Remote '+event.track.kind+' ended',2500);
    playRemote();
    refreshRemoteMediaStatus();
   };
   pc.onicecandidate=event=>{
-   if(event.candidate&&state.channel===ch)sendSignal({type:'ice',from:myId,candidate:event.candidate.toJSON()}).catch(error=>{console.warn('ICE candidate send failed',error);pendingLocalIce.push({type:'ice',from:myId,candidate:event.candidate.toJSON()})});
+   if(event.candidate&&state.channel===ch){
+    const payload={type:'ice',from:myId,candidate:event.candidate.toJSON()};
+    sendSignal(payload).catch(error=>{
+     console.warn('ICE candidate send failed; candidate queued for retry',error);
+     if(!pendingLocalIce.some(item=>item.candidate?.candidate===payload.candidate.candidate))pendingLocalIce.push(payload);
+     ensureLocalIceRetry();
+    });
+   }
+  };
+  pc.onicegatheringstatechange=()=>{
+   if(pc.iceGatheringState==='complete'){
+    if(pendingLocalIce.length)ensureLocalIceRetry();
+    else if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}
+   }
   };
   pc.onicecandidateerror=event=>console.warn('WebRTC ICE candidate error',event.errorCode,event.errorText,event.url||'');
   const handleConnectivity=()=>{
@@ -1958,7 +2029,11 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      const pair=(transport&&stats.get(transport.selectedCandidatePairId))||reports.find(item=>item.type==='candidate-pair'&&item.state==='succeeded'&&(item.selected||item.nominated));
      const local=pair&&stats.get(pair.localCandidateId);
      const path=local?.candidateType==='relay'?'TURN relay':local?.candidateType==='host'?'direct LAN':local?.candidateType==='srflx'?'direct STUN':'connected';
-     status('Connected',path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Your call is connected. Network path is not yet confirmed.','LIVE');
+     const detail=path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Network path is not yet confirmed.';
+     const remoteHasAudio=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+     const remoteHasVideo=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
+     if(remoteHasAudio&&remoteHasVideo)status('Connected',detail,'LIVE');
+     else refreshRemoteMediaStatus();
     }).catch(error=>console.warn('Could not inspect selected ICE path',error));
     return;
    }
@@ -1982,13 +2057,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await announceReady();
   startRoomLeaseHeartbeat(pc,room,partner,runId);
   state.readyTimer=setInterval(()=>{
-   if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
-   if(peerReady&&!answerReceived){
+   if(state.pc!==pc||!state.active||state.runId!==runId){clearInterval(state.readyTimer);state.readyTimer=null;return}
+   if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   else if(isOfferer&&!answerReceived){
     if(offerAttempts<4)sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));
     else scheduleRecovery(pc,'No answer received from the matched peer',1200);
-   }else if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
-   if(answerReceived){clearInterval(state.readyTimer);state.readyTimer=null}
-   flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+   }
+   const negotiationComplete=isOfferer?answerReceived:answerSent;
+   if(negotiationComplete&&pc.iceGatheringState==='complete'&&!pendingLocalIce.length){clearInterval(state.readyTimer);state.readyTimer=null}
+   if(pendingLocalIce.length)flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
   },1500);
  };
  const seek=async()=>{
@@ -2013,7 +2090,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    }
   }catch(e){
    if(!state.active||state.runId!==runId){console.warn('Ignoring stale Random Video matchmaking result',e);return}
-   console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()
+   const message=formatMatchError(e);console.error('Random video match failed',e);await stopQueue();status('Matching unavailable',message);notify(message)
   }finally{
    state.connecting=false;
    if(state.active&&!state.room&&!state.pc&&!state.actionBusy)startMatchPolling();
@@ -2046,7 +2123,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    for(let attempt=0;attempt<audioAttempts.length&&!audioStream;attempt++){
     try{
      audioStream=await navigator.mediaDevices.getUserMedia(audioAttempts[attempt]);
-     if(runId!==state.runId){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error('Random Video startup was cancelled.');}
+     if(runId!==state.runId||document.hidden){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error(document.hidden?'Return to PingBox to finish starting Random Video.':'Random Video startup was cancelled.');}
      console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
     }catch(error){
      audioError=error;
@@ -2063,7 +2140,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     if(name==='NotReadableError'||name==='AbortError')throw new Error('Android audio input could not be initialized by WebView after two capture modes. This is an AudioRecord/WebView startup failure, not a PingBox account or TURN error. Restart the phone to reset the audio input service, then retry.');
     throw new Error('Microphone startup failed ('+name+'): '+detail);
    }
-   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error('Random Video startup was cancelled.')}}
+   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId||document.hidden){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error(document.hidden?'Return to PingBox to finish starting Random Video.':'Random Video startup was cancelled.')}}
    catch(videoError){
     console.error('PingBox camera capture failed',videoError.name,videoError.message);
     if(videoError.name==='NotAllowedError'||videoError.name==='SecurityError')throw new Error('Android/WebView denied camera access. Check PingBox camera permission.');
@@ -2083,7 +2160,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     track.enabled=true;
     track.onended=()=>{
      console.warn('PingBox microphone track ended',track.readyState);
-     handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
+     handleLocalTrackEnded(track).catch(error=>console.error('Could not close call after microphone ended',error));
     };
     if(track.readyState==='ended')handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
    });
@@ -2109,7 +2186,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    notify(e.message||'Could not start your camera or microphone.');
   }finally{state.starting=false}
  };
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});
+ let backgroundStopTimer=null;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+   // Android permission sheets can briefly change WebView visibility during startup.
+   // Do not cancel getUserMedia while the OS permission flow is still in progress.
+   if(state.active&&!state.starting){
+    if(backgroundStopTimer)clearTimeout(backgroundStopTimer);
+    backgroundStopTimer=setTimeout(()=>{
+     backgroundStopTimer=null;
+     if(document.hidden&&state.active&&!state.starting){console.warn('PingBox ending Random Video after app was backgrounded');stopQueue()}
+    },1800);
+   }
+  }else if(backgroundStopTimer){clearTimeout(backgroundStopTimer);backgroundStopTimer=null}
+ });
  $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
  $('rvNext').addEventListener('click',async()=>{
@@ -2130,9 +2220,46 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  });
  $('rvMic').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getAudioTracks();if(!tracks.length){notify('No microphone track is available.');return}state.muted=!state.muted;tracks.forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic';$('rvMic').setAttribute('aria-pressed',String(state.muted));});
  $('rvCamera').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getVideoTracks();if(!tracks.length){notify('No camera track is available.');return}state.cameraOff=!state.cameraOff;tracks.forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off';$('rvCamera').setAttribute('aria-pressed',String(state.cameraOff));});
- $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported||state.actionBusy)return;const partner=state.partner;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}state.actionBusy=true;invalidatePeerSetup();stopMatchPolling();$('rvReport').disabled=true;$('rvBlock').disabled=true;try{await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You are leaving this conversation.');await rpc('leave_random_video_queue');await closePeer();if(state.active){state.actionBusy=false;await seek()}}catch(e){notify(e.message||'Could not submit report')}finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling();if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}}});
- $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;invalidatePeerSetup();stopMatchPolling();$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await rpc('leave_random_video_queue');await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active){state.actionBusy=false;await seek()}}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling()}});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
+ $('rvReport').addEventListener('click',async()=>{
+  if(!state.partner||state.reported||state.actionBusy)return;
+  const partner=state.partner;
+  const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');
+  if(!reason)return;
+  const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];
+  if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}
+  state.actionBusy=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;
+  try{
+   await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});
+   state.reported=true;
+   // Do not invalidate the room lease until the report request succeeds.
+   invalidatePeerSetup();stopMatchPolling();
+   notify('Report submitted. You are leaving this conversation.');
+   try{await rpc('leave_random_video_queue')}
+   catch(leaveError){console.warn('Report saved but queue leave failed',leaveError);await stopQueue();notify('Your report was submitted. PingBox safely ended the call because it could not confirm queue exit.');return}
+   await closePeer();
+   if(state.active){state.actionBusy=false;await seek()}
+  }catch(error){notify(error.message||'Could not submit report')}
+  finally{
+   state.actionBusy=false;
+   if(state.active&&!state.room&&!state.pc)startMatchPolling();
+   if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}
+  }
+ });
+ $('rvBlock').addEventListener('click',async()=>{
+  if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;
+  const partner=state.partner;state.actionBusy=true;$('rvBlock').disabled=true;$('rvReport').disabled=true;
+  try{
+   await rpc('block_random_video_user',{p_blocked_user_id:partner});
+   // Keep the existing room lease until the block is accepted by the server.
+   invalidatePeerSetup();stopMatchPolling();
+   try{await rpc('leave_random_video_queue')}
+   catch(leaveError){console.warn('Block saved but queue leave failed',leaveError);await stopQueue();notify('The account was blocked. PingBox safely ended the call because it could not confirm queue exit.');return}
+   await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');
+   if(state.active){state.actionBusy=false;await seek()}
+  }catch(error){notify(error.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}
+  finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling()}
+ });
+
  window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&(state.active||state.starting))stopQueue()});
 })();
