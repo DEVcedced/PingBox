@@ -1756,12 +1756,31 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    // Android WebView devices can fail a combined request with "Could not start audio source".
    // Open the microphone and camera independently using browser defaults, avoiding
    // unsupported audio processing and camera resolution constraints during device startup.
-   try{audioStream=await navigator.mediaDevices.getUserMedia({audio:true})}
-   catch(audioError){
-    console.error('PingBox microphone capture failed',audioError.name,audioError.message);
-    if(audioError.name==='NotAllowedError'||audioError.name==='SecurityError')throw new Error('Android/WebView denied microphone access. Check PingBox microphone permission.');
-    if(audioError.name==='NotReadableError'||audioError.name==='AbortError')throw new Error('Android could not start the microphone. Another app or system service may be using it. Close camera, recorder, voice-call and meeting apps, then reopen PingBox.');
-    throw new Error('Microphone startup failed ('+(audioError.name||'unknown error')+'): '+(audioError.message||'Check microphone availability.'));
+   // Samsung/Android WebView can fail AudioRecord initialization when Chromium
+   // enables its default voice-processing effects. Try a raw mono capture first,
+   // then retry with browser defaults if the device rejects those constraints.
+   const audioAttempts=[
+    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},
+    {audio:true}
+   ];
+   let audioError=null;
+   for(let attempt=0;attempt<audioAttempts.length&&!audioStream;attempt++){
+    try{
+     audioStream=await navigator.mediaDevices.getUserMedia(audioAttempts[attempt]);
+     console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
+    }catch(error){
+     audioError=error;
+     console.warn('PingBox microphone capture attempt failed',attempt+1,error.name,error.message);
+     if(error.name==='NotAllowedError'||error.name==='SecurityError')break;
+     if(error.name==='NotFoundError'||error.name==='OverconstrainedError')continue;
+    }
+   }
+   if(!audioStream){
+    const name=audioError?.name||'unknown error';
+    const detail=audioError?.message||'No microphone stream was returned.';
+    if(name==='NotAllowedError'||name==='SecurityError')throw new Error('Android WebView refused microphone capture even though app permission is enabled. The WebView media permission grant did not complete.');
+    if(name==='NotReadableError'||name==='AbortError')throw new Error('Android audio input could not be initialized by WebView after two capture modes. This is an AudioRecord/WebView startup failure, not a PingBox account or TURN error. Restart the phone to reset the audio input service, then retry.');
+    throw new Error('Microphone startup failed ('+name+'): '+detail);
    }
    try{videoStream=await navigator.mediaDevices.getUserMedia({video:true})}
    catch(videoError){
