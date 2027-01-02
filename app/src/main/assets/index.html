@@ -1699,7 +1699,23 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   return s;
  };
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
- const rpc=async(name,args={})=>{const {client,s}=await clientFor();const {data,error}=await client.rpc(name,args,{headers:{Authorization:'Bearer '+s.access_token}});if(error)throw error;return data};
+ // Use an explicit REST request for matchmaking RPCs. The rpc() third argument is not a generic headers bag.
+ const rpc=async(name,args={})=>{
+  let {s}=await clientFor();
+  const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args)});
+  let response=await send(s.access_token);
+  if(response.status===401&&window.pbEnsureCloudSession){
+   s=await window.pbEnsureCloudSession(true);
+   const claims=tokenClaims(s?.access_token);
+   if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id)throw new Error('Your PingBox sign-in session expired. Sign out, sign in again, then retry.');
+   if(state.client)state.client.realtime.setAuth(s.access_token);
+   response=await send(s.access_token);
+  }
+  const raw=await response.text();let data=null;
+  try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+  if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
+  return data;
+ };
  const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
