@@ -15,7 +15,7 @@ const {
   PORT = 10000
 } = process.env;
 
-const required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "TURNIX_API_TOKEN"];
+const required = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 const missing = required.filter((key) => !process.env[key]);
 if (missing.length) {
   console.error("Missing required environment variables:", missing.join(", "));
@@ -67,6 +67,7 @@ async function requireSupabaseUser(req, res, next) {
 }
 
 app.post("/api/turn-credentials", requireSupabaseUser, limiter, async (req, res) => {
+  if (!TURNIX_API_TOKEN) return res.status(503).json({ error: "TURN service is awaiting server-side configuration." });
   try {
     const room = typeof req.body?.room === "string"
       ? req.body.room.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)
