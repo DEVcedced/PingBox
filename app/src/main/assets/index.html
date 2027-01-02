@@ -1725,13 +1725,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
-  let busy=false,failures=0;
+  let busy=false,failures=0,timerId=null;
   // The database authorizes room broadcasts only while both matched queue rows
   // have a fresh last_seen_at. Renew the existing room, but never call startPeer
   // while the server still reports the same room and partner.
   state.leaseTimer=setInterval(async()=>{
    if(state.pc!==pc||!state.active||state.runId!==runId){
-    clearInterval(state.leaseTimer);state.leaseTimer=null;return;
+    clearInterval(timerId);
+    if(state.leaseTimer===timerId)state.leaseTimer=null;
+    return;
    }
    if(busy)return;
    busy=true;
@@ -1746,7 +1748,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      return;
     }
     // The other participant left or the server replaced an expired room.
-    clearInterval(state.leaseTimer);state.leaseTimer=null;
+    clearInterval(timerId);
+    if(state.leaseTimer===timerId)state.leaseTimer=null;
     await closePeer();
     if(!state.active||state.runId!==runId)return;
     if(match?.match_status==='matched'&&match.matched_room_id&&match.partner_user_id){
@@ -1768,6 +1771,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     busy=false;
    }
   },20000);
+  timerId=state.leaseTimer;
  };
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling();try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
