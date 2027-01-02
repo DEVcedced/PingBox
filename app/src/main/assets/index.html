@@ -1731,7 +1731,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   state.turnReady=true;
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
   const pc=new RTCPeerConnection({iceServers});state.pc=pc;
-  let peerReady=false,offerSent=false,channelSubscribed=false;
+  let peerReady=false,offerSent=false,answerReceived=false,offerAttempts=0,channelSubscribed=false;
   const pendingLocalIce=[],pendingRemoteIce=[];
   const sendSignal=async(payload)=>{
    if(!channelSubscribed){if(payload.type==='ice')pendingLocalIce.push(payload);return false}
@@ -1742,10 +1742,10 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const flushLocalIce=async()=>{while(channelSubscribed&&pendingLocalIce.length){const candidate=pendingLocalIce[0];try{await sendSignal(candidate);pendingLocalIce.shift()}catch(error){console.warn('Local ICE delivery will retry',error);break}}};
   const flushRemoteIce=async()=>{while(pendingRemoteIce.length&&pc.remoteDescription){const candidate=pendingRemoteIce.shift();try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}}};
   const sendOffer=async()=>{
-   if(offerSent||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed)return;
-   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+   if(answerReceived||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed||offerAttempts>=4)return;
+   if(pc.signalingState!=='have-local-offer'){const offer=await pc.createOffer();await pc.setLocalDescription(offer)}
    await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
-   offerSent=true;
+   offerSent=true;offerAttempts++;
   };
   state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
@@ -1757,7 +1757,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
      await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
     }else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){
-     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
+     await pc.setRemoteDescription(payload.sdp);answerReceived=true;await flushRemoteIce();
     }else if(payload.type==='ice'&&payload.candidate){
      if(pc.remoteDescription){try{await pc.addIceCandidate(payload.candidate)}catch(error){console.warn('ICE candidate rejected',error)}}else pendingRemoteIce.push(payload.candidate);
     }
@@ -1807,8 +1807,11 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await announceReady();
   state.readyTimer=setInterval(()=>{
    if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
-   if(peerReady){sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));if(offerSent){clearInterval(state.readyTimer);state.readyTimer=null}}
-   else announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   if(peerReady&&!answerReceived){
+    if(offerAttempts<4)sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));
+    else scheduleRecovery(pc,'No answer received from the matched peer',1200);
+   }else if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   if(answerReceived){clearInterval(state.readyTimer);state.readyTimer=null}
    flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
   },1500);
  };
