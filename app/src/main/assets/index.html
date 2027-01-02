@@ -2030,8 +2030,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      const local=pair&&stats.get(pair.localCandidateId);
      const path=local?.candidateType==='relay'?'TURN relay':local?.candidateType==='host'?'direct LAN':local?.candidateType==='srflx'?'direct STUN':'connected';
      const detail=path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Network path is not yet confirmed.';
-     const remoteHasAudio=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live');
-     const remoteHasVideo=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live');
+     const remoteHasAudio=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+     const remoteHasVideo=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
      if(remoteHasAudio&&remoteHasVideo)status('Connected',detail,'LIVE');
      else refreshRemoteMediaStatus();
     }).catch(error=>console.warn('Could not inspect selected ICE path',error));
@@ -2123,7 +2123,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    for(let attempt=0;attempt<audioAttempts.length&&!audioStream;attempt++){
     try{
      audioStream=await navigator.mediaDevices.getUserMedia(audioAttempts[attempt]);
-     if(runId!==state.runId){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error('Random Video startup was cancelled.');}
+     if(runId!==state.runId||document.hidden){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error(document.hidden?'Return to PingBox to finish starting Random Video.':'Random Video startup was cancelled.');}
      console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
     }catch(error){
      audioError=error;
@@ -2140,7 +2140,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     if(name==='NotReadableError'||name==='AbortError')throw new Error('Android audio input could not be initialized by WebView after two capture modes. This is an AudioRecord/WebView startup failure, not a PingBox account or TURN error. Restart the phone to reset the audio input service, then retry.');
     throw new Error('Microphone startup failed ('+name+'): '+detail);
    }
-   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error('Random Video startup was cancelled.')}}
+   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId||document.hidden){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error(document.hidden?'Return to PingBox to finish starting Random Video.':'Random Video startup was cancelled.')}}
    catch(videoError){
     console.error('PingBox camera capture failed',videoError.name,videoError.message);
     if(videoError.name==='NotAllowedError'||videoError.name==='SecurityError')throw new Error('Android/WebView denied camera access. Check PingBox camera permission.');
@@ -2186,7 +2186,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    notify(e.message||'Could not start your camera or microphone.');
   }finally{state.starting=false}
  };
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});
+ let backgroundStopTimer=null;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+   // Android permission sheets can briefly change WebView visibility during startup.
+   // Do not cancel getUserMedia while the OS permission flow is still in progress.
+   if(state.active&&!state.starting){
+    if(backgroundStopTimer)clearTimeout(backgroundStopTimer);
+    backgroundStopTimer=setTimeout(()=>{
+     backgroundStopTimer=null;
+     if(document.hidden&&state.active&&!state.starting){console.warn('PingBox ending Random Video after app was backgrounded');stopQueue()}
+    },1800);
+   }
+  }else if(backgroundStopTimer){clearTimeout(backgroundStopTimer);backgroundStopTimer=null}
+ });
  $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
  $('rvNext').addEventListener('click',async()=>{
@@ -2246,7 +2259,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   }catch(error){notify(error.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}
   finally{state.actionBusy=false;if(state.active&&!state.room&&!state.pc)startMatchPolling()}
  });
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
+
  window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&(state.active||state.starting))stopQueue()});
 })();
