@@ -1678,7 +1678,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const session=async()=>{if(window.pbEnsureCloudSession){const s=await window.pbEnsureCloudSession();if(s?.access_token)return s}let s;try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}if(!s?.access_token)throw new Error('Sign in to PingBox before using Random Video.');return s};
@@ -1743,44 +1743,58 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   finally{state.connecting=false}
  };
  const start=async()=>{
-  if(state.active)return;
+  if(state.active||state.starting)return;
   if(!confirm('Random Video is for adults 18+. Confirm that you are 18 or older and agree to follow PingBox safety rules.'))return;
-  $('rvStart').disabled=true;status('Starting camera…','Allow camera and microphone access to continue.','STARTING');
+  state.starting=true;
+  $('rvStart').disabled=true;
+  status('Starting microphone and camera…','Checking each device separately.','STARTING');
+  let audioStream=null,videoStream=null;
   try{
-   const s=await session();
+   await session();
    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Secure camera and microphone capture is unavailable in this WebView. Update Android System WebView and reopen PingBox.');
-   const videoConstraints={facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};
-   let captureError=null;
-   try{
-    state.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:videoConstraints});
-   }catch(combinedError){
-    captureError=combinedError;
-    console.warn('Combined camera/microphone capture failed; retrying devices separately',combinedError.name);
-    let audioStream=null,videoStream=null;
-    try{
-     try{audioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-     catch(audioError){console.warn('Constrained microphone capture failed; retrying basic audio',audioError.name);audioStream=await navigator.mediaDevices.getUserMedia({audio:true})}
-     videoStream=await navigator.mediaDevices.getUserMedia({video:videoConstraints});
-     state.stream=new MediaStream([...audioStream.getAudioTracks(),...videoStream.getVideoTracks()]);
-    }catch(fallbackError){
-     [audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(track=>track.stop()));
-     const cause=fallbackError||captureError;
-     if(cause?.name==='NotAllowedError'||cause?.name==='SecurityError')throw new Error('Android/WebView denied microphone or camera access. Check PingBox app permissions and retry.');
-     if(cause?.name==='NotReadableError'||cause?.name==='AbortError')throw new Error('Android could not open the microphone or camera. Close other apps using them, then restart PingBox and try again.');
-     if(cause?.name==='OverconstrainedError')throw new Error('This camera does not support the requested video settings. Try again after updating Android System WebView.');
-     throw new Error('Camera or microphone could not start ('+(cause?.name||'capture error')+'). '+(cause?.message||'Check device availability and try again.'));
-    }
+   // Android WebView devices can fail a combined request with "Could not start audio source".
+   // Open the microphone and camera independently using browser defaults, avoiding
+   // unsupported audio processing and camera resolution constraints during device startup.
+   try{audioStream=await navigator.mediaDevices.getUserMedia({audio:true})}
+   catch(audioError){
+    console.error('PingBox microphone capture failed',audioError.name,audioError.message);
+    if(audioError.name==='NotAllowedError'||audioError.name==='SecurityError')throw new Error('Android/WebView denied microphone access. Check PingBox microphone permission.');
+    if(audioError.name==='NotReadableError'||audioError.name==='AbortError')throw new Error('Android could not start the microphone. Another app or system service may be using it. Close camera, recorder, voice-call and meeting apps, then reopen PingBox.');
+    throw new Error('Microphone startup failed ('+(audioError.name||'unknown error')+'): '+(audioError.message||'Check microphone availability.'));
    }
-   const audioTracks=state.stream.getAudioTracks(),videoTracks=state.stream.getVideoTracks();
-   if(!audioTracks.length||!videoTracks.length){stopMedia();throw new Error('PingBox did not receive both a microphone and camera track. Please retry.')}
-   audioTracks.forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox microphone track ended',track.readyState)});
-   videoTracks.forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox camera track ended',track.readyState)});
-   $('rvLocal').srcObject=state.stream;$('rvLocal').muted=true;$('rvLocal').play().catch(()=>{});$('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
-   state.active=true;status('Finding someone…','Searching for another available PingBox member.','SEARCHING');await seek();
-   state.poll=setInterval(()=>seek(),2500);
-  }catch(e){console.error('Random video start failed',e);stopMedia();$('rvStart').disabled=false;status('Camera unavailable',e.message||'Camera and microphone access are required.');notify(e.message||'Could not start your camera.')}
+   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true})}
+   catch(videoError){
+    console.error('PingBox camera capture failed',videoError.name,videoError.message);
+    if(videoError.name==='NotAllowedError'||videoError.name==='SecurityError')throw new Error('Android/WebView denied camera access. Check PingBox camera permission.');
+    if(videoError.name==='NotReadableError'||videoError.name==='AbortError')throw new Error('Android could not start the camera. Close Camera, video recorder and other camera apps, then reopen PingBox.');
+    throw new Error('Camera startup failed ('+(videoError.name||'unknown error')+'): '+(videoError.message||'Check camera availability.'));
+   }
+   const audioTracks=audioStream.getAudioTracks(),videoTracks=videoStream.getVideoTracks();
+   if(!audioTracks.length||!videoTracks.length)throw new Error('Android did not provide both microphone and camera tracks. Please retry.');
+   state.stream=new MediaStream([...audioTracks,...videoTracks]);
+   audioStream=null;videoStream=null;
+   state.stream.getAudioTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox microphone track ended',track.readyState)});
+   state.stream.getVideoTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox camera track ended',track.readyState)});
+   $('rvLocal').srcObject=state.stream;
+   $('rvLocal').muted=true;
+   $('rvLocal').play().catch(error=>console.warn('Local camera preview playback blocked',error.name));
+   $('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
+   state.active=true;
+   status('Finding someone…','Microphone and camera are ready. Searching for another available PingBox member.','SEARCHING');
+   await seek();
+   if(state.active)state.poll=setInterval(()=>seek(),2500);
+  }catch(e){
+   console.error('Random video device startup failed',e.name||'Error',e.message||e);
+   [audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(track=>{try{track.stop()}catch(_){}}));
+   stopMedia();
+   state.active=false;
+   $('rvStart').disabled=false;
+   $('rvNext').disabled=true;$('rvEnd').disabled=true;
+   status('Camera or microphone unavailable',e.message||'Could not start your camera or microphone.');
+   notify(e.message||'Could not start your camera or microphone.');
+  }finally{state.starting=false}
  };
- $('rvStart').addEventListener('click',start);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});\n $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',()=>stopQueue());
  $('rvNext').addEventListener('click',async()=>{if(!state.active)return;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();await seek()}catch(e){notify(e.message||'Could not find another person')}});
  $('rvMic').addEventListener('click',()=>{if(!state.stream)return;state.muted=!state.muted;state.stream.getAudioTracks().forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic'});
