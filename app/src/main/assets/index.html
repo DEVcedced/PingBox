@@ -1678,42 +1678,94 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null,runId:0,actionBusy:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const session=async()=>{if(window.pbEnsureCloudSession){const s=await window.pbEnsureCloudSession();if(s?.access_token)return s}let s;try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}if(!s?.access_token)throw new Error('Sign in to PingBox before using Random Video.');return s};
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
  const rpc=async(name,args={})=>{const {client,s}=await clientFor();const {data,error}=await client.rpc(name,args,{headers:{Authorization:'Bearer '+s.access_token}});if(error)throw error;return data};
- const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.ontrack=null;state.pc.onconnectionstatechange=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
+ const recoverCall=async(pc,reason)=>{
+  if(state.pc!==pc||!state.active||state.recovering)return;
+  state.recovering=true;
+  status('Connection lost','Resetting the old room and finding a fresh connection.','RECONNECTING');
+  try{
+   await rpc('leave_random_video_queue');
+   if(state.pc!==pc)return;
+   await closePeer();
+   if(state.active)await seek();
+  }catch(error){
+   console.warn('Random video recovery failed',error);
+   await stopQueue();
+   notify(error.message||'The call could not reconnect. Please start matching again.');
+  }finally{state.recovering=false}
+ };
+ const scheduleRecovery=(pc,reason,delay)=>{
+  if(state.pc!==pc||!state.active||state.recovering)return;
+  if(state.recoveryTimer)clearTimeout(state.recoveryTimer);
+  status('Connection interrupted',reason+' — attempting to reconnect.','RECONNECTING');
+  state.recoveryTimer=setTimeout(()=>recoverCall(pc,reason),delay);
+ };
  const startPeer=async(room,partner,myId)=>{
   await closePeer();state.room=room;state.partner=partner;
   const {client,s}=await clientFor();
-  const requestTurn=()=>fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store'});
-  let turnResponse=await requestTurn();
-  if(turnResponse.status===401&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();client.realtime.setAuth(refreshed.access_token);turnResponse=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+refreshed.access_token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store'})}
+  const requestTurn=async()=>{
+   let response;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     response=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+(attempt===0?s.access_token:(await session()).access_token),'Content-Type':'application/json'},credentials:'omit',cache:'no-store'});
+    }catch(error){if(attempt===1)throw new Error('Could not reach the secure TURN relay service. Check your connection and try again.');await new Promise(resolve=>setTimeout(resolve,800));continue}
+    if(response.status===401&&attempt===0&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();client.realtime.setAuth(refreshed.access_token);continue}
+    if(response.status>=500&&attempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue}
+    return response;
+   }
+   return response;
+  };
+  const turnResponse=await requestTurn();
   const turnRaw=await turnResponse.text();let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
   if(!turnResponse.ok)throw new Error(turnData?.error||'Secure TURN service unavailable ('+turnResponse.status+').');
   const iceServers=turnData?.iceServers;
   if(!Array.isArray(iceServers)||!iceServers.length||!iceServers.some(server=>(Array.isArray(server?.urls)?server.urls:[server?.urls]).some(url=>typeof url==='string'&&/^turns?:/i.test(url)))||typeof turnData.expiresAt!=='string'||!Number.isFinite(Date.parse(turnData.expiresAt))||Date.parse(turnData.expiresAt)<=Date.now())throw new Error('TURN service returned missing, invalid, or expired relay credentials. Please try again later.');
   state.turnReady=true;
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
-  const pc=new RTCPeerConnection({iceServers});state.pc=pc;let peerReady=false,offerSent=false;const sendOffer=async()=>{if(offerSent||!peerReady||String(myId)>=String(partner)||state.pc!==pc)return;offerSent=true;const offer=await pc.createOffer();await pc.setLocalDescription(offer);await ch.send({type:'broadcast',event:'signal',payload:{type:'offer',from:myId,sdp:pc.localDescription}})};const pendingIce=[];const flushIce=async()=>{while(pendingIce.length){const candidate=pendingIce.shift();try{await pc.addIceCandidate(candidate)}catch(e){console.warn('Buffered ICE candidate skipped',e)}}};
-  state.stream.getTracks().forEach(t=>pc.addTrack(t,state.stream));
+  const pc=new RTCPeerConnection({iceServers});state.pc=pc;
+  let peerReady=false,offerSent=false,channelSubscribed=false;
+  const pendingLocalIce=[],pendingRemoteIce=[];
+  const sendSignal=async(payload)=>{
+   if(!channelSubscribed){if(payload.type==='ice')pendingLocalIce.push(payload);return false}
+   const result=await ch.send({type:'broadcast',event:'signal',payload});
+   if(result?.status&&result.status!=='ok')throw new Error('Video signaling delivery was not acknowledged.');
+   return true;
+  };
+  const flushLocalIce=async()=>{while(channelSubscribed&&pendingLocalIce.length){const candidate=pendingLocalIce[0];try{await sendSignal(candidate);pendingLocalIce.shift()}catch(error){console.warn('Local ICE delivery will retry',error);break}}};
+  const flushRemoteIce=async()=>{while(pendingRemoteIce.length&&pc.remoteDescription){const candidate=pendingRemoteIce.shift();try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}}};
+  const sendOffer=async()=>{
+   if(offerSent||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed)return;
+   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+   await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
+   offerSent=true;
+  };
+  state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
    if(!payload||payload.from!==partner||state.pc!==pc)return;
    try{
     if(payload.type==='ready'){peerReady=true;await sendOffer();return}
-    if(payload.type==='offer'){await pc.setRemoteDescription(payload.sdp);await flushIce();const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:pc.localDescription}})}
-    else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(payload.sdp);await flushIce()}
-    else if(payload.type==='ice'&&payload.candidate){if(pc.remoteDescription)try{await pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}else pendingIce.push(payload.candidate)}
-   }catch(e){console.warn('Video signaling message failed',e)}
+    if(payload.type==='offer'){
+     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
+     const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+     await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
+    }else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){
+     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
+    }else if(payload.type==='ice'&&payload.candidate){
+     if(pc.remoteDescription){try{await pc.addIceCandidate(payload.candidate)}catch(error){console.warn('ICE candidate rejected',error)}}else pendingRemoteIce.push(payload.candidate);
+    }
+   }catch(error){console.warn('Video signaling message failed',error)}
   });
-  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
-  pc.ontrack=e=>{
+  pc.ontrack=event=>{
    const remote=$('rvRemote');
-   const incoming=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);
+   const incoming=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
    if(remote.srcObject!==incoming)remote.srcObject=incoming;
    remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
    const playRemote=()=>remote.play().then(()=>{if(state.pc===pc)status('Connected','Microphone and video are connected.','LIVE')}).catch(error=>{
@@ -1721,15 +1773,44 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     status('Connected — tap video for sound','Your call is connected. Tap the video once if Android pauses remote audio.','LIVE');
    });
    playRemote();
-   if(e.track.kind==='audio'){
-    e.track.enabled=true;
-    e.track.onunmute=playRemote;
-    e.track.onended=()=>console.warn('Remote audio track ended');
-   }
+   if(event.track.kind==='audio'){event.track.enabled=true;event.track.onunmute=playRemote;event.track.onended=()=>scheduleRecovery(pc,'Remote audio ended',2500)}
+   if(event.track.kind==='video')event.track.onended=()=>scheduleRecovery(pc,'Remote video ended',2500);
   };
-  pc.onicecandidate=e=>{if(e.candidate&&state.channel===ch)ch.send({type:'broadcast',event:'signal',payload:{type:'ice',from:myId,candidate:e.candidate.toJSON()}}).catch(()=>{})};
-  pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected',state.turnReady?'Secure relay ready. You are now talking with another PingBox member.':'Direct connection active; some networks may not connect until TURN is configured.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
-  const announceReady=()=>ch.send({type:'broadcast',event:'signal',payload:{type:'ready',from:myId}});await announceReady();state.readyTimer=setInterval(()=>{if(peerReady){clearInterval(state.readyTimer);state.readyTimer=null;return}announceReady().catch(e=>console.warn('Video readiness announcement failed',e))},1500);
+  pc.onicecandidate=event=>{
+   if(event.candidate&&state.channel===ch)sendSignal({type:'ice',from:myId,candidate:event.candidate.toJSON()}).catch(error=>{console.warn('ICE candidate send failed',error);pendingLocalIce.push({type:'ice',from:myId,candidate:event.candidate.toJSON()})});
+  };
+  pc.onicecandidateerror=event=>console.warn('WebRTC ICE candidate error',event.errorCode,event.errorText,event.url||'');
+  const handleConnectivity=()=>{
+   if(state.pc!==pc)return;
+   if(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'){
+    if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}
+    status('Connected',state.turnReady?'Secure relay credentials are active. You are now talking with another PingBox member.':'Video connection active.','LIVE');
+    return;
+   }
+   if(pc.connectionState==='failed'||pc.iceConnectionState==='failed'){scheduleRecovery(pc,'WebRTC connection failed',1800);return}
+   if(pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected')scheduleRecovery(pc,'Network connection dropped',9000);
+  };
+  pc.onconnectionstatechange=handleConnectivity;
+  pc.oniceconnectionstatechange=handleConnectivity;
+  await new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);
+   ch.subscribe(status=>{
+    if(status==='SUBSCRIBED'){
+     channelSubscribed=true;clearTimeout(timeout);resolve(status);
+     flushLocalIce().catch(error=>console.warn('Could not flush local ICE candidates',error));
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+     clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'));
+    }else if(status==='CLOSED'&&state.pc===pc)scheduleRecovery(pc,'Signaling channel closed',1500);
+   });
+  });
+  const announceReady=()=>sendSignal({type:'ready',from:myId});
+  await announceReady();
+  state.readyTimer=setInterval(()=>{
+   if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
+   if(peerReady){sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));if(offerSent){clearInterval(state.readyTimer);state.readyTimer=null}}
+   else announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+  },1500);
  };
  const seek=async()=>{
   if(!state.active||state.connecting||state.actionBusy)return;state.connecting=true;
