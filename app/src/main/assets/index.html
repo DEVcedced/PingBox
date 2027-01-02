@@ -2088,14 +2088,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   pc.onconnectionstatechange=handleConnectivity;
   pc.oniceconnectionstatechange=handleConnectivity;
   await new Promise((resolve,reject)=>{
+   let subscriptionResolved=false;
    const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);
    ch.subscribe(status=>{
     if(status==='SUBSCRIBED'){
-     channelSubscribed=true;clearTimeout(timeout);resolve(status);
+     channelSubscribed=true;subscriptionResolved=true;clearTimeout(timeout);resolve(status);
      flushLocalIce().catch(error=>console.warn('Could not flush local ICE candidates',error));
     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
-     clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'));
-    }else if(status==='CLOSED'&&state.pc===pc)scheduleRecovery(pc,'Signaling channel closed',1500);
+     clearTimeout(timeout);
+     if(!subscriptionResolved)reject(new Error('Secure video signaling is unavailable.'));
+     else if(state.pc===pc&&state.active)scheduleRecovery(pc,'Video signaling channel failed after connecting',1200);
+    }else if(status==='CLOSED'&&state.pc===pc&&state.active){
+     if(!subscriptionResolved)reject(new Error('Secure video signaling closed before connection.'));
+     else scheduleRecovery(pc,'Signaling channel closed',1200);
+    }
    });
   });
   const announceReady=()=>sendSignal({type:'ready',from:myId});
