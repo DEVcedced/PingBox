@@ -1772,6 +1772,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
     }catch(error){
      audioError=error;
+     if(runId!==state.runId)break;
      console.warn('PingBox microphone capture attempt failed',attempt+1,error.name,error.message);
      if(error.name==='NotAllowedError'||error.name==='SecurityError')break;
      if(error.name==='NotFoundError'||error.name==='OverconstrainedError')continue;
