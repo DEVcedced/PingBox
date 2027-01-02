@@ -1749,10 +1749,12 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   state.starting=true;
   const runId=++state.runId;
   $('rvStart').disabled=true;
+  $('rvEnd').disabled=false;
   status('Starting microphone and camera…','Checking each device separately.','STARTING');
   let audioStream=null,videoStream=null;
   try{
    await session();
+   if(runId!==state.runId)return;
    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Secure camera and microphone capture is unavailable in this WebView. Update Android System WebView and reopen PingBox.');
    // Android WebView devices can fail a combined request with "Could not start audio source".
    // Open the microphone and camera independently using browser defaults, avoiding
@@ -1818,7 +1820,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    notify(e.message||'Could not start your camera or microphone.');
   }finally{state.starting=false}
  };
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});\n $('rvStart').addEventListener('click',start);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});
+ $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
  $('rvNext').addEventListener('click',async()=>{if(!state.active||state.actionBusy)return;state.actionBusy=true;$('rvNext').disabled=true;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();if(!state.active)return;await seek()}catch(e){notify(e.message||'Could not find another person');await stopQueue()}finally{state.actionBusy=false;if(state.active)$('rvNext').disabled=false}});
  $('rvMic').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getAudioTracks();if(!tracks.length){notify('No microphone track is available.');return}state.muted=!state.muted;tracks.forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic';$('rvMic').setAttribute('aria-pressed',String(state.muted));});
