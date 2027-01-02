@@ -1682,15 +1682,24 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
+ const waitForSession=async(value)=>{
+  let timer=null;
+  try{
+   return await Promise.race([
+    Promise.resolve(value),
+    new Promise((_,reject)=>{timer=setTimeout(()=>{const error=new Error('PingBox sign-in session refresh timed out. Check your internet connection and retry.');error.name='TimeoutError';reject(error)},12000)})
+   ]);
+  }finally{if(timer)clearTimeout(timer)}
+ };
  const session=async()=>{
   let s=null;
-  if(window.pbEnsureCloudSession)s=await window.pbEnsureCloudSession();
+  if(window.pbEnsureCloudSession)s=await waitForSession(window.pbEnsureCloudSession());
   if(!s?.access_token){try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}}
   if(!s?.access_token||!s?.user?.id)throw new Error('Sign in to PingBox before using Random Video.');
   let claims=tokenClaims(s.access_token);
   // Never call matchmaking with the publishable/anon token or a stale token for another account.
   if((claims?.role!=='authenticated'||claims?.sub!==s.user.id)&&window.pbEnsureCloudSession){
-   s=await window.pbEnsureCloudSession(true);
+   s=await waitForSession(window.pbEnsureCloudSession(true));
    claims=tokenClaims(s?.access_token);
   }
   if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id){
