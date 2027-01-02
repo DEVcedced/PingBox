@@ -1710,7 +1710,22 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    }catch(e){console.warn('Video signaling message failed',e)}
   });
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
-  pc.ontrack=e=>{if(e.streams&&e.streams[0]){$('rvRemote').srcObject=e.streams[0];$('rvRemote').play().catch(()=>{})}};
+  pc.ontrack=e=>{
+   const remote=$('rvRemote');
+   const incoming=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);
+   if(remote.srcObject!==incoming)remote.srcObject=incoming;
+   remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
+   const playRemote=()=>remote.play().then(()=>{if(state.pc===pc)status('Connected','Microphone and video are connected.','LIVE')}).catch(error=>{
+    console.warn('Remote media autoplay was blocked',error.name);
+    status('Connected — tap video for sound','Your call is connected. Tap the video once if Android pauses remote audio.','LIVE');
+   });
+   playRemote();
+   if(e.track.kind==='audio'){
+    e.track.enabled=true;
+    e.track.onunmute=playRemote;
+    e.track.onended=()=>console.warn('Remote audio track ended');
+   }
+  };
   pc.onicecandidate=e=>{if(e.candidate&&state.channel===ch)ch.send({type:'broadcast',event:'signal',payload:{type:'ice',from:myId,candidate:e.candidate.toJSON()}}).catch(()=>{})};
   pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected',state.turnReady?'Secure relay ready. You are now talking with another PingBox member.':'Direct connection active; some networks may not connect until TURN is configured.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
   if(String(myId)<String(partner)){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await ch.send({type:'broadcast',event:'signal',payload:{type:'offer',from:myId,sdp:pc.localDescription}})}
