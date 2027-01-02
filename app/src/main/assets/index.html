@@ -1678,7 +1678,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
@@ -1700,9 +1700,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  };
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
  // Use an explicit REST request for matchmaking RPCs. The rpc() third argument is not a generic headers bag.
- const rpc=async(name,args={})=>{
+ const rpc=async(name,args={},signal)=>{
   let {s}=await clientFor();
-  const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args)});
+  const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),...(signal?{signal}:{})});
   let response=await send(s.access_token);
   if(response.status===401&&window.pbEnsureCloudSession){
    s=await window.pbEnsureCloudSession(true);
@@ -1722,7 +1722,57 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
+  if(state.leaseTimer)clearInterval(state.leaseTimer);
+  let busy=false,failures=0,timerId=null;
+  // The database authorizes room broadcasts only while both matched queue rows
+  // have a fresh last_seen_at. Renew the existing room, but never call startPeer
+  // while the server still reports the same room and partner.
+  state.leaseTimer=setInterval(async()=>{
+   if(state.pc!==pc||!state.active||state.runId!==runId){
+    clearInterval(timerId);
+    if(state.leaseTimer===timerId)state.leaseTimer=null;
+    return;
+   }
+   if(busy)return;
+   busy=true;
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),10000);
+   try{
+    const rows=await rpc('find_random_video_match',{},controller.signal);
+    if(state.pc!==pc||!state.active||state.runId!==runId)return;
+    const match=Array.isArray(rows)?rows[0]:rows;
+    if(match?.match_status==='matched'&&match.matched_room_id===room&&match.partner_user_id===partner){
+     failures=0;
+     return;
+    }
+    // The other participant left or the server replaced an expired room.
+    clearInterval(timerId);
+    if(state.leaseTimer===timerId)state.leaseTimer=null;
+    await closePeer();
+    if(!state.active||state.runId!==runId)return;
+    if(match?.match_status==='matched'&&match.matched_room_id&&match.partner_user_id){
+     status('Connecting…','Your previous room expired. Connecting to the new match.','CONNECTING');
+     const current=await session();
+     if(state.active&&state.runId===runId&&!state.pc)await startPeer(match.matched_room_id,match.partner_user_id,current.user.id);
+    }else{
+     status('Finding someone…','The previous match ended. Looking for another person.','SEARCHING');
+     startMatchPolling();
+    }
+   }catch(error){
+    if(!state.active||state.runId!==runId||state.pc!==pc)return;
+    failures++;
+    console.warn('Random Video room lease renewal failed',failures,error);
+    // Two consecutive failures still leave time before the 60-second lease expires.
+    if(failures>=2)scheduleRecovery(pc,'Room heartbeat could not be renewed',1000);
+   }finally{
+    clearTimeout(timeout);
+    busy=false;
+   }
+  },20000);
+  timerId=state.leaseTimer;
+ };
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling();try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
  const recoverCall=async(pc,reason)=>{
@@ -1870,6 +1920,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   });
   const announceReady=()=>sendSignal({type:'ready',from:myId});
   await announceReady();
+  startRoomLeaseHeartbeat(pc,room,partner,runId);
   state.readyTimer=setInterval(()=>{
    if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
    if(peerReady&&!answerReceived){
