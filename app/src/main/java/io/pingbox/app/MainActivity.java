@@ -92,10 +92,12 @@ public class MainActivity extends ComponentActivity {
             PermissionRequest pending = pendingMediaPermissionRequest;
             pendingMediaPermissionRequest = null;
             if (pending == null) return;
-            boolean cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-            boolean audioGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-            if (cameraGranted && audioGranted && !isFinishing() && !isDestroyed()) pending.grant(pending.getResources());
-            else pending.deny();
+            if (hasRequestedMediaPermissions(pending) && !isFinishing() && !isDestroyed()) {
+                pending.grant(pending.getResources());
+            } else {
+                Log.w("PingBox-WebView", "WebView media permission denied or unavailable after Android permission result");
+                pending.deny();
+            }
         });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
@@ -224,22 +226,43 @@ public class MainActivity extends ComponentActivity {
                         if (request != null) request.deny();
                         return;
                     }
-                    for (String resource : request.getResources()) {
-                        if (!PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
-                                && !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                    String[] resources = request.getResources();
+                    if (resources == null || resources.length == 0) {
+                        request.deny();
+                        return;
+                    }
+                    boolean needsCamera = false;
+                    boolean needsAudio = false;
+                    for (String resource : resources) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
+                        else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsAudio = true;
+                        else {
+                            Log.w("PingBox-WebView", "Denied unsupported WebView media resource");
                             request.deny();
                             return;
                         }
                     }
-                    boolean cameraGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-                    boolean audioGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                    if (cameraGranted && audioGranted) {
-                        request.grant(request.getResources());
+                    if (hasRequestedMediaPermissions(request)) {
+                        request.grant(resources);
                         return;
                     }
                     if (pendingMediaPermissionRequest != null) pendingMediaPermissionRequest.deny();
                     pendingMediaPermissionRequest = request;
-                    mediaPermissionLauncher.launch(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO});
+                    boolean cameraGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean audioGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    String[] missingPermissions;
+                    if (needsCamera && !cameraGranted && needsAudio && !audioGranted) {
+                        missingPermissions = new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO};
+                    } else if (needsCamera && !cameraGranted) {
+                        missingPermissions = new String[]{Manifest.permission.CAMERA};
+                    } else if (needsAudio && !audioGranted) {
+                        missingPermissions = new String[]{Manifest.permission.RECORD_AUDIO};
+                    } else {
+                        pendingMediaPermissionRequest = null;
+                        request.deny();
+                        return;
+                    }
+                    mediaPermissionLauncher.launch(missingPermissions);
                 });
             }
             @Override public void onPermissionRequestCanceled(PermissionRequest request) {
@@ -276,6 +299,22 @@ public class MainActivity extends ComponentActivity {
         initializeAdsWithConsent();
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
+    }
+
+    private boolean hasRequestedMediaPermissions(PermissionRequest request) {
+        if (request == null || isFinishing() || isDestroyed()) return false;
+        boolean needsCamera = false;
+        boolean needsAudio = false;
+        String[] resources = request.getResources();
+        if (resources == null || resources.length == 0) return false;
+        for (String resource : resources) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
+            else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsAudio = true;
+            else return false;
+        }
+        boolean cameraGranted = !needsCamera || ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean audioGranted = !needsAudio || ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        return cameraGranted && audioGranted;
     }
 
     private void initializeAdsWithConsent() {
