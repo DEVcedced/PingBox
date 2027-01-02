@@ -1686,17 +1686,17 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await closePeer();state.room=room;state.partner=partner;
   const {client}=await clientFor();
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
-  ch.on('broadcast',{event:'signal'},async({payload})=>{
-   if(!payload||payload.from!==partner||!state.pc)return;
-   try{
-    if(payload.type==='offer'){await state.pc.setRemoteDescription(payload.sdp);const answer=await state.pc.createAnswer();await state.pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:state.pc.localDescription}})}
-    else if(payload.type==='answer'&&state.pc.signalingState==='have-local-offer'){await state.pc.setRemoteDescription(payload.sdp)}
-    else if(payload.type==='ice'&&payload.candidate){try{await state.pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}}
-   }catch(e){console.warn('Video signaling message failed',e)}
-  });
-  const sub=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
   const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});state.pc=pc;
   state.stream.getTracks().forEach(t=>pc.addTrack(t,state.stream));
+  ch.on('broadcast',{event:'signal'},async({payload})=>{
+   if(!payload||payload.from!==partner||state.pc!==pc)return;
+   try{
+    if(payload.type==='offer'){await pc.setRemoteDescription(payload.sdp);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:pc.localDescription}})}
+    else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(payload.sdp)}
+    else if(payload.type==='ice'&&payload.candidate){try{await pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}}
+   }catch(e){console.warn('Video signaling message failed',e)}
+  });
+  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
   pc.ontrack=e=>{if(e.streams&&e.streams[0]){$('rvRemote').srcObject=e.streams[0];$('rvRemote').play().catch(()=>{})}};
   pc.onicecandidate=e=>{if(e.candidate&&state.channel===ch)ch.send({type:'broadcast',event:'signal',payload:{type:'ice',from:myId,candidate:e.candidate.toJSON()}}).catch(()=>{})};
   pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected','You are now talking with another PingBox member.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
@@ -1727,7 +1727,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  };
  $('rvStart').addEventListener('click',start);
  $('rvEnd').addEventListener('click',()=>stopQueue());
- $('rvNext').addEventListener('click',async()=>{if(!state.active)return;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');await closePeer();try{await seek()}catch(e){notify(e.message)}});
+ $('rvNext').addEventListener('click',async()=>{if(!state.active)return;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();await seek()}catch(e){notify(e.message||'Could not find another person')}});
  $('rvMic').addEventListener('click',()=>{if(!state.stream)return;state.muted=!state.muted;state.stream.getAudioTracks().forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic'});
  $('rvCamera').addEventListener('click',()=>{if(!state.stream)return;state.cameraOff=!state.cameraOff;state.stream.getVideoTracks().forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off'});
  $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported)return;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}try{await rpc('report_random_video_user',{p_reported_user_id:state.partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You will not be matched with this person again.');await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();await seek()}catch(e){notify(e.message||'Could not submit report')}});
