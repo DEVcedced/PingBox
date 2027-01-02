@@ -358,6 +358,11 @@ window.requestPingBoxAd = requestPingBoxAd;
   <p class="rv-disclaimer">Random Video is for adults 18+. Only connect with people you are comfortable speaking with. Video is peer-to-peer; network relay support may be needed for some connections.</p>
  </div>
 </section>
+   <section id="groups" class="view" hidden aria-hidden="true">
+    <button id="newGroup" type="button" hidden>New group</button>
+    <div id="groupCloudInvites"></div><div id="groupsList"></div><div id="emptyGroups" hidden></div>
+    <span id="groupCount" hidden>0</span><span id="groupStat" hidden>0</span>
+   </section>
    <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>Private conversations with your PingBox contacts.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
       <section id="privacy" class="view">
        <div class="welcome"><div><div class="eyebrow">YOUR DATA, YOUR CHOICE</div><h1>Privacy & security</h1><p>Account protection, sharing controls and device privacy in one place.</p></div></div>
