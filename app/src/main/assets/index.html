@@ -1678,7 +1678,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,iceRetryTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,iceRetryTimer:null,connectTimer:null,mediaTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
@@ -1701,20 +1701,27 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
  // Use an explicit REST request for matchmaking RPCs. The rpc() third argument is not a generic headers bag.
  const rpc=async(name,args={},signal)=>{
-  let {s}=await clientFor();
-  const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),...(signal?{signal}:{})});
-  let response=await send(s.access_token);
-  if(response.status===401&&window.pbEnsureCloudSession){
-   s=await window.pbEnsureCloudSession(true);
-   const claims=tokenClaims(s?.access_token);
-   if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id)throw new Error('Your PingBox sign-in session expired. Sign out, sign in again, then retry.');
-   if(state.client)state.client.realtime.setAuth(s.access_token);
-   response=await send(s.access_token);
-  }
-  const raw=await response.text();let data=null;
-  try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
-  if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
-  return data;
+  // Never leave Start/Next/End/recovery waiting forever on a stalled REST fetch.
+  // Callers with a dedicated AbortSignal keep their own timeout.
+  const ownedController=signal?null:new AbortController();
+  const requestSignal=signal||ownedController.signal;
+  const timeout=ownedController?setTimeout(()=>ownedController.abort(),12000):null;
+  try{
+   let {s}=await clientFor();
+   const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),signal:requestSignal});
+   let response=await send(s.access_token);
+   if(response.status===401&&window.pbEnsureCloudSession){
+    s=await window.pbEnsureCloudSession(true);
+    const claims=tokenClaims(s?.access_token);
+    if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id)throw new Error('Your PingBox sign-in session expired. Sign out, sign in again, then retry.');
+    if(state.client)state.client.realtime.setAuth(s.access_token);
+    response=await send(s.access_token);
+   }
+   const raw=await response.text();let data=null;
+   try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+   if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
+   return data;
+  }finally{if(timeout)clearTimeout(timeout)}
  };
  const formatMatchError=error=>{
   const detail=[error?.message,error?.details,error?.hint].filter(Boolean).join(' · ');
@@ -1729,7 +1736,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.onicegatheringstatechange=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.connectTimer){clearTimeout(state.connectTimer);state.connectTimer=null}if(state.mediaTimer){clearTimeout(state.mediaTimer);state.mediaTimer=null}if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.onicegatheringstatechange=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
   let busy=false,failures=0,timerId=null;
@@ -1950,6 +1957,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
    const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
    if(hasAudio&&hasVideo){
+    if(state.mediaTimer){clearTimeout(state.mediaTimer);state.mediaTimer=null}
     status(remotePlaybackBlocked?'Connected — tap video for sound':'Connected',
      remotePlaybackBlocked?'Your call is connected. Tap the video once if Android pauses remote audio.':'Microphone and video are connected.','LIVE');
    }else{
@@ -2020,7 +2028,21 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const handleConnectivity=()=>{
    if(state.pc!==pc)return;
    if(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'){
+    if(state.connectTimer){clearTimeout(state.connectTimer);state.connectTimer=null}
     if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}
+    const gotAudio=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+    const gotVideo=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
+    if(!gotAudio||!gotVideo){
+     if(state.mediaTimer)clearTimeout(state.mediaTimer);
+     state.mediaTimer=setTimeout(()=>{
+      state.mediaTimer=null;
+      if(state.pc===pc&&state.active){
+       const audioNow=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live'&&!track.muted);
+       const videoNow=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live'&&!track.muted);
+       if(!audioNow||!videoNow)scheduleRecovery(pc,'Remote audio/video did not arrive',1000);
+      }
+     },15000);
+    }
     const pcAtConnect=pc;
     pc.getStats().then(stats=>{
      if(state.pc!==pcAtConnect)return;
@@ -2056,6 +2078,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const announceReady=()=>sendSignal({type:'ready',from:myId});
   await announceReady();
   startRoomLeaseHeartbeat(pc,room,partner,runId);
+  // Some WebViews keep ICE in checking/connecting forever without emitting FAILED.
+  if(pc.connectionState!=='connected'&&pc.iceConnectionState!=='connected'&&pc.iceConnectionState!=='completed'){
+   state.connectTimer=setTimeout(()=>{
+    state.connectTimer=null;
+    if(state.pc===pc&&state.active&&pc.connectionState!=='connected'&&pc.iceConnectionState!=='connected'&&pc.iceConnectionState!=='completed'){
+     scheduleRecovery(pc,'ICE connection timed out before media transport connected',1000);
+    }
+   },30000);
+  }
   state.readyTimer=setInterval(()=>{
    if(state.pc!==pc||!state.active||state.runId!==runId){clearInterval(state.readyTimer);state.readyTimer=null;return}
    if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
@@ -2184,7 +2215,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    $('rvNext').disabled=true;$('rvEnd').disabled=true;
    status('Camera or microphone unavailable',e.message||'Could not start your camera or microphone.');
    notify(e.message||'Could not start your camera or microphone.');
-  }finally{state.starting=false}
+  }finally{state.starting=false;if(document.hidden&&state.active){console.warn('PingBox ending Random Video because app remained in background after startup');stopQueue()}}
  };
  let backgroundStopTimer=null;
  document.addEventListener('visibilitychange',()=>{
