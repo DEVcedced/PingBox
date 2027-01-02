@@ -1711,20 +1711,29 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const startPeer=async(room,partner,myId)=>{
   await closePeer();state.room=room;state.partner=partner;
   const {client,s}=await clientFor();
+  state.turnReady=false;
   const requestTurn=async()=>{
-   let response;
+   let response,raw='';
    for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),8000);
     try{
-     response=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+(attempt===0?s.access_token:(await session()).access_token),'Content-Type':'application/json'},credentials:'omit',cache:'no-store'});
-    }catch(error){if(attempt===1)throw new Error('Could not reach the secure TURN relay service. Check your connection and try again.');await new Promise(resolve=>setTimeout(resolve,800));continue}
+     response=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+(attempt===0?s.access_token:(await session()).access_token),'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
+     raw=await response.text();
+    }catch(error){
+     if(attempt===1)throw new Error('Secure TURN service timed out or could not be reached. Check your connection and try again.');
+     await new Promise(resolve=>setTimeout(resolve,800));
+     continue;
+    }finally{clearTimeout(timeout)}
     if(response.status===401&&attempt===0&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();client.realtime.setAuth(refreshed.access_token);continue}
     if(response.status>=500&&attempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue}
-    return response;
+    return {response,raw};
    }
-   return response;
+   return {response,raw};
   };
-  const turnResponse=await requestTurn();
-  const turnRaw=await turnResponse.text();let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
+  const turnResult=await requestTurn();
+  const turnResponse=turnResult.response;
+  const turnRaw=turnResult.raw;let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
   if(!turnResponse.ok)throw new Error(turnData?.error||'Secure TURN service unavailable ('+turnResponse.status+').');
   const iceServers=turnData?.iceServers;
   if(!Array.isArray(iceServers)||!iceServers.length||!iceServers.some(server=>(Array.isArray(server?.urls)?server.urls:[server?.urls]).some(url=>typeof url==='string'&&/^turns?:/i.test(url)))||typeof turnData.expiresAt!=='string'||!Number.isFinite(Date.parse(turnData.expiresAt))||Date.parse(turnData.expiresAt)<=Date.now())throw new Error('TURN service returned missing, invalid, or expired relay credentials. Please try again later.');
@@ -1785,7 +1794,16 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(state.pc!==pc)return;
    if(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'){
     if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}
-    status('Connected',state.turnReady?'Secure relay credentials are active. You are now talking with another PingBox member.':'Video connection active.','LIVE');
+    const pcAtConnect=pc;
+    pc.getStats().then(stats=>{
+     if(state.pc!==pcAtConnect)return;
+     const reports=Array.from(stats.values());
+     const transport=reports.find(item=>item.type==='transport'&&item.selectedCandidatePairId);
+     const pair=(transport&&stats.get(transport.selectedCandidatePairId))||reports.find(item=>item.type==='candidate-pair'&&item.state==='succeeded'&&(item.selected||item.nominated));
+     const local=pair&&stats.get(pair.localCandidateId);
+     const path=local?.candidateType==='relay'?'TURN relay':local?.candidateType==='host'?'direct LAN':local?.candidateType==='srflx'?'direct STUN':'connected';
+     status('Connected',path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Your call is connected. Network path is not yet confirmed.','LIVE');
+    }).catch(error=>console.warn('Could not inspect selected ICE path',error));
     return;
    }
    if(pc.connectionState==='failed'||pc.iceConnectionState==='failed'){scheduleRecovery(pc,'WebRTC connection failed',1800);return}
