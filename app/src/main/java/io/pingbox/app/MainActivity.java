@@ -1,5 +1,8 @@
 package io.pingbox.app;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
@@ -54,6 +57,8 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
+    private ActivityResultLauncher<String[]> mediaPermissionLauncher;
+    private PermissionRequest pendingMediaPermissionRequest;
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
@@ -82,6 +87,18 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         filePickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::handleFilePickerResult);
+        mediaPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+            PermissionRequest request = pendingMediaPermissionRequest;
+            pendingMediaPermissionRequest = null;
+            if (request == null) return;
+            boolean camera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean microphone = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            if (camera && microphone && !isFinishing() && !isDestroyed()) {
+                request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+            } else {
+                request.deny();
+            }
+        });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (web != null && web.canGoBack()) web.goBack();
@@ -207,6 +224,37 @@ public class MainActivity extends ComponentActivity {
                 // Console text and source URLs can contain user content or sensitive query data.
                 Log.d("PingBox-WebView", "Console message (" + message.messageLevel() + ") at line " + message.lineNumber());
                 return true;
+            }
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (request == null || !APP_ORIGIN.equals(request.getOrigin().toString())) {
+                        if (request != null) request.deny();
+                        return;
+                    }
+                    boolean wantsCamera = false, wantsMicrophone = false;
+                    for (String resource : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) wantsCamera = true;
+                        else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) wantsMicrophone = true;
+                        else { request.deny(); return; }
+                    }
+                    if (!wantsCamera && !wantsMicrophone) { request.deny(); return; }
+                    if (pendingMediaPermissionRequest != null) pendingMediaPermissionRequest.deny();
+                    pendingMediaPermissionRequest = request;
+                    boolean cameraGranted = !wantsCamera || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean microphoneGranted = !wantsMicrophone || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    if (cameraGranted && microphoneGranted) {
+                        pendingMediaPermissionRequest = null;
+                        request.grant(request.getResources());
+                    } else {
+                        java.util.ArrayList<String> permissions = new java.util.ArrayList<>();
+                        if (wantsCamera && !cameraGranted) permissions.add(Manifest.permission.CAMERA);
+                        if (wantsMicrophone && !microphoneGranted) permissions.add(Manifest.permission.RECORD_AUDIO);
+                        mediaPermissionLauncher.launch(permissions.toArray(new String[0]));
+                    }
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMediaPermissionRequest == request) pendingMediaPermissionRequest = null;
             }
             @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
                 if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
@@ -547,6 +595,7 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (pendingMediaPermissionRequest != null) { pendingMediaPermissionRequest.deny(); pendingMediaPermissionRequest = null; }
         if (interstitialRetryRunnable != null) {
             mainHandler.removeCallbacks(interstitialRetryRunnable);
             interstitialRetryRunnable = null;
