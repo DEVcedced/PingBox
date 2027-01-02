@@ -1691,14 +1691,14 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await closePeer();state.room=room;state.partner=partner;
   const {client}=await clientFor();
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
-  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});state.pc=pc;
+  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});state.pc=pc;const pendingIce=[];const flushIce=async()=>{while(pendingIce.length){const candidate=pendingIce.shift();try{await pc.addIceCandidate(candidate)}catch(e){console.warn('Buffered ICE candidate skipped',e)}}};
   state.stream.getTracks().forEach(t=>pc.addTrack(t,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
    if(!payload||payload.from!==partner||state.pc!==pc)return;
    try{
-    if(payload.type==='offer'){await pc.setRemoteDescription(payload.sdp);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:pc.localDescription}})}
-    else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(payload.sdp)}
-    else if(payload.type==='ice'&&payload.candidate){try{await pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}}
+    if(payload.type==='offer'){await pc.setRemoteDescription(payload.sdp);await flushIce();const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:pc.localDescription}})}
+    else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(payload.sdp);await flushIce()}
+    else if(payload.type==='ice'&&payload.candidate){if(pc.remoteDescription)try{await pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}else pendingIce.push(payload.candidate)}
    }catch(e){console.warn('Video signaling message failed',e)}
   });
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
