@@ -1,0 +1,34 @@
+name: Random Call Integration Checks
+
+on:
+  pull_request:
+    branches:
+      - feature/random-video-call-foundation
+    paths:
+      - "app/src/main/assets/random-call.js"
+      - ".github/workflows/random-call-integration-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-random-call-client:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check app/src/main/assets/random-call.js
+      - name: Verify secure TURN endpoint is used
+        run: |
+          grep -Fq "https://pingbox-turnix-backend.onrender.com/api/turn-credentials" app/src/main/assets/random-call.js
+          ! grep -Fq "/functions/v1/random-video-turn" app/src/main/assets/random-call.js
+      - name: Verify TURN response validation
+        run: |
+          grep -Fq "expiresAt" app/src/main/assets/random-call.js
+          grep -Fq "turn:" app/src/main/assets/random-call.js
