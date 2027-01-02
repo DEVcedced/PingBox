@@ -1678,15 +1678,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const session=async()=>{if(window.pbEnsureCloudSession){const s=await window.pbEnsureCloudSession();if(s?.access_token)return s}let s;try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}if(!s?.access_token)throw new Error('Sign in to PingBox before using Random Video.');return s};
  const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
  const rpc=async(name,args={})=>{const {client,s}=await clientFor();const {data,error}=await client.rpc(name,args,{headers:{Authorization:'Bearer '+s.access_token}});if(error)throw error;return data};
  const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.ontrack=null;state.pc.onconnectionstatechange=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
- const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;$('rvLocal').srcObject=null;$('rvMic').disabled=true;$('rvCamera').disabled=true};
- const stopQueue=async()=>{state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(_){}await closePeer();stopMedia();$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')};
+ const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
+ const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
  const startPeer=async(room,partner,myId)=>{
   await closePeer();state.room=room;state.partner=partner;
   const {client,s}=await clientFor();
@@ -1747,6 +1747,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(state.active||state.starting)return;
   if(!confirm('Random Video is for adults 18+. Confirm that you are 18 or older and agree to follow PingBox safety rules.'))return;
   state.starting=true;
+  const runId=++state.runId;
   $('rvStart').disabled=true;
   status('Starting microphone and camera…','Checking each device separately.','STARTING');
   let audioStream=null,videoStream=null;
@@ -1767,6 +1768,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    for(let attempt=0;attempt<audioAttempts.length&&!audioStream;attempt++){
     try{
      audioStream=await navigator.mediaDevices.getUserMedia(audioAttempts[attempt]);
+     if(runId!==state.runId){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error('Random Video startup was cancelled.');}
      console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
     }catch(error){
      audioError=error;
@@ -1782,7 +1784,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     if(name==='NotReadableError'||name==='AbortError')throw new Error('Android audio input could not be initialized by WebView after two capture modes. This is an AudioRecord/WebView startup failure, not a PingBox account or TURN error. Restart the phone to reset the audio input service, then retry.');
     throw new Error('Microphone startup failed ('+name+'): '+detail);
    }
-   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true})}
+   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error('Random Video startup was cancelled.')}}
    catch(videoError){
     console.error('PingBox camera capture failed',videoError.name,videoError.message);
     if(videoError.name==='NotAllowedError'||videoError.name==='SecurityError')throw new Error('Android/WebView denied camera access. Check PingBox camera permission.');
@@ -1804,6 +1806,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    await seek();
    if(state.active)state.poll=setInterval(()=>seek(),2500);
   }catch(e){
+   if(runId!==state.runId){[audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}}));return;}
    console.error('Random video device startup failed',e.name||'Error',e.message||e);
    [audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(track=>{try{track.stop()}catch(_){}}));
    stopMedia();
@@ -1815,12 +1818,12 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   }finally{state.starting=false}
  };
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});\n $('rvStart').addEventListener('click',start);
- $('rvEnd').addEventListener('click',()=>stopQueue());
- $('rvNext').addEventListener('click',async()=>{if(!state.active)return;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();await seek()}catch(e){notify(e.message||'Could not find another person')}});
- $('rvMic').addEventListener('click',()=>{if(!state.stream)return;state.muted=!state.muted;state.stream.getAudioTracks().forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic'});
- $('rvCamera').addEventListener('click',()=>{if(!state.stream)return;state.cameraOff=!state.cameraOff;state.stream.getVideoTracks().forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off'});
- $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported)return;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}try{await rpc('report_random_video_user',{p_reported_user_id:state.partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You will not be matched with this person again.');await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();await seek()}catch(e){notify(e.message||'Could not submit report')}});
- $('rvBlock').addEventListener('click',async()=>{if(!state.partner||!confirm('Block this person and leave the call?'))return;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');await seek()}catch(e){notify(e.message||'Could not block this person')}});
+ $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
+ $('rvNext').addEventListener('click',async()=>{if(!state.active||state.actionBusy)return;state.actionBusy=true;$('rvNext').disabled=true;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();if(!state.active)return;await seek()}catch(e){notify(e.message||'Could not find another person');await stopQueue()}finally{state.actionBusy=false;if(state.active)$('rvNext').disabled=false}});
+ $('rvMic').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getAudioTracks();if(!tracks.length){notify('No microphone track is available.');return}state.muted=!state.muted;tracks.forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic';$('rvMic').setAttribute('aria-pressed',String(state.muted));});
+ $('rvCamera').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getVideoTracks();if(!tracks.length){notify('No camera track is available.');return}state.cameraOff=!state.cameraOff;tracks.forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off';$('rvCamera').setAttribute('aria-pressed',String(state.cameraOff));});
+ $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported||state.actionBusy)return;const partner=state.partner;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}state.actionBusy=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;try{await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You are leaving this conversation.');await rpc('leave_random_video_queue');await closePeer();if(state.active)await seek()}catch(e){notify(e.message||'Could not submit report')}finally{state.actionBusy=false;if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}}});
+ $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active)await seek()}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
  window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
  window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&state.active)stopQueue()});
