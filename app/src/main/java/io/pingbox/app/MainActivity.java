@@ -1,5 +1,9 @@
 package io.pingbox.app;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
+import androidx.core.content.ContextCompat;
 import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
@@ -54,6 +58,8 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
+    private ActivityResultLauncher<String[]> mediaPermissionLauncher;
+    private PermissionRequest pendingMediaPermissionRequest;
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
@@ -82,6 +88,15 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         filePickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::handleFilePickerResult);
+        mediaPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+            PermissionRequest pending = pendingMediaPermissionRequest;
+            pendingMediaPermissionRequest = null;
+            if (pending == null) return;
+            boolean cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean audioGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            if (cameraGranted && audioGranted && !isFinishing() && !isDestroyed()) pending.grant(pending.getResources());
+            else pending.deny();
+        });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (web != null && web.canGoBack()) web.goBack();
@@ -546,7 +561,7 @@ public class MainActivity extends ComponentActivity {
     }
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
-        if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }\n        if (pendingMediaPermissionRequest != null) { pendingMediaPermissionRequest.deny(); pendingMediaPermissionRequest = null; }
         if (interstitialRetryRunnable != null) {
             mainHandler.removeCallbacks(interstitialRetryRunnable);
             interstitialRetryRunnable = null;
