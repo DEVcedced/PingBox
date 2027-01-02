@@ -1666,4 +1666,76 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  });
 })();
 </script>
+
+<script>
+/* Authenticated one-to-one random video matching. */
+(()=> {
+ const $=id=>document.getElementById(id);
+ const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false};
+ const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';};
+ const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
+ const session=async()=>{if(window.pbEnsureCloudSession){const s=await window.pbEnsureCloudSession();if(s?.access_token)return s}let s;try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}if(!s?.access_token)throw new Error('Sign in to PingBox before using Random Video.');return s};
+ const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
+ const rpc=async(name,args={})=>{const {client}=await clientFor();const {data,error}=await client.rpc(name,args);if(error)throw error;return data};
+ const closePeer=async()=>{if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.ontrack=null;state.pc.onconnectionstatechange=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;$('rvLocal').srcObject=null;$('rvMic').disabled=true;$('rvCamera').disabled=true};
+ const stopQueue=async()=>{state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(_){}await closePeer();stopMedia();$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')};
+ const startPeer=async(room,partner,myId)=>{
+  await closePeer();state.room=room;state.partner=partner;
+  const {client}=await clientFor();
+  const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
+  ch.on('broadcast',{event:'signal'},async({payload})=>{
+   if(!payload||payload.from!==partner||!state.pc)return;
+   try{
+    if(payload.type==='offer'){await state.pc.setRemoteDescription(payload.sdp);const answer=await state.pc.createAnswer();await state.pc.setLocalDescription(answer);await ch.send({type:'broadcast',event:'signal',payload:{type:'answer',from:myId,sdp:state.pc.localDescription}})}
+    else if(payload.type==='answer'&&state.pc.signalingState==='have-local-offer'){await state.pc.setRemoteDescription(payload.sdp)}
+    else if(payload.type==='ice'&&payload.candidate){try{await state.pc.addIceCandidate(payload.candidate)}catch(e){console.warn('ICE candidate skipped',e)}}
+   }catch(e){console.warn('Video signaling message failed',e)}
+  });
+  const sub=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
+  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});state.pc=pc;
+  state.stream.getTracks().forEach(t=>pc.addTrack(t,state.stream));
+  pc.ontrack=e=>{if(e.streams&&e.streams[0]){$('rvRemote').srcObject=e.streams[0];$('rvRemote').play().catch(()=>{})}};
+  pc.onicecandidate=e=>{if(e.candidate&&state.channel===ch)ch.send({type:'broadcast',event:'signal',payload:{type:'ice',from:myId,candidate:e.candidate.toJSON()}}).catch(()=>{})};
+  pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected','You are now talking with another PingBox member.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
+  if(String(myId)<String(partner)){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await ch.send({type:'broadcast',event:'signal',payload:{type:'offer',from:myId,sdp:pc.localDescription}})}
+ };
+ const seek=async()=>{
+  if(!state.active||state.connecting)return;state.connecting=true;
+  try{
+   const rows=await rpc('find_random_video_match');const m=Array.isArray(rows)?rows[0]:rows;
+   if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id&&state.room!==m.matched_room_id){
+    status('Connecting…','Setting up your private video call.','CONNECTING');
+    const s=await session();await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
+    $('rvReport').disabled=false;$('rvBlock').disabled=false;
+   }else if(!state.room)status('Finding someone…','Keeping your place in the free matching queue.','SEARCHING');
+  }catch(e){console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()}
+  finally{state.connecting=false}
+ };
+ const start=async()=>{
+  if(state.active)return;
+  if(!confirm('Random Video is for adults 18+. Confirm that you are 18 or older and agree to follow PingBox safety rules.'))return;
+  $('rvStart').disabled=true;status('Starting camera…','Allow camera and microphone access to continue.','STARTING');
+  try{
+   const s=await session();state.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+   $('rvLocal').srcObject=state.stream;$('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
+   state.active=true;status('Finding someone…','Searching for another available PingBox member.','SEARCHING');await seek();
+   state.poll=setInterval(()=>seek(),2500);
+  }catch(e){console.error('Random video start failed',e);stopMedia();$('rvStart').disabled=false;status('Camera unavailable',e.message||'Camera and microphone access are required.');notify(e.message||'Could not start your camera.')}
+ };
+ $('rvStart').addEventListener('click',start);
+ $('rvEnd').addEventListener('click',()=>stopQueue());
+ $('rvNext').addEventListener('click',async()=>{if(!state.active)return;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');await closePeer();try{await seek()}catch(e){notify(e.message)}});
+ $('rvMic').addEventListener('click',()=>{if(!state.stream)return;state.muted=!state.muted;state.stream.getAudioTracks().forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic'});
+ $('rvCamera').addEventListener('click',()=>{if(!state.stream)return;state.cameraOff=!state.cameraOff;state.stream.getVideoTracks().forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off'});
+ $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported)return;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}try{await rpc('report_random_video_user',{p_reported_user_id:state.partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You will not be matched with this person again.');await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();await seek()}catch(e){notify(e.message||'Could not submit report')}});
+ $('rvBlock').addEventListener('click',async()=>{if(!state.partner||!confirm('Block this person and leave the call?'))return;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');await seek()}catch(e){notify(e.message||'Could not block this person')}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
+ window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
+ window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&state.active)stopQueue()});
+})();
+</script>
+
 </body></html>
