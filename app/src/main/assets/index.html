@@ -2029,7 +2029,11 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      const pair=(transport&&stats.get(transport.selectedCandidatePairId))||reports.find(item=>item.type==='candidate-pair'&&item.state==='succeeded'&&(item.selected||item.nominated));
      const local=pair&&stats.get(pair.localCandidateId);
      const path=local?.candidateType==='relay'?'TURN relay':local?.candidateType==='host'?'direct LAN':local?.candidateType==='srflx'?'direct STUN':'connected';
-     status('Connected',path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Your call is connected. Network path is not yet confirmed.','LIVE');
+     const detail=path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Network path is not yet confirmed.';
+     const remoteHasAudio=remoteMediaStream.getTracks().some(track=>track.kind==='audio'&&track.readyState==='live');
+     const remoteHasVideo=remoteMediaStream.getTracks().some(track=>track.kind==='video'&&track.readyState==='live');
+     if(remoteHasAudio&&remoteHasVideo)status('Connected',detail,'LIVE');
+     else refreshRemoteMediaStatus();
     }).catch(error=>console.warn('Could not inspect selected ICE path',error));
     return;
    }
