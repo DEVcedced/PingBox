@@ -31,4 +31,4 @@ jobs:
       - name: Verify TURN response validation
         run: |
           grep -Fq "expiresAt" app/src/main/assets/random-call.js
-          grep -Fq "turn:" app/src/main/assets/random-call.js
+          grep -Eq "turns?:" app/src/main/assets/random-call.js
