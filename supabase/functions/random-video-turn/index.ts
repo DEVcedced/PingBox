@@ -17,6 +17,41 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  // Authenticate the caller even if this function is ever deployed with
+  // gateway JWT verification disabled. Never issue relay credentials to anon.
+  const authorization = req.headers.get("Authorization");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!authorization || !/^Bearer\\s+\\S+$/i.test(authorization)) {
+    return new Response(JSON.stringify({ error: "Sign in to use video calling." }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return new Response(JSON.stringify({ error: "Authentication service is not configured." }), {
+      status: 503,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  try {
+    const authCheck = await fetch(`${supabaseUrl.replace(/\\/$/, "")}/auth/v1/user`, {
+      headers: { "apikey": supabaseAnonKey, "Authorization": authorization },
+    });
+    if (!authCheck.ok) {
+      return new Response(JSON.stringify({ error: "Your PingBox session is invalid. Please sign in again." }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  } catch (error) {
+    console.error("Supabase caller authentication failed", error);
+    return new Response(JSON.stringify({ error: "Could not verify your PingBox session." }), {
+      status: 503,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   const keyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID");
   const keySecret = Deno.env.get("CLOUDFLARE_TURN_KEY_SECRET");
   if (!keyId || !keySecret) {
