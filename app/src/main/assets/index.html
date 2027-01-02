@@ -1722,7 +1722,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
   let busy=false,failures=0,timerId=null;
@@ -1913,6 +1913,23 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     refreshRemoteMediaStatus();
    });
   };
+  // WebView playback is intentionally gesture-gated. Give the user a real
+  // tap target that retries play() inside the Android user-activation event.
+  const retryRemotePlaybackFromGesture=()=>{
+   if(state.pc!==pc)return;
+   remote.play().then(()=>{
+    if(state.pc!==pc)return;
+    remotePlaybackBlocked=false;
+    refreshRemoteMediaStatus();
+   }).catch(error=>{
+    if(state.pc!==pc)return;
+    remotePlaybackBlocked=true;
+    console.warn('Remote playback retry from tap failed',error.name,error.message||'');
+    refreshRemoteMediaStatus();
+   });
+  };
+  state.remotePlayHandler=retryRemotePlaybackFromGesture;
+  remote.addEventListener('click',retryRemotePlaybackFromGesture);
   pc.ontrack=event=>{
    if(state.pc!==pc||!event.track)return;
    if(remote.srcObject!==remoteMediaStream)remote.srcObject=remoteMediaStream;
