@@ -22,7 +22,10 @@ if (missing.length) {
   process.exit(1);
 }
 
-const allowedOrigins = new Set(ALLOWED_ORIGINS.split(",").map((v) => v.trim()).filter(Boolean));
+const allowedOrigins = new Set([
+  ...ALLOWED_ORIGINS.split(",").map((v) => v.trim()).filter(Boolean),
+  "https://appassets.androidplatform.net"
+]);
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin)) return callback(null, true);
