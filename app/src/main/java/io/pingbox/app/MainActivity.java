@@ -218,6 +218,33 @@ public class MainActivity extends ComponentActivity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (request == null || !isTrustedAppOrigin(request.getOrigin())) {
+                        if (request != null) request.deny();
+                        return;
+                    }
+                    for (String resource : request.getResources()) {
+                        if (!PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                && !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                            request.deny();
+                            return;
+                        }
+                    }
+                    boolean cameraGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean audioGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    if (cameraGranted && audioGranted) {
+                        request.grant(request.getResources());
+                        return;
+                    }
+                    if (pendingMediaPermissionRequest != null) pendingMediaPermissionRequest.deny();
+                    pendingMediaPermissionRequest = request;
+                    mediaPermissionLauncher.launch(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO});
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMediaPermissionRequest == request) pendingMediaPermissionRequest = null;
+            }
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
                 // Console text and source URLs can contain user content or sensitive query data.
                 Log.d("PingBox-WebView", "Console message (" + message.messageLevel() + ") at line " + message.lineNumber());
@@ -561,7 +588,8 @@ public class MainActivity extends ComponentActivity {
     }
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
-        if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }\n        if (pendingMediaPermissionRequest != null) { pendingMediaPermissionRequest.deny(); pendingMediaPermissionRequest = null; }
+        if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (pendingMediaPermissionRequest != null) { pendingMediaPermissionRequest.deny(); pendingMediaPermissionRequest = null; }
         if (interstitialRetryRunnable != null) {
             mainHandler.removeCallbacks(interstitialRetryRunnable);
             interstitialRetryRunnable = null;
