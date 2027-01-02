@@ -1678,7 +1678,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const $=id=>document.getElementById(id);
  const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
  const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
- const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,leaseTimer:null,iceRetryTimer:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
  const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
  const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
  const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
@@ -1716,13 +1716,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
   return data;
  };
+ const formatMatchError=error=>{
+  const detail=[error?.message,error?.details,error?.hint].filter(Boolean).join(' · ');
+  if(error?.code==='42501'||/permission denied for function.*find_random_video_match/i.test(detail))return 'Random Video matchmaking is blocked by a Supabase function permission. The APK authenticated, but the backend has not granted this account permission to run find_random_video_match. This must be fixed in the PingBox Supabase database; reinstalling the APK, changing camera permissions, or changing TURN settings will not fix it.';
+  if(error?.status===401)return 'Your PingBox sign-in expired. Sign out, sign in again, and retry Random Video.';
+  if(error?.name==='AbortError')return 'The matchmaking request timed out. Check your internet connection and try again.';
+  return detail||'Random Video could not contact the matchmaking service.';
+ };
  const invalidatePeerSetup=()=>{state.runId=(state.runId||0)+1;return state.runId};
  const stopMatchPolling=()=>{if(state.poll){clearInterval(state.poll);state.poll=null}};
  const startMatchPolling=()=>{
   if(!state.active||state.room||state.pc||state.poll||state.connecting||state.actionBusy)return;
   state.poll=setInterval(()=>seek(),2500);
  };
- const closePeer=async()=>{if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const closePeer=async()=>{if(state.iceRetryTimer){clearInterval(state.iceRetryTimer);state.iceRetryTimer=null}if(state.remotePlayHandler){$('rvRemote').removeEventListener('click',state.remotePlayHandler);state.remotePlayHandler=null}if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.leaseTimer){clearInterval(state.leaseTimer);state.leaseTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
  const startRoomLeaseHeartbeat=(pc,room,partner,runId)=>{
   if(state.leaseTimer)clearInterval(state.leaseTimer);
   let busy=false,failures=0,timerId=null;
@@ -1775,8 +1782,9 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  };
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling();try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
- const handleLocalTrackEnded=async(track,runId)=>{
-  if(!state.active||state.runId!==runId||!state.stream||!state.stream.getTracks().includes(track))return;
+ const handleLocalTrackEnded=async(track)=>{
+  // The local devices survive Next Stranger and peer recovery; runId changes there.
+  if(!state.active||!state.stream||!state.stream.getTracks().includes(track))return;
   const device=track.kind==='audio'?'microphone':'camera';
   const detail='Your '+device+' stopped during the call. PingBox ended the call safely. Check Android permission and make sure another app is not using the device, then tap Start Matching.';
   console.error('Random Video local '+device+' track ended unexpectedly');
@@ -2013,7 +2021,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    }
   }catch(e){
    if(!state.active||state.runId!==runId){console.warn('Ignoring stale Random Video matchmaking result',e);return}
-   console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()
+   const message=formatMatchError(e);console.error('Random video match failed',e);await stopQueue();status('Matching unavailable',message);notify(message)
   }finally{
    state.connecting=false;
    if(state.active&&!state.room&&!state.pc&&!state.actionBusy)startMatchPolling();
@@ -2083,7 +2091,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     track.enabled=true;
     track.onended=()=>{
      console.warn('PingBox microphone track ended',track.readyState);
-     handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
+     handleLocalTrackEnded(track).catch(error=>console.error('Could not close call after microphone ended',error));
     };
     if(track.readyState==='ended')handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
    });
