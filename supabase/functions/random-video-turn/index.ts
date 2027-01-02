@@ -22,7 +22,7 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("Authorization");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!authorization || !/^Bearer\\s+\\S+$/i.test(authorization)) {
+  if (!authorization || !/^Bearer\s+\S+$/i.test(authorization)) {
     return new Response(JSON.stringify({ error: "Sign in to use video calling." }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     });
   }
   try {
-    const authCheck = await fetch(`${supabaseUrl.replace(/\\/$/, "")}/auth/v1/user`, {
+    const authCheck = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`, {
       headers: { "apikey": supabaseAnonKey, "Authorization": authorization },
     });
     if (!authCheck.ok) {
