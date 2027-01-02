@@ -1692,7 +1692,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   const {client,s}=await clientFor();
   const requestTurn=()=>fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store'});
   let turnResponse=await requestTurn();
-  if(turnResponse.status===401&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();turnResponse=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+refreshed.access_token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store'})}
+  if(turnResponse.status===401&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();client.realtime.setAuth(refreshed.access_token);turnResponse=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+refreshed.access_token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store'})}
   const turnRaw=await turnResponse.text();let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
   if(!turnResponse.ok)throw new Error(turnData?.error||'Secure TURN service unavailable ('+turnResponse.status+').');
   const iceServers=turnData?.iceServers;
