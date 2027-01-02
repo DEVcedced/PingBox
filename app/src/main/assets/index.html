@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101713">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data: https:; connect-src 'self' https://eikxuedspthefwjadagd.supabase.co wss://eikxuedspthefwjadagd.supabase.co https://api.github.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data: https:; connect-src 'self' https://eikxuedspthefwjadagd.supabase.co wss://eikxuedspthefwjadagd.supabase.co https://pingbox-turnix-backend.onrender.com https://api.github.com; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer"><link rel="icon" type="image/svg+xml" href="pingbox-mark.svg"><title>PingBox — Your space, kept close.</title>
 <style>
 :root{--bg:#101713;--surface:#18221c;--surface2:#202c24;--line:#2d3b31;--text:#f2f4ed;--muted:#9ca99e;--accent:#c8f169;--accent2:#a8d94b;--danger:#ff8d87;--shadow:0 24px 70px #0005}
@@ -244,6 +244,9 @@ body{background:radial-gradient(ellipse at 82% 0%,#1c3520 0,transparent 34%),lin
 .media-card .media-delete-one{width:42px;height:42px;border-radius:15px;background:#2b1919eF;border:1px solid #88504a;color:#ffd1c9;font-size:23px;box-shadow:0 5px 18px #0005}
 @media(max-width:680px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.media-card{padding:10px;border-radius:19px}.media-preview-wrap{height:clamp(145px,38vw,190px)}.media-video-art{width:100px;height:100px}}
 
+
+/* Random Video Chat */
+.rv-shell{max-width:1050px;margin:0 auto}.rv-stage{position:relative;display:grid;grid-template-columns:1fr;gap:12px}.rv-remote-wrap{position:relative;overflow:hidden;min-height:clamp(260px,48vw,540px);border:1px solid #35503a;border-radius:24px;background:radial-gradient(ellipse at 50% 35%,#213b29,#08120c 70%);display:grid;place-items:center}.rv-remote-wrap>video{width:100%;height:100%;min-height:inherit;object-fit:cover}.rv-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:25px;color:#e9f4e6}.rv-placeholder[hidden]{display:none!important}.rv-placeholder span{font-size:12px;color:#a8b9aa}.rv-avatar{width:76px;height:76px;border-radius:25px;display:grid;place-items:center;background:#c9ff651b;border:1px solid #c9ff6560;color:#d8ff8a;font-size:23px;font-weight:900}.rv-live{position:absolute;top:14px;left:14px;padding:7px 10px;border-radius:9px;background:#07110dd9;color:#c9ff65;font-size:9px;font-weight:900;letter-spacing:.12em}.rv-local-wrap{position:absolute;right:14px;bottom:14px;width:clamp(104px,20%,190px);aspect-ratio:3/4;overflow:hidden;border:1px solid #c9ff6580;border-radius:16px;background:#17271c;box-shadow:0 8px 24px #0008}.rv-local-wrap video{width:100%;height:100%;object-fit:cover}.rv-local-wrap>span{position:absolute;bottom:6px;left:8px;padding:4px 7px;border-radius:6px;background:#07110dcc;color:#fff;font-size:9px}.rv-controls{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:16px 0}.rv-controls button,.rv-safety button{min-height:42px}.rv-controls .danger{background:#3a211e;border:1px solid #77443d;color:#ffb9ae}.rv-safety{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px;border:1px solid #334936;border-radius:16px;background:#101e16}.rv-safety>div{flex:1 1 240px}.rv-safety b{font-size:12px}.rv-safety p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}.rv-disclaimer{font-size:10px;line-height:1.6;color:#91a494;margin:12px 2px}@media(max-width:560px){.rv-controls{display:grid;grid-template-columns:1fr 1fr}.rv-controls #rvStart{grid-column:1/-1}.rv-safety{align-items:stretch}.rv-safety button{flex:1}}
 </style><script>
 /* Global native ad request bridge. Every feature calls this shared helper. */
 function requestPingBoxAd() {
@@ -327,7 +330,7 @@ window.requestPingBoxAd = requestPingBoxAd;
    <button class="nav active" data-view="storage" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span> Overview</button>
    <button class="nav" data-vault-filter="photos"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span> Photos</button>
    <button class="nav" data-vault-filter="videos"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4z"/></svg></span> Videos</button>
-   <button class="nav" data-view="groups"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Your groups <span id="groupCount" style="margin-left:auto;font-size:10px">0</span></button>
+   <button class="nav" data-view="randomVideo"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></span> Random Video <span class="privacy-tag">FREE</span></button>
    <button class="nav" data-view="chat"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span> Messages</button>
   </nav>
   <div class="nav-label" style="margin-top:23px">Personal</div>
@@ -343,7 +346,23 @@ window.requestPingBoxAd = requestPingBoxAd;
     <div class="stats"><button type="button" class="stat clickable-stat" data-vault-filter="all"><div class="stat-top">All media <span class="stat-icon">▧</span></div><strong id="fileCount">0</strong><small>Items in your vault</small></button><button type="button" class="stat clickable-stat" data-vault-filter="photos"><div class="stat-top">Photos <span class="stat-icon">▣</span></div><strong id="imageCount">0</strong><small>Images and pictures</small></button><button type="button" class="stat clickable-stat" data-vault-filter="videos"><div class="stat-top">Videos <span class="stat-icon">▷</span></div><strong id="videoCount">0</strong><small>Clips and recordings</small></button><button type="button" class="stat clickable-stat" data-vault-filter="uploads"><div class="stat-top">Uploads <span class="stat-icon">▧</span></div><strong id="uploadCount">0</strong><small>All your photos &amp; videos</small></button></div>
     <div class="section-head"><h3>Recently added</h3><div class="vault-actions"><span id="mediaHint">Your private cloud vault</span><button id="pb-delete-all-uploads" class="vault-delete-all" type="button" hidden>Delete all uploads</button></div></div><div id="mediaGrid" class="media-grid"></div><div id="emptyMedia" class="empty"><div class="empty-icon">＋</div><b style="color:var(--text);display:block;margin-bottom:6px">Your vault starts here</b>Add photos, videos or audio to keep your collection together.</div>
    </section>
-   <section id="groups" class="view"><div class="welcome"><div><div class="eyebrow">YOUR CIRCLES</div><h1>Your groups</h1><p>Bring your favorite people and interests together.</p></div><button id="newGroup" class="btn">＋ New group</button></div><div id="groupCloudInvites" class="group-invites"></div><div id="groupsList" class="cards-grid"></div><div id="emptyGroups" class="empty"><div class="empty-icon">◉</div><b style="color:var(--text);display:block;margin-bottom:6px">No groups yet</b>Create a group for the people and things you love.</div></section>
+   <section id="randomVideo" class="view">
+ <div class="welcome"><div><div class="eyebrow">MEET SOMEONE NEW</div><h1>Random Video</h1><p>Free, one-to-one video conversations with other PingBox members.</p></div></div>
+ <div class="rv-shell">
+  <div class="rv-stage">
+   <div class="rv-remote-wrap"><video id="rvRemote" autoplay playsinline></video><div id="rvRemotePlaceholder" class="rv-placeholder"><div class="rv-avatar">PB</div><b id="rvStatusTitle">Ready when you are</b><span id="rvStatusText">Tap Start Matching to find someone.</span></div><span class="rv-live" id="rvLiveBadge">NOT CONNECTED</span></div>
+   <div class="rv-local-wrap"><video id="rvLocal" autoplay muted playsinline></video><span>You</span></div>
+  </div>
+  <div class="rv-controls"><button id="rvStart" class="btn" type="button">Start Matching</button><button id="rvNext" class="btn ghost" type="button" disabled>Next person</button><button id="rvMic" class="btn ghost" type="button" disabled>Mute mic</button><button id="rvCamera" class="btn ghost" type="button" disabled>Turn camera off</button><button id="rvEnd" class="btn danger" type="button" disabled>End call</button></div>
+  <div class="rv-safety"><div><b>Be kind. Stay safe.</b><p>Never share passwords, payment details, or private information. End the call and report anyone who makes you uncomfortable.</p></div><button id="rvReport" class="btn ghost" type="button" disabled>Report person</button><button id="rvBlock" class="btn ghost" type="button" disabled>Block person</button></div>
+  <p class="rv-disclaimer">Random Video is for adults 18+. Only connect with people you are comfortable speaking with. Video is peer-to-peer; network relay support may be needed for some connections.</p>
+ </div>
+</section>
+   <section id="groups" class="view" hidden aria-hidden="true">
+    <button id="newGroup" type="button" hidden>New group</button>
+    <div id="groupCloudInvites"></div><div id="groupsList"></div><div id="emptyGroups" hidden></div>
+    <span id="groupCount" hidden>0</span><span id="groupStat" hidden>0</span>
+   </section>
    <section id="chat" class="view"><div class="welcome"><div><div class="eyebrow">STAY IN TOUCH</div><h1>Messages</h1><p>Private conversations with your PingBox contacts.</p></div></div><div class="chat-layout"><aside class="chat-people tile"><label class="field-label" for="peopleSearch">Find people to chat</label><input id="peopleSearch" class="field" placeholder="Search name or @username…" autocomplete="off"><div id="peopleResults" class="people-results"></div><div class="section-head" style="margin-top:22px"><h3>Your conversations</h3><span id="conversationCount">0</span></div><div id="conversationList" class="conversation-list"></div></aside><div class="chat-shell"><div class="chat-head"><div id="chatAvatar" class="avatar">PB</div><div><b id="chatPeerName">Choose someone to chat</b><small id="chatPeerHandle">Search for a PingBox user to start a conversation</small></div></div><div id="messages" class="messages"><div class="empty" style="padding:45px 15px">Search for a person above to start chatting.</div></div><form id="chatForm" class="chat-compose"><input id="messageInput" class="field" placeholder="Choose a person first…" required autocomplete="off" disabled><button id="sendMessage" class="btn" disabled>Send ↗</button></form></div></div></section>
       <section id="privacy" class="view">
        <div class="welcome"><div><div class="eyebrow">YOUR DATA, YOUR CHOICE</div><h1>Privacy & security</h1><p>Account protection, sharing controls and device privacy in one place.</p></div></div>
@@ -379,7 +398,7 @@ window.requestPingBoxAd = requestPingBoxAd;
    
   </div>
  </main>
- <nav class="mobile-nav" aria-label="Main navigation"><button type="button" class="active" data-view="storage" aria-current="page" aria-label="Home"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg></span>Home</button><button type="button" data-vault-filter="photos" aria-label="Photos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="15" height="16" rx="2.5"/><path d="M7 4V3h13a1 1 0 0 1 1 1v13h-3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m18 15-4-4-7 8"/></svg></span>Photos</button><button type="button" data-vault-filter="videos" aria-label="Videos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/><path d="M7 2 5 5m8-3-2 3m8-3-2 3"/></svg></span>Videos</button><button type="button" data-view="groups" aria-label="Groups"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.2a4.5 4.5 0 0 1 3.5 4.3V20"/></svg></span>Groups</button><button type="button" data-view="chat" aria-label="Messages"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.3-4.3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01" stroke-width="2.8"/></svg></span>Messages</button></nav>
+ <nav class="mobile-nav" aria-label="Main navigation"><button type="button" class="active" data-view="storage" aria-current="page" aria-label="Home"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg></span>Home</button><button type="button" data-vault-filter="photos" aria-label="Photos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="15" height="16" rx="2.5"/><path d="M7 4V3h13a1 1 0 0 1 1 1v13h-3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m18 15-4-4-7 8"/></svg></span>Photos</button><button type="button" data-vault-filter="videos" aria-label="Videos"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/><path d="M7 2 5 5m8-3-2 3m8-3-2 3"/></svg></span>Videos</button><button type="button" data-view="randomVideo" aria-label="Random Video"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3M8 10h3M9.5 8.5v3"/></svg></span>Random Video</button><button type="button" data-view="chat" aria-label="Messages"><span aria-hidden="true" focusable="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.3-4.3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01" stroke-width="2.8"/></svg></span>Messages</button></nav>
 </div>
 <div id="sessionBoot" role="status" aria-live="polite"><div class="boot-card"><div class="boot-mark">P</div><div class="brand-name">pingbox</div><p id="sessionBootMessage">Restoring your secure session…</p><div class="boot-spinner" aria-hidden="true"></div></div></div>
 <div id="toast" class="toast hidden"></div>
@@ -391,7 +410,7 @@ window.requestPingBoxAd = requestPingBoxAd;
 <div id="mediaModal" class="media-modal" role="dialog" aria-modal="true" aria-label="Media viewer"><div class="media-dialog"><div class="media-dialog-head"><b>Media viewer</b><button id="closeMedia" class="icon-btn" aria-label="Close media">✕</button></div><div id="mediaStage" class="media-stage"></div><div id="mediaModalName" class="media-modal-name"></div><div class="media-toolbar"><button id="saveMedia" class="media-action">☆ SAVE</button><button id="downloadMedia" class="media-action">↓ DOWNLOAD</button><button id="likeMedia" class="media-action">♡ LIKE</button><button id="deleteMedia" class="media-action danger">⌫ DELETE UPLOAD</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);let user=null,files=[],groups=[],messages=[],toastTimer,activeMedia=null;
-const titles={storage:['Overview','A clear view of your space'],groups:['Your groups','Your people, in one place'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours'],};
+const titles={storage:['Overview','A clear view of your space'],randomVideo:['Random Video','Meet someone new, live'],chat:['Messages','Stay close to your people'],privacy:['Privacy & security','Your data, your choice'],sharevault:['Share Link','Share your cloud storage'],sharedVault:['Shared storage','A vault shared with you'],profile:['Your profile','Make your space yours'],};
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initials(s){return (s||'P').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}
 function toast(s){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast hidden';document.body.appendChild(el)}el.textContent=String(s??'');el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2300)}
@@ -1652,4 +1671,302 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  });
 })();
 </script>
+
+<script>
+/* Authenticated one-to-one random video matching. */
+(()=> {
+ const $=id=>document.getElementById(id);
+ const URL_BASE='https://eikxuedspthefwjadagd.supabase.co';
+ const KEY='sb_publishable_tq29QtueWpVZgf5XtZ1rRg_yNoT-0gm';
+ const state={client:null,stream:null,pc:null,channel:null,room:null,partner:null,active:false,starting:false,muted:false,cameraOff:false,poll:null,connecting:false,reported:false,readyTimer:null,recoveryTimer:null,recovering:false,runId:0,actionBusy:false};
+ const status=(title,detail,live='NOT CONNECTED')=>{$('rvStatusTitle').textContent=title;$('rvStatusText').textContent=detail;$('rvLiveBadge').textContent=live;$('rvRemotePlaceholder').hidden=live==='LIVE';const start=$('rvStart');if(live==='LIVE'){start.textContent='Connected';start.disabled=true}else if(live==='SEARCHING'){start.textContent='Finding someone…';start.disabled=true}else if(live==='CONNECTING'){start.textContent='Connecting…';start.disabled=true}else if(live==='RECONNECTING'){start.textContent='Reconnecting…';start.disabled=true}else if(live==='STARTING'){start.textContent='Starting…';start.disabled=true}else{start.textContent='Start Matching';start.disabled=false}};
+ const notify=m=>{if(typeof toast==='function')toast(m);else alert(m)};
+ const tokenClaims=token=>{try{const part=String(token||'').split('.')[1];if(!part)return null;const b64=part.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(b64)).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')))}catch(_){return null}};
+ const session=async()=>{
+  let s=null;
+  if(window.pbEnsureCloudSession)s=await window.pbEnsureCloudSession();
+  if(!s?.access_token){try{s=JSON.parse(localStorage.getItem('pb_cloud_session')||'null')}catch(_){}}
+  if(!s?.access_token||!s?.user?.id)throw new Error('Sign in to PingBox before using Random Video.');
+  let claims=tokenClaims(s.access_token);
+  // Never call matchmaking with the publishable/anon token or a stale token for another account.
+  if((claims?.role!=='authenticated'||claims?.sub!==s.user.id)&&window.pbEnsureCloudSession){
+   s=await window.pbEnsureCloudSession(true);
+   claims=tokenClaims(s?.access_token);
+  }
+  if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id){
+   throw new Error('Your PingBox sign-in session is not valid for matchmaking. Sign out, sign in again, then retry.');
+  }
+  return s;
+ };
+ const clientFor=async()=>{const s=await session();if(!window.supabase?.createClient)throw new Error('Secure video signaling is not available. Update or reopen PingBox.');if(!state.client)state.client=window.supabase.createClient(URL_BASE,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});state.client.realtime.setAuth(s.access_token);return {s,client:state.client}};
+ // Use an explicit REST request for matchmaking RPCs. The rpc() third argument is not a generic headers bag.
+ const rpc=async(name,args={})=>{
+  let {s}=await clientFor();
+  const send=token=>fetch(URL_BASE+'/rest/v1/rpc/'+encodeURIComponent(name),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args)});
+  let response=await send(s.access_token);
+  if(response.status===401&&window.pbEnsureCloudSession){
+   s=await window.pbEnsureCloudSession(true);
+   const claims=tokenClaims(s?.access_token);
+   if(!s?.access_token||!s?.user?.id||claims?.role!=='authenticated'||claims?.sub!==s.user.id)throw new Error('Your PingBox sign-in session expired. Sign out, sign in again, then retry.');
+   if(state.client)state.client.realtime.setAuth(s.access_token);
+   response=await send(s.access_token);
+  }
+  const raw=await response.text();let data=null;
+  try{data=raw?JSON.parse(raw):null}catch(_){data=raw}
+  if(!response.ok){const detail=data&&typeof data==='object'?([data.message,data.details,data.hint].filter(Boolean).join(' · ')||data.error):String(data||'');const error=new Error(detail||('Random Video request failed ('+response.status+').'));error.status=response.status;error.code=data?.code;error.details=data?.details;error.hint=data?.hint;throw error}
+  return data;
+ };
+ const closePeer=async()=>{if(state.readyTimer){clearInterval(state.readyTimer);state.readyTimer=null}if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}if(state.channel&&state.client){try{await state.client.removeChannel(state.channel)}catch(_){}}state.channel=null;if(state.pc){state.pc.onicecandidate=null;state.pc.oniceconnectionstatechange=null;state.pc.onconnectionstatechange=null;state.pc.onicecandidateerror=null;state.pc.ontrack=null;try{state.pc.close()}catch(_){}}state.pc=null;$('rvRemote').srcObject=null;state.room=null;state.partner=null;state.reported=false;$('rvReport').disabled=true;$('rvBlock').disabled=true};
+ const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
+ const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;if(state.poll){clearInterval(state.poll);state.poll=null}try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
+ const recoverCall=async(pc,reason)=>{
+  if(state.pc!==pc||!state.active||state.recovering)return;
+  state.recovering=true;
+  status('Connection lost','Resetting the old room and finding a fresh connection.','RECONNECTING');
+  try{
+   await rpc('leave_random_video_queue');
+   if(state.pc!==pc)return;
+   await closePeer();
+   if(state.active)await seek();
+  }catch(error){
+   console.warn('Random video recovery failed',error);
+   await stopQueue();
+   notify(error.message||'The call could not reconnect. Please start matching again.');
+  }finally{state.recovering=false}
+ };
+ const scheduleRecovery=(pc,reason,delay)=>{
+  if(state.pc!==pc||!state.active||state.recovering)return;
+  if(state.recoveryTimer)clearTimeout(state.recoveryTimer);
+  status('Connection interrupted',reason+' — attempting to reconnect.','RECONNECTING');
+  state.recoveryTimer=setTimeout(()=>recoverCall(pc,reason),delay);
+ };
+ const startPeer=async(room,partner,myId)=>{
+  await closePeer();state.room=room;state.partner=partner;
+  const {client,s}=await clientFor();
+  state.turnReady=false;
+  const requestTurn=async()=>{
+   let response,raw='';
+   for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),8000);
+    try{
+     response=await fetch('https://pingbox-turnix-backend.onrender.com/api/turn-credentials',{method:'POST',headers:{Authorization:'Bearer '+(attempt===0?s.access_token:(await session()).access_token),'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
+     raw=await response.text();
+    }catch(error){
+     if(attempt===1)throw new Error('Secure TURN service timed out or could not be reached. Check your connection and try again.');
+     await new Promise(resolve=>setTimeout(resolve,800));
+     continue;
+    }finally{clearTimeout(timeout)}
+    if(response.status===401&&attempt===0&&window.pbEnsureCloudSession){await window.pbEnsureCloudSession(true);const refreshed=await session();client.realtime.setAuth(refreshed.access_token);continue}
+    if(response.status>=500&&attempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue}
+    return {response,raw};
+   }
+   return {response,raw};
+  };
+  const turnResult=await requestTurn();
+  const turnResponse=turnResult.response;
+  const turnRaw=turnResult.raw;let turnData;try{turnData=turnRaw?JSON.parse(turnRaw):null}catch(_){turnData=null}
+  if(!turnResponse.ok)throw new Error(turnData?.error||'Secure TURN service unavailable ('+turnResponse.status+').');
+  const iceServers=turnData?.iceServers;
+  if(!Array.isArray(iceServers)||!iceServers.length||!iceServers.some(server=>(Array.isArray(server?.urls)?server.urls:[server?.urls]).some(url=>typeof url==='string'&&/^turns?:/i.test(url)))||typeof turnData.expiresAt!=='string'||!Number.isFinite(Date.parse(turnData.expiresAt))||Date.parse(turnData.expiresAt)<=Date.now())throw new Error('TURN service returned missing, invalid, or expired relay credentials. Please try again later.');
+  state.turnReady=true;
+  const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
+  const pc=new RTCPeerConnection({iceServers});state.pc=pc;
+  let peerReady=false,offerSent=false,answerReceived=false,offerAttempts=0,channelSubscribed=false;
+  const pendingLocalIce=[],pendingRemoteIce=[];
+  const sendSignal=async(payload)=>{
+   if(!channelSubscribed){if(payload.type==='ice')pendingLocalIce.push(payload);return false}
+   const result=await ch.send({type:'broadcast',event:'signal',payload});
+   if(result?.status&&result.status!=='ok')throw new Error('Video signaling delivery was not acknowledged.');
+   return true;
+  };
+  const flushLocalIce=async()=>{while(channelSubscribed&&pendingLocalIce.length){const candidate=pendingLocalIce[0];try{await sendSignal(candidate);pendingLocalIce.shift()}catch(error){console.warn('Local ICE delivery will retry',error);break}}};
+  const flushRemoteIce=async()=>{while(pendingRemoteIce.length&&pc.remoteDescription){const candidate=pendingRemoteIce.shift();try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Buffered remote ICE candidate rejected',error)}}};
+  const sendOffer=async()=>{
+   if(answerReceived||!peerReady||String(myId)>=String(partner)||state.pc!==pc||!channelSubscribed||offerAttempts>=4)return;
+   if(pc.signalingState!=='have-local-offer'){const offer=await pc.createOffer();await pc.setLocalDescription(offer)}
+   offerAttempts++;
+   await sendSignal({type:'offer',from:myId,sdp:pc.localDescription});
+   offerSent=true;
+  };
+  state.stream.getTracks().forEach(track=>pc.addTrack(track,state.stream));
+  ch.on('broadcast',{event:'signal'},async({payload})=>{
+   if(!payload||payload.from!==partner||state.pc!==pc)return;
+   try{
+    if(payload.type==='ready'){peerReady=true;await sendOffer();return}
+    if(payload.type==='offer'){
+     await pc.setRemoteDescription(payload.sdp);await flushRemoteIce();
+     const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+     await sendSignal({type:'answer',from:myId,sdp:pc.localDescription});
+    }else if(payload.type==='answer'&&pc.signalingState==='have-local-offer'){
+     await pc.setRemoteDescription(payload.sdp);answerReceived=true;await flushRemoteIce();
+    }else if(payload.type==='ice'&&payload.candidate){
+     if(pc.remoteDescription){try{await pc.addIceCandidate(payload.candidate)}catch(error){console.warn('ICE candidate rejected',error)}}else pendingRemoteIce.push(payload.candidate);
+    }
+   }catch(error){console.warn('Video signaling message failed',error)}
+  });
+  pc.ontrack=event=>{
+   const remote=$('rvRemote');
+   const incoming=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
+   if(remote.srcObject!==incoming)remote.srcObject=incoming;
+   remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
+   const playRemote=()=>remote.play().then(()=>{if(state.pc===pc)status('Connected','Microphone and video are connected.','LIVE')}).catch(error=>{
+    console.warn('Remote media autoplay was blocked',error.name);
+    status('Connected — tap video for sound','Your call is connected. Tap the video once if Android pauses remote audio.','LIVE');
+   });
+   playRemote();
+   if(event.track.kind==='audio'){event.track.enabled=true;event.track.onunmute=playRemote;event.track.onended=()=>scheduleRecovery(pc,'Remote audio ended',2500)}
+   if(event.track.kind==='video')event.track.onended=()=>scheduleRecovery(pc,'Remote video ended',2500);
+  };
+  pc.onicecandidate=event=>{
+   if(event.candidate&&state.channel===ch)sendSignal({type:'ice',from:myId,candidate:event.candidate.toJSON()}).catch(error=>{console.warn('ICE candidate send failed',error);pendingLocalIce.push({type:'ice',from:myId,candidate:event.candidate.toJSON()})});
+  };
+  pc.onicecandidateerror=event=>console.warn('WebRTC ICE candidate error',event.errorCode,event.errorText,event.url||'');
+  const handleConnectivity=()=>{
+   if(state.pc!==pc)return;
+   if(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'){
+    if(state.recoveryTimer){clearTimeout(state.recoveryTimer);state.recoveryTimer=null}
+    const pcAtConnect=pc;
+    pc.getStats().then(stats=>{
+     if(state.pc!==pcAtConnect)return;
+     const reports=Array.from(stats.values());
+     const transport=reports.find(item=>item.type==='transport'&&item.selectedCandidatePairId);
+     const pair=(transport&&stats.get(transport.selectedCandidatePairId))||reports.find(item=>item.type==='candidate-pair'&&item.state==='succeeded'&&(item.selected||item.nominated));
+     const local=pair&&stats.get(pair.localCandidateId);
+     const path=local?.candidateType==='relay'?'TURN relay':local?.candidateType==='host'?'direct LAN':local?.candidateType==='srflx'?'direct STUN':'connected';
+     status('Connected',path==='TURN relay'?'Your call is using the TURN relay.':path==='direct LAN'?'Your call is connected directly on the local network.':path==='direct STUN'?'Your call is connected directly using STUN.':'Your call is connected. Network path is not yet confirmed.','LIVE');
+    }).catch(error=>console.warn('Could not inspect selected ICE path',error));
+    return;
+   }
+   if(pc.connectionState==='failed'||pc.iceConnectionState==='failed'){scheduleRecovery(pc,'WebRTC connection failed',1800);return}
+   if(pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected')scheduleRecovery(pc,'Network connection dropped',9000);
+  };
+  pc.onconnectionstatechange=handleConnectivity;
+  pc.oniceconnectionstatechange=handleConnectivity;
+  await new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);
+   ch.subscribe(status=>{
+    if(status==='SUBSCRIBED'){
+     channelSubscribed=true;clearTimeout(timeout);resolve(status);
+     flushLocalIce().catch(error=>console.warn('Could not flush local ICE candidates',error));
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+     clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'));
+    }else if(status==='CLOSED'&&state.pc===pc)scheduleRecovery(pc,'Signaling channel closed',1500);
+   });
+  });
+  const announceReady=()=>sendSignal({type:'ready',from:myId});
+  await announceReady();
+  state.readyTimer=setInterval(()=>{
+   if(state.pc!==pc||!state.active){clearInterval(state.readyTimer);state.readyTimer=null;return}
+   if(peerReady&&!answerReceived){
+    if(offerAttempts<4)sendOffer().catch(error=>console.warn('Video offer delivery will retry',error));
+    else scheduleRecovery(pc,'No answer received from the matched peer',1200);
+   }else if(!peerReady)announceReady().catch(error=>console.warn('Video readiness announcement failed',error));
+   if(answerReceived){clearInterval(state.readyTimer);state.readyTimer=null}
+   flushLocalIce().catch(error=>console.warn('ICE candidate retry failed',error));
+  },1500);
+ };
+ const seek=async()=>{
+  if(!state.active||state.connecting||state.actionBusy)return;state.connecting=true;
+  try{
+   const rows=await rpc('find_random_video_match');const m=Array.isArray(rows)?rows[0]:rows;
+   if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id&&state.room!==m.matched_room_id){
+    status('Connecting…','Setting up your private video call.','CONNECTING');
+    const s=await session();await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
+    $('rvReport').disabled=false;$('rvBlock').disabled=false;
+   }else if(!state.room)status('Finding someone…','Keeping your place in the free matching queue.','SEARCHING');
+  }catch(e){console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()}
+  finally{state.connecting=false}
+ };
+ const start=async()=>{
+  if(state.active||state.starting)return;
+  if(!confirm('Random Video is for adults 18+. Confirm that you are 18 or older and agree to follow PingBox safety rules.'))return;
+  state.starting=true;
+  const runId=++state.runId;
+  $('rvStart').disabled=true;
+  $('rvEnd').disabled=false;
+  status('Starting microphone and camera…','Checking each device separately.','STARTING');
+  let audioStream=null,videoStream=null;
+  try{
+   await session();
+   if(runId!==state.runId)return;
+   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Secure camera and microphone capture is unavailable in this WebView. Update Android System WebView and reopen PingBox.');
+   // Android WebView devices can fail a combined request with "Could not start audio source".
+   // Open the microphone and camera independently using browser defaults, avoiding
+   // unsupported audio processing and camera resolution constraints during device startup.
+   // Samsung/Android WebView can fail AudioRecord initialization when Chromium
+   // enables its default voice-processing effects. Try a raw mono capture first,
+   // then retry with browser defaults if the device rejects those constraints.
+   const audioAttempts=[
+    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},
+    {audio:true}
+   ];
+   let audioError=null;
+   for(let attempt=0;attempt<audioAttempts.length&&!audioStream;attempt++){
+    try{
+     audioStream=await navigator.mediaDevices.getUserMedia(audioAttempts[attempt]);
+     if(runId!==state.runId){audioStream.getTracks().forEach(t=>t.stop());audioStream=null;throw new Error('Random Video startup was cancelled.');}
+     console.info('PingBox microphone capture started',attempt===0?'raw-audio':'default-audio');
+    }catch(error){
+     audioError=error;
+     if(runId!==state.runId)break;
+     console.warn('PingBox microphone capture attempt failed',attempt+1,error.name,error.message);
+     if(error.name==='NotAllowedError'||error.name==='SecurityError')break;
+     if(error.name==='NotFoundError'||error.name==='OverconstrainedError')continue;
+    }
+   }
+   if(!audioStream){
+    const name=audioError?.name||'unknown error';
+    const detail=audioError?.message||'No microphone stream was returned.';
+    if(name==='NotAllowedError'||name==='SecurityError')throw new Error('Android WebView refused microphone capture even though app permission is enabled. The WebView media permission grant did not complete.');
+    if(name==='NotReadableError'||name==='AbortError')throw new Error('Android audio input could not be initialized by WebView after two capture modes. This is an AudioRecord/WebView startup failure, not a PingBox account or TURN error. Restart the phone to reset the audio input service, then retry.');
+    throw new Error('Microphone startup failed ('+name+'): '+detail);
+   }
+   try{videoStream=await navigator.mediaDevices.getUserMedia({video:true});if(runId!==state.runId){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;throw new Error('Random Video startup was cancelled.')}}
+   catch(videoError){
+    console.error('PingBox camera capture failed',videoError.name,videoError.message);
+    if(videoError.name==='NotAllowedError'||videoError.name==='SecurityError')throw new Error('Android/WebView denied camera access. Check PingBox camera permission.');
+    if(videoError.name==='NotReadableError'||videoError.name==='AbortError')throw new Error('Android could not start the camera. Close Camera, video recorder and other camera apps, then reopen PingBox.');
+    throw new Error('Camera startup failed ('+(videoError.name||'unknown error')+'): '+(videoError.message||'Check camera availability.'));
+   }
+   const audioTracks=audioStream.getAudioTracks(),videoTracks=videoStream.getVideoTracks();
+   if(!audioTracks.length||!videoTracks.length)throw new Error('Android did not provide both microphone and camera tracks. Please retry.');
+   state.stream=new MediaStream([...audioTracks,...videoTracks]);
+   audioStream=null;videoStream=null;
+   state.stream.getAudioTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox microphone track ended',track.readyState)});
+   state.stream.getVideoTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox camera track ended',track.readyState)});
+   $('rvLocal').srcObject=state.stream;
+   $('rvLocal').muted=true;
+   $('rvLocal').play().catch(error=>console.warn('Local camera preview playback blocked',error.name));
+   $('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
+   state.active=true;
+   status('Finding someone…','Microphone and camera are ready. Searching for another available PingBox member.','SEARCHING');
+   await seek();
+   if(state.active)state.poll=setInterval(()=>seek(),2500);
+  }catch(e){
+   if(runId!==state.runId){[audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}}));return;}
+   console.error('Random video device startup failed',e.name||'Error',e.message||e);
+   [audioStream,videoStream].filter(Boolean).forEach(stream=>stream.getTracks().forEach(track=>{try{track.stop()}catch(_){}}));
+   stopMedia();
+   state.active=false;
+   $('rvStart').disabled=false;
+   $('rvNext').disabled=true;$('rvEnd').disabled=true;
+   status('Camera or microphone unavailable',e.message||'Could not start your camera or microphone.');
+   notify(e.message||'Could not start your camera or microphone.');
+  }finally{state.starting=false}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&(state.active||state.starting)){console.warn('PingBox stopping camera and microphone after app backgrounded');stopQueue()}});
+ $('rvStart').addEventListener('click',start);
+ $('rvEnd').addEventListener('click',async()=>{if(state.actionBusy)return;state.actionBusy=true;$('rvEnd').disabled=true;try{await stopQueue()}finally{state.actionBusy=false}});
+ $('rvNext').addEventListener('click',async()=>{if(!state.active||state.actionBusy)return;state.actionBusy=true;$('rvNext').disabled=true;status('Finding someone new…','Leaving the previous call and searching again.','SEARCHING');try{await rpc('leave_random_video_queue');await closePeer();if(!state.active)return;await seek()}catch(e){notify(e.message||'Could not find another person');await stopQueue()}finally{state.actionBusy=false;if(state.active)$('rvNext').disabled=false}});
+ $('rvMic').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getAudioTracks();if(!tracks.length){notify('No microphone track is available.');return}state.muted=!state.muted;tracks.forEach(t=>t.enabled=!state.muted);$('rvMic').textContent=state.muted?'Unmute mic':'Mute mic';$('rvMic').setAttribute('aria-pressed',String(state.muted));});
+ $('rvCamera').addEventListener('click',()=>{if(!state.stream||state.actionBusy)return;const tracks=state.stream.getVideoTracks();if(!tracks.length){notify('No camera track is available.');return}state.cameraOff=!state.cameraOff;tracks.forEach(t=>t.enabled=!state.cameraOff);$('rvCamera').textContent=state.cameraOff?'Turn camera on':'Turn camera off';$('rvCamera').setAttribute('aria-pressed',String(state.cameraOff));});
+ $('rvReport').addEventListener('click',async()=>{if(!state.partner||state.reported||state.actionBusy)return;const partner=state.partner;const reason=prompt('Report reason: nudity_or_sexual_content, harassment, hate_or_violence, underage_user, spam_or_scam, or other','harassment');if(!reason)return;const allowed=['nudity_or_sexual_content','harassment','hate_or_violence','underage_user','spam_or_scam','other'];if(!allowed.includes(reason.trim())){notify('Please enter one of the listed report reasons exactly.');return}state.actionBusy=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;try{await rpc('report_random_video_user',{p_reported_user_id:partner,p_reason:reason.trim()});state.reported=true;notify('Report submitted. You are leaving this conversation.');await rpc('leave_random_video_queue');await closePeer();if(state.active)await seek()}catch(e){notify(e.message||'Could not submit report')}finally{state.actionBusy=false;if(state.partner){$('rvReport').disabled=state.reported;$('rvBlock').disabled=false}}});
+ $('rvBlock').addEventListener('click',async()=>{if(!state.partner||state.actionBusy||!confirm('Block this person and leave the call?'))return;state.actionBusy=true;$('rvBlock').disabled=true;$('rvReport').disabled=true;try{await rpc('block_random_video_user',{p_blocked_user_id:state.partner});await closePeer();status('Person blocked','You will not be matched with this account again.','SEARCHING');if(state.active)await seek()}catch(e){notify(e.message||'Could not block this person');if(state.partner){$('rvBlock').disabled=false;$('rvReport').disabled=state.reported}}finally{state.actionBusy=false}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active){status('Call paused?','Return to PingBox to continue.','BACKGROUND')}});
+ window.addEventListener('beforeunload',()=>{if(state.poll)clearInterval(state.poll);if(state.stream)state.stream.getTracks().forEach(t=>t.stop())});
+ window.addEventListener('pingbox:viewchange',e=>{if(e.detail?.view!=='randomVideo'&&(state.active||state.starting))stopQueue()});
+})();
+</script>
+
 </body></html>

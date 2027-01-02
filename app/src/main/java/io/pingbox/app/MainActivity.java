@@ -1,5 +1,9 @@
 package io.pingbox.app;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
+import androidx.core.content.ContextCompat;
 import android.graphics.Color;
 import android.app.DownloadManager;
 import android.content.Intent;
@@ -54,6 +58,8 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
+    private ActivityResultLauncher<String[]> mediaPermissionLauncher;
+    private PermissionRequest pendingMediaPermissionRequest;
     private WebViewAssetLoader assetLoader;
     private String pendingShareToken;
     private boolean pageReady = false;
@@ -82,6 +88,18 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         filePickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::handleFilePickerResult);
+        mediaPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+            PermissionRequest pending = pendingMediaPermissionRequest;
+            pendingMediaPermissionRequest = null;
+            if (pending == null) return;
+            if (hasRequestedMediaPermissions(pending) && !isFinishing() && !isDestroyed()) {
+                Log.i("PingBox-WebView", "Android permission result verified; granting pending WebView media request");
+                pending.grant(pending.getResources());
+            } else {
+                Log.w("PingBox-WebView", "WebView media permission denied: Android permission result missing or activity unavailable");
+                pending.deny();
+            }
+        });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (web != null && web.canGoBack()) web.goBack();
@@ -203,6 +221,63 @@ public class MainActivity extends ComponentActivity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (request == null || !isTrustedAppOrigin(request.getOrigin())) {
+                        if (request != null) request.deny();
+                        return;
+                    }
+                    String[] resources = request.getResources();
+                    if (resources == null || resources.length == 0) {
+                        Log.w("PingBox-WebView", "Denied empty WebView media permission request");
+                        request.deny();
+                        return;
+                    }
+                    boolean needsCamera = false;
+                    boolean needsAudio = false;
+                    for (String resource : resources) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
+                        else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsAudio = true;
+                        else {
+                            Log.w("PingBox-WebView", "Denied unsupported WebView media resource");
+                            request.deny();
+                            return;
+                        }
+                    }
+                    boolean cameraGrantedNow = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean audioGrantedNow = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    Log.i("PingBox-WebView", "Media request received: origin=" + safeUrlForLog(request.getOrigin())
+                            + ", audio=" + needsAudio + ", camera=" + needsCamera
+                            + ", AndroidAudioPermission=" + audioGrantedNow
+                            + ", AndroidCameraPermission=" + cameraGrantedNow);
+                    if (hasRequestedMediaPermissions(request)) {
+                        Log.i("PingBox-WebView", "Granting WebView media request from existing Android permissions");
+                        request.grant(resources);
+                        return;
+                    }
+                    if (pendingMediaPermissionRequest != null) pendingMediaPermissionRequest.deny();
+                    pendingMediaPermissionRequest = request;
+                    boolean cameraGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean audioGranted = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    String[] missingPermissions;
+                    if (needsCamera && !cameraGranted && needsAudio && !audioGranted) {
+                        missingPermissions = new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO};
+                    } else if (needsCamera && !cameraGranted) {
+                        missingPermissions = new String[]{Manifest.permission.CAMERA};
+                    } else if (needsAudio && !audioGranted) {
+                        missingPermissions = new String[]{Manifest.permission.RECORD_AUDIO};
+                    } else {
+                        pendingMediaPermissionRequest = null;
+                        request.deny();
+                        return;
+                    }
+                    Log.i("PingBox-WebView", "Requesting missing Android media permissions: " + java.util.Arrays.toString(missingPermissions));
+                    mediaPermissionLauncher.launch(missingPermissions);
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMediaPermissionRequest == request) pendingMediaPermissionRequest = null;
+            }
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
                 // Console text and source URLs can contain user content or sensitive query data.
                 Log.d("PingBox-WebView", "Console message (" + message.messageLevel() + ") at line " + message.lineNumber());
@@ -234,6 +309,22 @@ public class MainActivity extends ComponentActivity {
         initializeAdsWithConsent();
         forceFreshLoad = false;
         web.loadUrl(APP_ORIGIN + "/assets/index.html");
+    }
+
+    private boolean hasRequestedMediaPermissions(PermissionRequest request) {
+        if (request == null || isFinishing() || isDestroyed()) return false;
+        boolean needsCamera = false;
+        boolean needsAudio = false;
+        String[] resources = request.getResources();
+        if (resources == null || resources.length == 0) return false;
+        for (String resource : resources) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
+            else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsAudio = true;
+            else return false;
+        }
+        boolean cameraGranted = !needsCamera || ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean audioGranted = !needsAudio || ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        return cameraGranted && audioGranted;
     }
 
     private void initializeAdsWithConsent() {
@@ -547,6 +638,7 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (updateManager != null) { updateManager.close(); updateManager = null; }
         if (pendingFileCallback != null) { pendingFileCallback.onReceiveValue(null); pendingFileCallback = null; }
+        if (pendingMediaPermissionRequest != null) { pendingMediaPermissionRequest.deny(); pendingMediaPermissionRequest = null; }
         if (interstitialRetryRunnable != null) {
             mainHandler.removeCallbacks(interstitialRetryRunnable);
             interstitialRetryRunnable = null;

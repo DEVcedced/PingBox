@@ -2,7 +2,7 @@ name: PingBox Android Debug APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/random-video-chat, fix/random-video-lifecycle-20270102]
   workflow_dispatch:
 
 permissions:
