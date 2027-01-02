@@ -1775,6 +1775,15 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  };
  const stopMedia=()=>{if(state.stream)state.stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});state.stream=null;$('rvLocal').srcObject=null;state.muted=false;state.cameraOff=false;$('rvMic').textContent='Mute mic';$('rvCamera').textContent='Turn camera off';$('rvMic').disabled=true;$('rvCamera').disabled=true};
  const stopQueue=async()=>{state.runId=(state.runId||0)+1;state.active=false;stopMatchPolling();try{await rpc('leave_random_video_queue')}catch(e){console.warn('Could not leave random video queue cleanly',e)}finally{await closePeer();stopMedia();state.connecting=false;$('rvStart').disabled=false;$('rvNext').disabled=true;$('rvEnd').disabled=true;$('rvReport').disabled=true;$('rvBlock').disabled=true;$('rvRemotePlaceholder').hidden=false;status('Ready when you are','Tap Start Matching to find someone.')}};
+ const handleLocalTrackEnded=async(track,runId)=>{
+  if(!state.active||state.runId!==runId||!state.stream||!state.stream.getTracks().includes(track))return;
+  const device=track.kind==='audio'?'microphone':'camera';
+  const detail='Your '+device+' stopped during the call. PingBox ended the call safely. Check Android permission and make sure another app is not using the device, then tap Start Matching.';
+  console.error('Random Video local '+device+' track ended unexpectedly');
+  await stopQueue();
+  status(device==='camera'?'Camera disconnected':'Microphone disconnected',detail);
+  notify(detail);
+ };
  const recoverCall=async(pc,reason)=>{
   if(state.pc!==pc||!state.active||state.recovering)return;
   state.recovering=true;
@@ -1869,18 +1878,52 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
     }
    }catch(error){console.warn('Video signaling message failed',error)}
   });
-  pc.ontrack=event=>{
-   const remote=$('rvRemote');
-   const incoming=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
-   if(remote.srcObject!==incoming)remote.srcObject=incoming;
-   remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
-   const playRemote=()=>remote.play().then(()=>{if(state.pc===pc)status('Connected','Microphone and video are connected.','LIVE')}).catch(error=>{
-    console.warn('Remote media autoplay was blocked',error.name);
-    status('Connected — tap video for sound','Your call is connected. Tap the video once if Android pauses remote audio.','LIVE');
+  // Keep one stable remote MediaStream for this peer connection. Some WebRTC
+  // implementations deliver streamless audio/video events separately; replacing
+  // srcObject for each event would silently discard the track received first.
+  const remoteMediaStream=new MediaStream();
+  const remote=$('rvRemote');
+  remote.autoplay=true;remote.playsInline=true;remote.muted=false;remote.volume=1;
+  remote.srcObject=remoteMediaStream;
+  let remotePlaybackBlocked=false;
+  const refreshRemoteMediaStatus=()=>{
+   if(state.pc!==pc)return;
+   const tracks=remoteMediaStream.getTracks();
+   const hasAudio=tracks.some(track=>track.kind==='audio'&&track.readyState==='live');
+   const hasVideo=tracks.some(track=>track.kind==='video'&&track.readyState==='live');
+   if(hasAudio&&hasVideo){
+    status(remotePlaybackBlocked?'Connected — tap video for sound':'Connected',
+     remotePlaybackBlocked?'Your call is connected. Tap the video once if Android pauses remote audio.':'Microphone and video are connected.','LIVE');
+   }else{
+    const waiting=[!hasAudio?'audio':null,!hasVideo?'video':null].filter(Boolean).join(' and ');
+    status('Connecting media…','Secure room is connected. Waiting for remote '+waiting+'.','CONNECTING');
+   }
+  };
+  const playRemote=()=>{
+   if(state.pc!==pc)return;
+   if(!remote.paused){refreshRemoteMediaStatus();return}
+   remote.play().then(()=>{
+    if(state.pc!==pc)return;
+    remotePlaybackBlocked=false;
+    refreshRemoteMediaStatus();
+   }).catch(error=>{
+    if(state.pc!==pc)return;
+    remotePlaybackBlocked=true;
+    console.warn('Remote media autoplay was blocked',error.name,error.message||'');
+    refreshRemoteMediaStatus();
    });
+  };
+  pc.ontrack=event=>{
+   if(state.pc!==pc||!event.track)return;
+   if(remote.srcObject!==remoteMediaStream)remote.srcObject=remoteMediaStream;
+   if(!remoteMediaStream.getTracks().some(track=>track.id===event.track.id)){
+    remoteMediaStream.addTrack(event.track);
+   }
+   event.track.onunmute=()=>{playRemote();refreshRemoteMediaStatus()};
+   event.track.onmute=()=>console.warn('Remote '+event.track.kind+' track muted');
+   event.track.onended=()=>scheduleRecovery(pc,'Remote '+event.track.kind+' ended',2500);
    playRemote();
-   if(event.track.kind==='audio'){event.track.enabled=true;event.track.onunmute=playRemote;event.track.onended=()=>scheduleRecovery(pc,'Remote audio ended',2500)}
-   if(event.track.kind==='video')event.track.onended=()=>scheduleRecovery(pc,'Remote video ended',2500);
+   refreshRemoteMediaStatus();
   };
   pc.onicecandidate=event=>{
    if(event.candidate&&state.channel===ch)sendSignal({type:'ice',from:myId,candidate:event.candidate.toJSON()}).catch(error=>{console.warn('ICE candidate send failed',error);pendingLocalIce.push({type:'ice',from:myId,candidate:event.candidate.toJSON()})});
@@ -2014,8 +2057,20 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(!audioTracks.length||!videoTracks.length)throw new Error('Android did not provide both microphone and camera tracks. Please retry.');
    state.stream=new MediaStream([...audioTracks,...videoTracks]);
    audioStream=null;videoStream=null;
-   state.stream.getAudioTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox microphone track ended',track.readyState)});
-   state.stream.getVideoTracks().forEach(track=>{track.enabled=true;track.onended=()=>console.warn('PingBox camera track ended',track.readyState)});
+   state.stream.getAudioTracks().forEach(track=>{
+    track.enabled=true;
+    track.onended=()=>{
+     console.warn('PingBox microphone track ended',track.readyState);
+     handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
+    };
+   });
+   state.stream.getVideoTracks().forEach(track=>{
+    track.enabled=true;
+    track.onended=()=>{
+     console.warn('PingBox camera track ended',track.readyState);
+     handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after camera ended',error));
+    };
+   });
    $('rvLocal').srcObject=state.stream;
    $('rvLocal').muted=true;
    $('rvLocal').play().catch(error=>console.warn('Local camera preview playback blocked',error.name));
