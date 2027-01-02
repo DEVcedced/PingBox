@@ -1690,8 +1690,10 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
  const startPeer=async(room,partner,myId)=>{
   await closePeer();state.room=room;state.partner=partner;
   const {client}=await clientFor();
+  let iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+  try{const {data,error}=await client.functions.invoke('random-video-turn',{method:'POST'});if(error)throw error;if(!data||!Array.isArray(data.iceServers)||!data.iceServers.length)throw new Error('TURN credentials unavailable');iceServers=data.iceServers;state.turnReady=true}catch(turnError){console.warn('TURN relay is not configured; using STUN-only fallback',turnError);state.turnReady=false}
   const ch=client.channel('random-video:room:'+room,{config:{private:true,broadcast:{ack:true}}});state.channel=ch;
-  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});state.pc=pc;const pendingIce=[];const flushIce=async()=>{while(pendingIce.length){const candidate=pendingIce.shift();try{await pc.addIceCandidate(candidate)}catch(e){console.warn('Buffered ICE candidate skipped',e)}}};
+  const pc=new RTCPeerConnection({iceServers});state.pc=pc;const pendingIce=[];const flushIce=async()=>{while(pendingIce.length){const candidate=pendingIce.shift();try{await pc.addIceCandidate(candidate)}catch(e){console.warn('Buffered ICE candidate skipped',e)}}};
   state.stream.getTracks().forEach(t=>pc.addTrack(t,state.stream));
   ch.on('broadcast',{event:'signal'},async({payload})=>{
    if(!payload||payload.from!==partner||state.pc!==pc)return;
@@ -1704,7 +1706,7 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Could not join the secure video room. Try Next.')),12000);ch.subscribe(v=>{if(v==='SUBSCRIBED'){clearTimeout(timeout);resolve(v)}else if(v==='CHANNEL_ERROR'||v==='TIMED_OUT'){clearTimeout(timeout);reject(new Error('Secure video signaling is unavailable.'))}})});
   pc.ontrack=e=>{if(e.streams&&e.streams[0]){$('rvRemote').srcObject=e.streams[0];$('rvRemote').play().catch(()=>{})}};
   pc.onicecandidate=e=>{if(e.candidate&&state.channel===ch)ch.send({type:'broadcast',event:'signal',payload:{type:'ice',from:myId,candidate:e.candidate.toJSON()}}).catch(()=>{})};
-  pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected','You are now talking with another PingBox member.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
+  pc.onconnectionstatechange=()=>{if(state.pc!==pc)return;if(pc.connectionState==='connected'){status('Connected',state.turnReady?'Secure relay ready. You are now talking with another PingBox member.':'Direct connection active; some networks may not connect until TURN is configured.','LIVE')}else if(['failed','disconnected'].includes(pc.connectionState)){status('Connection interrupted','Try Next to find another person.','RECONNECTING')}};
   if(String(myId)<String(partner)){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await ch.send({type:'broadcast',event:'signal',payload:{type:'offer',from:myId,sdp:pc.localDescription}})}
  };
  const seek=async()=>{
