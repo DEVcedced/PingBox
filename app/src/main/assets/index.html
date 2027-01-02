@@ -1884,20 +1884,26 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
   // A room or peer connection means this user is already matched. Never call the
   // matchmaking RPC again until that room has been explicitly left or recovered.
   if(!state.active||state.connecting||state.actionBusy||state.room||state.pc)return;
+  const runId=state.runId;
   state.connecting=true;
   try{
-   const rows=await rpc('find_random_video_match');const m=Array.isArray(rows)?rows[0]:rows;
+   const rows=await rpc('find_random_video_match');
+   if(!state.active||state.runId!==runId)return;
+   const m=Array.isArray(rows)?rows[0]:rows;
    if(m?.match_status==='matched'&&m.matched_room_id&&m.partner_user_id){
     stopMatchPolling();
     status('Connecting…','Setting up your private video call.','CONNECTING');
     const s=await session();
-    if(state.active&&!state.room&&!state.pc)await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
+    if(!state.active||state.runId!==runId)return;
+    if(!state.room&&!state.pc)await startPeer(m.matched_room_id,m.partner_user_id,s.user.id);
     if(state.pc&&state.partner===m.partner_user_id){$('rvReport').disabled=false;$('rvBlock').disabled=false}
    }else{
     status('Finding someone…','Keeping your place in the free matching queue.','SEARCHING');
    }
-  }catch(e){console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()}
-  finally{
+  }catch(e){
+   if(!state.active||state.runId!==runId){console.warn('Ignoring stale Random Video matchmaking result',e);return}
+   console.error('Random video match failed',e);status('Matching paused',e.message||'Could not find a match.');notify(e.message||'Random matching failed.');await stopQueue()
+  }finally{
    state.connecting=false;
    if(state.active&&!state.room&&!state.pc&&!state.actionBusy)startMatchPolling();
   }
