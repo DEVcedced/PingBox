@@ -93,9 +93,10 @@ public class MainActivity extends ComponentActivity {
             pendingMediaPermissionRequest = null;
             if (pending == null) return;
             if (hasRequestedMediaPermissions(pending) && !isFinishing() && !isDestroyed()) {
+                Log.i("PingBox-WebView", "Android permission result verified; granting pending WebView media request");
                 pending.grant(pending.getResources());
             } else {
-                Log.w("PingBox-WebView", "WebView media permission denied or unavailable after Android permission result");
+                Log.w("PingBox-WebView", "WebView media permission denied: Android permission result missing or activity unavailable");
                 pending.deny();
             }
         });
@@ -228,6 +229,7 @@ public class MainActivity extends ComponentActivity {
                     }
                     String[] resources = request.getResources();
                     if (resources == null || resources.length == 0) {
+                        Log.w("PingBox-WebView", "Denied empty WebView media permission request");
                         request.deny();
                         return;
                     }
@@ -242,7 +244,14 @@ public class MainActivity extends ComponentActivity {
                             return;
                         }
                     }
+                    boolean cameraGrantedNow = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean audioGrantedNow = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    Log.i("PingBox-WebView", "Media request received: origin=" + safeUrlForLog(request.getOrigin())
+                            + ", audio=" + needsAudio + ", camera=" + needsCamera
+                            + ", AndroidAudioPermission=" + audioGrantedNow
+                            + ", AndroidCameraPermission=" + cameraGrantedNow);
                     if (hasRequestedMediaPermissions(request)) {
+                        Log.i("PingBox-WebView", "Granting WebView media request from existing Android permissions");
                         request.grant(resources);
                         return;
                     }
@@ -262,6 +271,7 @@ public class MainActivity extends ComponentActivity {
                         request.deny();
                         return;
                     }
+                    Log.i("PingBox-WebView", "Requesting missing Android media permissions: " + java.util.Arrays.toString(missingPermissions));
                     mediaPermissionLauncher.launch(missingPermissions);
                 });
             }
