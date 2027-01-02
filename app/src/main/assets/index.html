@@ -2057,12 +2057,18 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
    if(!audioTracks.length||!videoTracks.length)throw new Error('Android did not provide both microphone and camera tracks. Please retry.');
    state.stream=new MediaStream([...audioTracks,...videoTracks]);
    audioStream=null;videoStream=null;
+   $('rvLocal').srcObject=state.stream;
+   $('rvLocal').muted=true;
+   $('rvLocal').play().catch(error=>console.warn('Local camera preview playback blocked',error.name));
+   $('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
+   state.active=true;
    state.stream.getAudioTracks().forEach(track=>{
     track.enabled=true;
     track.onended=()=>{
      console.warn('PingBox microphone track ended',track.readyState);
      handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
     };
+    if(track.readyState==='ended')handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after microphone ended',error));
    });
    state.stream.getVideoTracks().forEach(track=>{
     track.enabled=true;
@@ -2070,12 +2076,8 @@ window.pbDeleteAllOwnedCloudMedia=deleteAllOwnedCloudMedia;
      console.warn('PingBox camera track ended',track.readyState);
      handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after camera ended',error));
     };
+    if(track.readyState==='ended')handleLocalTrackEnded(track,runId).catch(error=>console.error('Could not close call after camera ended',error));
    });
-   $('rvLocal').srcObject=state.stream;
-   $('rvLocal').muted=true;
-   $('rvLocal').play().catch(error=>console.warn('Local camera preview playback blocked',error.name));
-   $('rvMic').disabled=false;$('rvCamera').disabled=false;$('rvEnd').disabled=false;$('rvNext').disabled=false;
-   state.active=true;
    status('Finding someone…','Microphone and camera are ready. Searching for another available PingBox member.','SEARCHING');
    await seek();
   }catch(e){
